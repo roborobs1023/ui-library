@@ -38,7 +38,7 @@ func main() {
 }
 
 func galleryHandler(w http.ResponseWriter, r *http.Request) {
-	render(w, r, http.StatusOK, galleryPage(feedItems))
+	render(w, r, http.StatusOK, galleryPage(feedItems, ui.ThemeFromCookie(r)))
 }
 
 func counterHandler(w http.ResponseWriter, r *http.Request) {
@@ -67,6 +67,15 @@ func itemsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	// A single <li>: the trigger appends it to the list with hx-swap="append".
 	render(w, r, http.StatusOK, ui.ListItem(ui.ListItemProps{Headline: message}))
+}
+
+// htmlClassAttrs returns the theme class for <html>, or nil when the visitor
+// has no stored theme and OPUI should follow the OS preference.
+func htmlClassAttrs(theme string) templ.Attributes {
+	if class := ui.ThemeClass(theme); class != "" {
+		return templ.Attributes{"class": class}
+	}
+	return nil
 }
 
 func render(w http.ResponseWriter, r *http.Request, status int, c templ.Component) {

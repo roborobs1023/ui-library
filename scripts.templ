@@ -15,7 +15,7 @@ templ Links(o AssetOptions) {
 
 templ Document(p DocumentProps, children ...templ.Component) {
 	<!DOCTYPE html>
-	<html lang={ lang(p.Lang) }>
+	<html lang={ lang(p.Lang) } { p.HTMLAttrs... }>
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>

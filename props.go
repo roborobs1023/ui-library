@@ -310,7 +310,11 @@ type SwitchProps struct {
 	Spread   bool
 	Stack    bool
 	Small    bool
-	Attrs    templ.Attributes
+	// InputAttrs is spread on the <input> after the switch's own attributes,
+	// for directives that belong on the control itself (x-model, hx-*). Attrs
+	// stays on the <label>, which is the component's root.
+	InputAttrs templ.Attributes
+	Attrs      templ.Attributes
 }
 
 // RangeProps configures a range input. Min, Max and Step are omitted when
@@ -375,9 +379,12 @@ type TabsProps struct {
 	Attrs templ.Attributes
 }
 
-// ToastManagerProps configures the toast container and its template.
+// ToastManagerProps configures the toast container and its template. Attrs is
+// spread on the #toast-manager container; keep its id, which is how OPUI's
+// toast module finds the container at import time.
 type ToastManagerProps struct {
 	TemplateID string
+	Attrs      templ.Attributes
 }
 
 // ToastOptions describes a toast raised by a trigger with
@@ -391,9 +398,10 @@ type ToastOptions struct {
 }
 
 // SpinnerProps configures an indeterminate spinner. Label is exposed to
-// assistive technology.
+// assistive technology; Attrs is spread on the spinner element.
 type SpinnerProps struct {
 	Label string
+	Attrs templ.Attributes
 }
 
 // HeadingProps configures a heading. Level is clamped to 1–6.
@@ -410,13 +418,23 @@ type ParagraphProps struct {
 	Attrs templ.Attributes
 }
 
-// DocumentProps configures a full HTML document.
+// DocumentProps configures a full HTML document. HTMLAttrs is spread on the
+// <html> element, which is where a theme class such as ThemeClass(...) belongs;
+// BodyAttrs goes on <body>.
 type DocumentProps struct {
 	Lang      string
 	Title     string
 	Assets    AssetOptions
 	Head      templ.Component
+	HTMLAttrs templ.Attributes
 	BodyAttrs templ.Attributes
+}
+
+// ThemeToggleProps configures ThemeToggle. Label defaults to "Dark mode".
+// Attrs is spread on the wrapper, which also carries the Alpine state.
+type ThemeToggleProps struct {
+	Label string
+	Attrs templ.Attributes
 }
 
 // AlpineOptions configures the Alpine.js script tags. Plugins are Alpine
@@ -434,11 +452,11 @@ type AlpineOptions struct {
 // Document. Path is the URL prefix the files are mounted at; the *URL fields
 // override individual files so assets can be self-hosted or served from a CDN.
 type AssetOptions struct {
-	Path     string
-	OPUIURL  string
-	CSSURL   string
-	JSURL    string
-	NoOPUI   bool
-	NoCSS    bool
-	NoJS     bool
+	Path    string
+	OPUIURL string
+	CSSURL  string
+	JSURL   string
+	NoOPUI  bool
+	NoCSS   bool
+	NoJS    bool
 }

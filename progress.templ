@@ -11,7 +11,7 @@ templ Progress(p ProgressProps) {
 }
 
 templ Spinner(p SpinnerProps) {
-	<span aria-busy="true" role="status">
+	<span aria-busy="true" role="status" { p.Attrs... }>
 		if p.Label != "" {
 			<span class="ui-sr-only">{ p.Label }</span>
 		}

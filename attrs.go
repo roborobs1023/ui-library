@@ -23,6 +23,39 @@ func Class(names ...string) string {
 	return b.String()
 }
 
+// Attrs builds templ.Attributes from alternating name/value pairs. Empty names
+// and empty values are skipped, so optional attributes need no conditional:
+//
+//	Attrs: ui.Attrs("id", "save", "aria-label", "")
+//
+// returns only id. It returns nil when no pair survives.
+func Attrs(pairs ...string) templ.Attributes {
+	out := templ.Attributes{}
+	for i := 0; i+1 < len(pairs); i += 2 {
+		name := strings.TrimSpace(pairs[i])
+		if name == "" || pairs[i+1] == "" {
+			continue
+		}
+		out[name] = pairs[i+1]
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// Bool returns a boolean attribute when set is true and nil otherwise. templ
+// writes a true attribute without a value and omits a false one, so
+// Bool("disabled", true) is the same as an HTML boolean attribute:
+//
+//	Attrs: ui.Bool("aria-busy", busy)
+func Bool(name string, set bool) templ.Attributes {
+	if name == "" || !set {
+		return nil
+	}
+	return templ.Attributes{name: true}
+}
+
 // Merge combines attribute maps in order; later maps win. It is a convenience
 // for building Attrs values from htmx, Alpine and application attributes.
 func Merge(attrs ...templ.Attributes) templ.Attributes {

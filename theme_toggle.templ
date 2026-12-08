@@ -1,0 +1,54 @@
+package ui
+
+// ThemeToggle switches OPUI between its light and dark color scheme. It needs
+// Alpine.js: the switch model, the class on <html> and the cookie all live in
+// Alpine directives. Without Alpine the switch renders and does nothing; the
+// page still follows the OS preference.
+//
+// The cookie it writes (ThemeCookieName) lets the server theme the first paint
+// through ThemeFromCookie and ThemeClass, so a stored choice does not flash.
+templ ThemeToggle(p ThemeToggleProps) {
+	<script>
+		// Self-contained so the component does not depend on ui.js; the guard
+		// lets a second instance reuse the first definition. key must match
+		// ThemeCookieName in Go.
+		window.uiTheme = window.uiTheme || {
+			key: "ui-theme",
+			initial() {
+				const classes = document.documentElement.classList
+				if (classes.contains("ui-dark")) return true
+				if (classes.contains("ui-light")) return false
+				return window.matchMedia("(prefers-color-scheme: dark)").matches
+			},
+			apply(dark) {
+				const classes = document.documentElement.classList
+				classes.toggle("ui-dark", dark)
+				classes.toggle("ui-light", !dark)
+			},
+			remember(dark) {
+				document.cookie = this.key + "=" + (dark ? "dark" : "light") + ";path=/;max-age=31536000;samesite=lax"
+			},
+			chosen() {
+				return document.cookie.includes(this.key + "=")
+			},
+			watch(data) {
+				// Follow the OS only while the visitor has not chosen a theme.
+				window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
+					if (!this.chosen()) data.dark = event.matches
+				})
+			},
+		}
+	</script>
+	<div
+		x-data="{ dark: uiTheme.initial() }"
+		x-init="uiTheme.watch($data)"
+		x-effect="uiTheme.apply(dark)"
+		{ p.Attrs... }
+	>
+		@Switch(SwitchProps{
+			Label:      themeToggleLabel(p),
+			Name:       "theme",
+			InputAttrs: templ.Attributes{"x-model": "dark", "x-on:change": "uiTheme.remember($event.target.checked)"},
+		})
+	</div>
+}

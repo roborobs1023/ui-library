@@ -2,7 +2,7 @@
  * ui.js — the library's only script.
  *
  * It is an ES module loaded by ui.Links (or your own <script type="module">).
- * It does four small things that CSS cannot:
+ * It does five small things that CSS cannot:
  *
  * 1. Initialises the Open Props UI toast manager and indeterminate checkboxes
  *    (both need JavaScript-only DOM APIs), and re-applies indeterminate
@@ -12,6 +12,8 @@
  *    too. Browsers with native support are left alone.
  * 3. Implements `data-ui-busy`, which sets aria-busy on a target while a form
  *    submits. Open Props UI renders a spinner for [aria-busy="true"].
+ * 4. Keeps a `Range`'s <output> in step with its input; OPUI has no script for
+ *    it, so the number would stay at its server-rendered value.
  *
  * `ToastManager` renders #toast-manager without OPUI's `popover` attribute, so
  * there is no popover to open here; ui.css keeps the container displayed. See
@@ -37,6 +39,8 @@ const BUSY_SELECTOR = "form[data-ui-busy]"
 function initToasts() {
   initToastManager()
 }
+
+
 
 function scanIndeterminate() {
   activateIndeterminate()
@@ -107,6 +111,21 @@ function initInvokerFallback() {
   })
 }
 
+/*
+ * OPUI renders the range value in an <output> but has no script to keep it in
+ * step with the input, so the number would stay at its server-rendered value.
+ * Delegated, so ranges swapped in by htmx work without re-initialisation.
+ */
+function initRangeOutput() {
+  document.addEventListener("input", (event) => {
+    const input = event.target
+    if (!(input instanceof HTMLInputElement) || input.type !== "range") return
+    const output = input.closest(".ui-range")?.querySelector("output")
+    if (!output) return
+    output.textContent = input.value + (output.dataset.uiSuffix || "")
+  })
+}
+
 function busyTarget(form) {
   const selector = form.getAttribute("data-ui-busy")
   if (!selector) return form
@@ -142,6 +161,7 @@ function initBusy() {
 
 initToasts()
 initCheckbox()
+initRangeOutput()
 initSwapHooks()
 initInvokerFallback()
 initBusy()

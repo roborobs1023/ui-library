@@ -6,11 +6,12 @@ import (
 	ui "github.com/roborobs1023/ui-library"
 )
 
-templ galleryPage(items []string) {
+templ galleryPage(items []string, theme string) {
 	@ui.Document(ui.DocumentProps{
-		Lang:  "en",
-		Title: "ui-library — Go components on Open Props UI",
-		Head:  demoHead(),
+		Lang:      "en",
+		Title:     "ui-library — Go components on Open Props UI",
+		Head:      demoHead(),
+		HTMLAttrs: htmlClassAttrs(theme),
 	}) {
 		@demoHeader()
 		<main class="gallery">
@@ -431,6 +432,10 @@ templ alpineCards(state templ.Attributes) {
 				<span class="ui-end-text">Model value: <strong x-text="draft"></strong></span>
 			</label>
 			@ui.Paragraph(ui.ParagraphProps{Text: "Any hx-* or x-* attribute goes in Attrs; templ escapes values and passes the names through."})
+		}
+		@ui.Card(ui.CardProps{Overline: "ThemeToggle", Title: "Theme", Variant: ui.VariantOutlined}) {
+			@ui.ThemeToggle(ui.ThemeToggleProps{})
+			@ui.Paragraph(ui.ParagraphProps{Text: "Writes the ui-theme cookie and sets ui-dark or ui-light on <html>; the server reads the cookie so a reload keeps the theme."})
 		}
 	</div>
 }

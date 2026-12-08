@@ -117,6 +117,7 @@ and set `OPUIURL`, `CSSURL` and `JSURL`.
 | Typography  | `Heading`, `Paragraph`, `Overline`, `Caption`, `HGroup`, `Blockquote`, `CodeBlock`, `RichText`, `Text`                 |
 | Forms       | `Form`, `Fieldset`, `FieldGroup`, `TextField`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch`, `Range`            |
 | Layout      | `Document`, `Links`                                                                                                   |
+| Theming     | `ThemeToggle`                                                                                                         |
 
 Every component takes a props struct, containers take trailing children, and
 every props struct ends with `Attrs`:
@@ -223,7 +224,9 @@ Head: ui.Alpine(ui.AlpineOptions{Plugins: []string{"morph"}})
 3. provides an invoker-commands fallback so `commandfor` / `command` triggers
    work in browsers without native support;
 4. implements `data-ui-busy`, which sets `aria-busy` on a target while a form
-   submits — OPUI renders a spinner for `[aria-busy="true"]`.
+   submits — OPUI renders a spinner for `[aria-busy="true"]`;
+5. keeps a `Range`'s `<output>` in step with its input (OPUI has no script for
+   it), including ranges swapped in by htmx.
 
 ```html
 <form data-ui-busy="#results" ...>
@@ -245,6 +248,22 @@ Override Open Props tokens; do not fight the classes:
 `ui.css` adds an `ui` layer after those, and your application's unlayered CSS
 beats every layer. Motion follows OPUI: `--motion`, `.ui-motion-off`,
 `.ui-motion-on`.
+
+`ThemeToggle` switches OPUI between light and dark. OPUI does this with the
+`.ui-light` and `.ui-dark` classes on `<html>`, so the component sets one of
+them and writes the `ui-theme` cookie. Read that cookie on the server to theme
+the first paint, before any JavaScript runs:
+
+```go
+@ui.Document(ui.DocumentProps{
+	HTMLAttrs: templ.Attributes{"class": ui.ThemeClass(ui.ThemeFromCookie(r))},
+})
+```
+
+With no cookie, `ThemeClass` returns `""` and OPUI follows the operating system
+through `color-scheme: light dark`. `ThemeToggle` needs Alpine.js; without it the
+switch renders and does nothing, and the page still follows the OS. It also
+follows OS changes while the visitor has not chosen a theme.
 
 ## Demo and the import example
 

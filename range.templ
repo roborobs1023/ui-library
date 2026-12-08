@@ -6,7 +6,11 @@ templ Range(p RangeProps) {
 			<span class="ui-label">{ p.Label }</span>
 		}
 		if p.ShowOutput {
-			<output>{ outputValue(p.Value) }{ p.Suffix }</output>
+			if p.Suffix != "" {
+				<output data-ui-suffix={ p.Suffix }>{ outputValue(p.Value) }{ p.Suffix }</output>
+			} else {
+				<output>{ outputValue(p.Value) }</output>
+			}
 		}
 		if p.StartText != "" {
 			<span class="ui-start-text">{ p.StartText }</span>
