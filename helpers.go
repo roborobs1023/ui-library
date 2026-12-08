@@ -1,0 +1,176 @@
+package ui
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/a-h/templ"
+)
+
+// buttonType defaults an empty button type to "button".
+func buttonType(t string) string {
+	if t == "" {
+		return "button"
+	}
+	return t
+}
+
+// formMethod defaults an empty form method to "post" when an action is set.
+func formMethod(action, method string) string {
+	if method != "" {
+		return method
+	}
+	if action != "" {
+		return "post"
+	}
+	return ""
+}
+
+// textFieldType defaults an empty input type to "text".
+func textFieldType(t string) string {
+	if t == "" {
+		return "text"
+	}
+	return t
+}
+
+// num formats a float without a trailing ".0", and returns fallback when v is
+// zero so that the attribute can be omitted by the caller.
+func num(v float64) string {
+	return strconv.FormatFloat(v, 'g', -1, 64)
+}
+
+// outputValue formats a range value for display.
+func outputValue(v float64) string {
+	return fmt.Sprintf("%g", v)
+}
+
+// progressMax defaults a progress max to 100.
+func progressMax(v float64) float64 {
+	if v <= 0 {
+		return 100
+	}
+	return v
+}
+
+// tabIDs returns one id per tab, derived from the group name.
+func tabIDs(name string, n int) []string {
+	ids := make([]string, n)
+	for i := range ids {
+		ids[i] = name + "-" + strconv.Itoa(i)
+	}
+	return ids
+}
+
+// tabName returns the radio group name for a Tabs component, generating a
+// unique one when the caller did not provide it.
+func tabName(name string) string {
+	if name == "" {
+		return NextID("ui-tabs")
+	}
+	return name
+}
+
+// indexAttr is a small helper for building the "aria-current" style state.
+func ariaPressed(v bool) string {
+	if v {
+		return "true"
+	}
+	return "false"
+}
+
+// boolAttr converts a bool to the string "true"/"false" for attributes that
+// are not boolean attributes, such as aria-* or data-*.
+func boolAttr(v bool) string { return ariaPressed(v) }
+
+// safeID returns id, or a generated one when id is empty.
+func safeID(id, prefix string) string {
+	if id != "" {
+		return id
+	}
+	return NextID(prefix)
+}
+
+// joinComponents returns a non-nil slice of components, so that templ ranges
+// over it without nil checks.
+func joinComponents(cs ...templ.Component) []templ.Component {
+	out := make([]templ.Component, 0, len(cs))
+	for _, c := range cs {
+		if c != nil {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// classes joins a base class with modifiers, dropping empties.
+func classes(base string, mods ...string) string {
+	return Class(append([]string{base}, mods...)...)
+}
+
+// trimLower trims and lowercases a string, used for closedby and severity.
+func trimLower(s string) string {
+	return strings.ToLower(strings.TrimSpace(s))
+}
+
+// lang defaults the document language to "en".
+func lang(s string) string {
+	if s == "" {
+		return "en"
+	}
+	return s
+}
+
+// htmxURL returns the default htmx 4 build when no URL is given.
+func htmxURL(url string) string {
+	if url == "" {
+		return DefaultHTMXURL
+	}
+	return url
+}
+
+// on returns class when cond is true, and "" otherwise. Templates use it for
+// optional OPUI modifier classes.
+func on(cond bool, class string) string {
+	if !cond {
+		return ""
+	}
+	return class
+}
+
+// itoa formats a non-negative int attribute value; zero renders "".
+func itoa(n int) string {
+	if n <= 0 {
+		return ""
+	}
+	return strconv.Itoa(n)
+}
+
+// toggleRole returns the ARIA role of a toggle group: radiogroup when only
+// one button can be selected, group otherwise.
+func toggleRole(single bool) string {
+	if single {
+		return "radiogroup"
+	}
+	return "group"
+}
+
+// templateID defaults the toast template id.
+func templateID(id string) string {
+	if id == "" {
+		return "toast-template"
+	}
+	return id
+}
+
+// safeSeverity returns an OPUI toast severity, defaulting to "info".
+func safeSeverity(c Color) string {
+	s := trimLower(string(c))
+	switch s {
+	case "success", "critical", "warning", "info":
+		return s
+	default:
+		return "info"
+	}
+}

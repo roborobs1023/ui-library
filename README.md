@@ -1,0 +1,271 @@
+# ui-library
+
+Server-rendered UI components for Go web interfaces, written with
+[templ](https://templ.guide) and styled by
+[Open Props UI](https://open-props-ui.netlify.app/) (OPUI) on top of
+[Open Props](https://open-props.style/) custom properties.
+
+- **Plain HTML out.** Every component renders the markup and `ui-*` classes OPUI
+  documents, so the output is inspectable, cacheable and works without
+  JavaScript.
+- **No CSS build step.** The OPUI bundle is vendored and served as-is; add your
+  own rules in a later cascade layer.
+- **htmx 4 and Alpine.js are optional.** Every component accepts
+  `Attrs templ.Attributes`, spread last, so `hx-*`, `x-*`, `@click`, `:class`
+  and `data-*` pass straight through.
+- **Importable.** One Go dependency (`github.com/a-h/templ`), generated code
+  committed, `net/http` only.
+
+```
+Go 1.27+ · templ v0.3.1118 · Open Props UI 5.4.3 · Alpine 3.17.5 · htmx 4.0.0
+```
+
+## Install
+
+```sh
+go get github.com/roborobs1023/ui-library
+```
+
+Importing projects need only the Go toolchain: the `*_templ.go` files are
+committed. To change a `.templ` file you need the templ CLI, which this module
+pins through the Go 1.24+ `tool` directive:
+
+```sh
+go tool templ generate
+```
+
+The module path is `github.com/roborobs1023/ui-library` and the package name is
+`ui`. If you fork or rename it, update `go.mod` and the import in
+`cmd/demo` and `examples/standalone`.
+
+## Quickstart
+
+```go
+package main
+
+import (
+	"log"
+	"net/http"
+
+	ui "github.com/roborobs1023/ui-library"
+)
+
+func main() {
+	mux := http.NewServeMux()
+
+	// Serve opui.css, ui.css and ui.js from the binary.
+	mux.Handle("GET /ui/", http.StripPrefix("/ui/", ui.Handler()))
+
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		page := ui.Document(
+			ui.DocumentProps{
+				Lang:  "en",
+				Title: "Hello",
+				Head:  ui.Alpine(ui.AlpineOptions{}), // optional
+			},
+			ui.Card(ui.CardProps{
+				Overline: "ui-library",
+				Title:    "It renders",
+				Variant:  ui.VariantElevated,
+			},
+				ui.Paragraph(ui.ParagraphProps{Text: "Server-rendered HTML, OPUI classes."}),
+				ui.Button(ui.ButtonProps{Label: "Save", Variant: ui.VariantFilled}),
+			),
+		)
+
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if err := page.Render(r.Context(), w); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+	})
+
+	log.Fatal(http.ListenAndServe("127.0.0.1:8080", mux))
+}
+```
+
+`ui.Document` emits the doctype, `<head>`, asset links and the OPUI-required
+`color-scheme` meta. If you render inside your own layout, call
+`@ui.Links(ui.AssetOptions{})` in your `<head>` instead.
+
+## Assets
+
+| Function                      | Purpose                                                      |
+| ----------------------------- | ------------------------------------------------------------ |
+| `ui.Handler()`                | `http.Handler` serving the embedded CSS and JS                |
+| `ui.Assets()`                 | `fs.FS` with the same files, for your own router or a CDN     |
+| `ui.Links(opts)`              | `<link>` and `<script>` tags                                  |
+| `ui.AssetOptions`             | `Path`, per-file URL overrides, `NoOPUI` / `NoCSS` / `NoJS`   |
+
+`Links` defaults to the `/ui/` prefix, matching the `http.StripPrefix` above.
+If you mount the handler somewhere else, set `Path` to match:
+
+```go
+ui.AssetOptions{Path: "/static/ui/"}
+```
+
+To serve the stylesheet from a CDN instead, copy `ui.Assets()` to your bucket
+and set `OPUIURL`, `CSSURL` and `JSURL`.
+
+## Components
+
+| Group       | Components                                                                                                           |
+| ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| Actions     | `Button`, `IconButton`, `ButtonGroup`, `ToggleButton`, `ToggleGroup`                                                  |
+| Containers  | `Card`, `Accordion`, `Dialog`, `Tabs`                                                                                 |
+| Feedback    | `Callout`, `ToastManager`, `Progress`, `Spinner`                                                                       |
+| Display     | `Badge`, `Chip`, `Avatar`, `AvatarGroup`, `Divider`, `List`, `ListItem`, `DescriptionList`, `DescriptionItem`, `Table`  |
+| Typography  | `Heading`, `Paragraph`, `Overline`, `Caption`, `HGroup`, `Blockquote`, `CodeBlock`, `RichText`, `Text`                 |
+| Forms       | `Form`, `Fieldset`, `FieldGroup`, `TextField`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch`, `Range`            |
+| Layout      | `Document`, `Links`                                                                                                   |
+
+Every component takes a props struct, containers take trailing children, and
+every props struct ends with `Attrs`:
+
+```go
+@ui.Card(ui.CardProps{Title: "Deploy", Variant: ui.VariantOutlined, Actions: cardActions()},
+	@ui.TextField(ui.TextFieldProps{Label: "Name", Name: "name", Value: v}),
+)
+```
+
+Typed enums map to OPUI modifiers and are documented per component:
+`Variant`, `Color`, `Size`, `Layout`, `Border`. An empty value renders no
+modifier, which leaves OPUI's default.
+
+## htmx 4
+
+`HX` builds attributes; `Attrs()` feeds any component:
+
+```go
+@ui.Button(ui.ButtonProps{
+	Label: "Save",
+	Variant: ui.VariantFilled,
+	Attrs: ui.HXPost("/save").Target("#panel").Swap(ui.SwapInnerMorph).Attrs(),
+})
+```
+
+- Verbs: `HXGet`, `HXPost`, `HXPut`, `HXPatch`, `HXDelete`, and `HXAction` +
+  `Method` for progressive enhancement over a native form action.
+- Modifiers: `Target`, `Swap`, `Trigger`, `Select`, `Include`, `Indicator`,
+  `Confirm`, `Vals`, `PushURL`, `ReplaceURL`, `Status`.
+- `Inherit()` appends `:inherited` to every attribute, because htmx 4 no longer
+  inherits implicitly.
+- `ui.Swap*` covers `innerHTML`, `outerHTML`, `innerMorph`, `outerMorph`,
+  `textContent`, `delete`, `none`, `before`, `after`, `prepend`, `append`.
+- `ui.Partial(target, swap, children...)` renders `<hx-partial>` to update
+  several targets from one response.
+- `ui.HTMX("")` (or a URL) renders the script tag; `DefaultHTMXURL` is the
+  pinned 4.0.0 build.
+
+htmx 4 behaviour that changes how you write handlers:
+
+- **4xx and 5xx responses swap.** Return the error markup you want to show;
+  `hx-status:422` narrows it per code (`ui.HXStatus("422", "swap:innerHTML target:#errors")`).
+- **Inheritance is explicit.** Put `hx-target` on the element with the request,
+  or use `Inherit()`.
+- **`hx-delete` no longer includes the enclosing form.** Add
+  `Include("closest form")`.
+- **Renames:** `hx-disable` (skip processing) is now `hx-ignore`;
+  `hx-disabled-elt` is now `hx-disable`. The library emits neither.
+- **Events** follow `htmx:phase:action` (`htmx:after:swap`,
+  `htmx:config:request`); the bundled script uses the new names.
+
+### `hx-on` and templ
+
+templ classifies `on*` and `hx-on*` as script attributes. Inside `Attrs` a
+string value is replaced with a failed-sanitization comment, so write:
+
+```go
+Attrs: templ.Attributes{"hx-on:click": templ.JSFuncCall("doThing")},
+```
+
+A `templ.ComponentScript` in a spread renders only its **call**: templ emits the
+`<script>` block for a script template at its constant use site in a `.templ`
+file, not for one held in an `Attrs` map. So inside `Attrs` use
+`templ.JSFuncCall` naming a function that already exists on the page; a script
+template will not be emitted for you.
+
+Constant attributes in a `.templ` file still accept static JavaScript
+(`hx-on:click="alert('hi')"`). Alpine's `@click` / `x-on:click` are **not**
+script-classified by templ: they render as written, but templ cannot make their
+values safe, so never put untrusted input in them.
+
+Alpine evaluates `@click` **without** binding `this` to the element or to its
+reactive data — a called function gets the global object as `this`. Write the
+expression against scope names (`count++`), or pass a selector/root into the
+function; do not rely on `this`.
+
+## Alpine.js
+
+```go
+Head: ui.Alpine(ui.AlpineOptions{Plugins: []string{"morph"}})
+```
+
+`AlpineOptions` also takes `Version`, `URL`, `CSP` (the CSP build) and
+`NoCloak`. `ui.XData(v)` / `ui.XAttrs(v)` JSON-encode a Go value for `x-data`.
+
+```go
+<div { ui.XAttrs(map[string]any{"open": false}) }>
+	@ui.Button(ui.ButtonProps{Label: "Toggle", Attrs: xclick("open = !open")})
+</div>
+```
+
+## Scripts
+
+`ui.js` is one dependency-free ES module, loaded by `Links` (or your own
+`<script type="module">`). It:
+
+1. initialises the OPUI toast manager and indeterminate checkboxes (both need
+   JavaScript-only DOM APIs); `ToastManager` renders `#toast-manager` **without**
+   OPUI's `popover` attribute, and `ui.css` keeps it displayed: an open popover
+   light-dismisses on the next click (hiding queued toasts) and swallows Escape
+   before it can close an open dialog;
+2. re-applies `data-indeterminate` after htmx swaps;
+3. provides an invoker-commands fallback so `commandfor` / `command` triggers
+   work in browsers without native support;
+4. implements `data-ui-busy`, which sets `aria-busy` on a target while a form
+   submits — OPUI renders a spinner for `[aria-busy="true"]`.
+
+```html
+<form data-ui-busy="#results" ...>
+```
+
+## Theming
+
+Override Open Props tokens; do not fight the classes:
+
+```css
+:where(html) {
+	--palette-source: oklch(0.58 0.18 264);
+	--palette-hue-rotate-by: 0;
+}
+```
+
+`opui.css` declares the layer order
+`openprops, theme, normalize, components.root, components.extended, utils`.
+`ui.css` adds an `ui` layer after those, and your application's unlayered CSS
+beats every layer. Motion follows OPUI: `--motion`, `.ui-motion-off`,
+`.ui-motion-on`.
+
+## Demo and the import example
+
+```sh
+go run ./cmd/demo         # gallery on http://127.0.0.1:8099
+
+cd examples/standalone    # separate module, replace ../..
+go run .                  # http://127.0.0.1:8100
+```
+
+`examples/standalone` is the proof that the library imports from another
+module: it uses only the public API and the committed generated code.
+
+## Not implemented yet
+
+OPUI's Drawer, Tooltip and Anchor (popover/`interestfor`), its customisable
+`Select` (the classic native select ships), and badge anchor positioning. The
+`ui-*` classes for those exist in `opui.css`; only Go components are missing.
+
+## Licences
+
+The library is MIT. Vendored and CDN assets and their licences are recorded in
+[`assets/VENDOR.md`](assets/VENDOR.md): Open Props UI and Open Props (MIT),
+Alpine.js (MIT), htmx (BSD-2-Clause).

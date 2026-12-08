@@ -1,0 +1,51 @@
+# Vendored assets
+
+These files are copied from upstream releases and are **not** modified. The
+only edits to this directory are additions of the library's own files
+(`ui.css`, `ui.js`) and this note.
+
+| File               | Package      | Version | Source                                                                    |
+| ------------------ | ------------ | ------- | ------------------------------------------------------------------------- |
+| `opui.css`         | `opui-css`   | 5.4.3   | https://cdn.jsdelivr.net/npm/opui-css@5.4.3/dist/opui.css                 |
+| `opui-checkbox.js` | `opui-css`   | 5.4.3   | https://cdn.jsdelivr.net/npm/opui-css@5.4.3/css/js/checkbox.js            |
+| `opui-toast.js`    | `opui-css`   | 5.4.3   | https://cdn.jsdelivr.net/npm/opui-css@5.4.3/css/js/toast.js               |
+
+SHA-256:
+
+```
+b9750e0529031b4d278958e104bf106639232045bb160d4afdee6ddde7cbf833  opui.css
+9e3f59b5c21250be945b216d8f0ff62edd0b51ffe3e9b9207760ccabb1ebc557  opui-checkbox.js
+19fa12a703e298e8462140df35177a5cae873cc1df4991fe292ab0ecfd3b5480  opui-toast.js
+```
+
+`opui.css` is the single-file bundle: Open Props custom properties, the OPUI
+theme, normalize, components and utilities, in these cascade layers:
+
+```css
+@layer openprops, theme, normalize, components.root, components.extended, utils;
+```
+
+## Loaded from a CDN, not vendored
+
+| Library   | Version | URL                                                                     | Licence      |
+| --------- | ------- | ----------------------------------------------------------------------- | ------------ |
+| Alpine.js | 3.17.5  | https://cdn.jsdelivr.net/npm/alpinejs@3.17.5/dist/cdn.min.js             | MIT          |
+| htmx      | 4.0.0   | https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js             | BSD-2-Clause |
+
+Both are optional and both can be self-hosted: pass `AlpineOptions.URL` or the
+URL argument of `ui.HTMX` to point at your own copy.
+
+## Licences
+
+- **Open Props UI** (`opui-css`) — MIT. See `LICENSE.opui-css`.
+- **Open Props** — MIT, included inside `opui.css`. See `LICENSE.open-props`.
+- **Alpine.js** — MIT, (c) Caleb Porzio and contributors.
+- **htmx** — BSD 2-Clause, (c) Carson Gross and contributors.
+
+## Upgrading
+
+1. Download the new files from the URLs above.
+2. Update the table and the SHA-256 block.
+3. Run `go build ./... && go test ./...` and the demo: component class names
+   and part structure are part of OPUI's public API and do change between
+   minor versions.

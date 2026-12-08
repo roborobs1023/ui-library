@@ -1,0 +1,36 @@
+package ui
+
+
+templ Card(p CardProps, children ...templ.Component) {
+	<div class={ Class("ui-card", p.Variant.Class()) } { p.Attrs... }>
+		if p.Overline != "" || p.Title != "" || p.Subtitle != "" {
+			<hgroup>
+				if p.Overline != "" {
+					<p>{ p.Overline }</p>
+				}
+				if p.Title != "" {
+					<h3>{ p.Title }</h3>
+				}
+				if p.Subtitle != "" {
+					<p>{ p.Subtitle }</p>
+				}
+			</hgroup>
+		}
+		<div class="ui-content">
+			if len(children) > 0 {
+				for _, child := range children {
+					@child
+				}
+			} else {
+				{ children... }
+			}
+		</div>
+		if len(p.Actions) > 0 {
+			<div class={ Class("ui-actions", on(p.AlignEnd, "ui-align-end")) }>
+				for _, action := range p.Actions {
+					@action
+				}
+			</div>
+		}
+	</div>
+}

@@ -1,0 +1,31 @@
+package ui
+
+
+templ Accordion(p AccordionProps, children ...templ.Component) {
+	<details
+		class={ Class("ui-accordion", p.Variant.Class(), on(p.Card, "ui-card")) }
+		open?={ p.Open }
+		if p.Name != "" {
+			name={ p.Name }
+		}
+		{ p.Attrs... }
+	>
+		<summary>{ p.Summary }</summary>
+		<div class="ui-content">
+			if len(children) > 0 {
+				for _, child := range children {
+					@child
+				}
+			} else {
+				{ children... }
+			}
+		</div>
+		if len(p.Actions) > 0 {
+			<div class="ui-actions">
+				for _, action := range p.Actions {
+					@action
+				}
+			</div>
+		}
+	</details>
+}

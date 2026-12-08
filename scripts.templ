@@ -1,0 +1,39 @@
+package ui
+
+
+templ Links(o AssetOptions) {
+	if !o.NoOPUI {
+		<link rel="stylesheet" href={ o.opuiURL() }/>
+	}
+	if !o.NoCSS {
+		<link rel="stylesheet" href={ o.cssURL() }/>
+	}
+	if !o.NoJS {
+		<script type="module" src={ o.jsURL() }></script>
+	}
+}
+
+templ Document(p DocumentProps, children ...templ.Component) {
+	<!DOCTYPE html>
+	<html lang={ lang(p.Lang) }>
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="color-scheme" content="light dark"/>
+			<title>{ p.Title }</title>
+			@Links(p.Assets)
+			if p.Head != nil {
+				@p.Head
+			}
+		</head>
+					<body { p.BodyAttrs... }>
+				if len(children) > 0 {
+					for _, child := range children {
+						@child
+					}
+				} else {
+					{ children... }
+				}
+			</body>
+	</html>
+}

@@ -1,0 +1,19 @@
+package ui
+
+templ Progress(p ProgressProps) {
+	<div class={ Class("ui-progress", p.Variant.Class()) } { p.Attrs... }>
+		if p.Indeterminate {
+			<progress></progress>
+		} else {
+			<progress value={ num(p.Value) } max={ num(progressMax(p.Max)) }></progress>
+		}
+	</div>
+}
+
+templ Spinner(p SpinnerProps) {
+	<span aria-busy="true" role="status">
+		if p.Label != "" {
+			<span class="ui-sr-only">{ p.Label }</span>
+		}
+	</span>
+}

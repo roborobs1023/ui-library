@@ -1,0 +1,34 @@
+package ui
+
+templ Table(p TableProps) {
+	<table
+		class={ Class("ui-table", on(p.Dense, "ui-dense"), on(p.Spacious, "ui-spacious")) }
+		{ p.Attrs... }
+	>
+		if p.Caption != "" {
+			<caption>{ p.Caption }</caption>
+		}
+		if len(p.Head) > 0 {
+			<thead>
+				<tr>
+					for _, heading := range p.Head {
+						<th scope="col">{ heading }</th>
+					}
+				</tr>
+			</thead>
+		}
+		if len(p.Rows) > 0 {
+			<tbody>
+				for _, row := range p.Rows {
+					<tr>
+						for _, cell := range row {
+							<td>
+								@cell
+							</td>
+						}
+					</tr>
+				}
+			</tbody>
+		}
+	</table>
+}

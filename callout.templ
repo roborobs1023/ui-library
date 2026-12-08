@@ -1,0 +1,26 @@
+package ui
+
+
+templ Callout(p CalloutProps, children ...templ.Component) {
+	<div
+		class={ Class("ui-callout", p.Severity.Class(), on(p.Outlined, "ui-outlined")) }
+		role="note"
+		{ p.Attrs... }
+	>
+		if p.Icon != nil {
+			@p.Icon
+		}
+		<div class="ui-content">
+			if p.Title != "" {
+				<h3>{ p.Title }</h3>
+			}
+			if len(children) > 0 {
+				for _, child := range children {
+					@child
+				}
+			} else {
+				{ children... }
+			}
+		</div>
+	</div>
+}

@@ -1,0 +1,32 @@
+package ui
+
+templ Textarea(p TextareaProps) {
+	<label
+		class={ Class("ui-textarea", on(p.Spread, "ui-spread"), on(p.Small, "ui-small"), on(p.Filled, "ui-filled"), on(p.AutoFit, "ui-auto-fit")) }
+		data-invalid?={ p.Invalid }
+		{ p.Attrs... }
+	>
+		if p.Label != "" {
+			<span class="ui-label">{ p.Label }</span>
+		}
+		if p.StartText != "" {
+			<span class="ui-start-text">{ p.StartText }</span>
+		}
+		<div class="ui-field">
+			<textarea
+				if p.ID != "" {
+					id={ p.ID }
+				}
+				name={ p.Name }
+				rows={ itoa(p.Rows) }
+				placeholder={ p.Placeholder }
+				required?={ p.Required }
+				disabled?={ p.Disabled }
+				{ p.InputAttrs... }
+			>{ p.Value }</textarea>
+		</div>
+		if p.EndText != "" {
+			<span class="ui-end-text">{ p.EndText }</span>
+		}
+	</label>
+}

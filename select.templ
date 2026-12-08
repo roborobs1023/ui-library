@@ -1,0 +1,37 @@
+package ui
+
+templ Select(p SelectProps) {
+	<label
+		class={ Class("ui-select", on(p.Small, "ui-small"), on(p.Filled, "ui-filled"), on(p.Spread, "ui-spread")) }
+		data-invalid?={ p.Invalid }
+		{ p.Attrs... }
+	>
+		if p.Label != "" {
+			<span class="ui-label">{ p.Label }</span>
+		}
+		if p.StartText != "" {
+			<span class="ui-start-text">{ p.StartText }</span>
+		}
+		<div class="ui-field">
+			<select
+				if p.ID != "" {
+					id={ p.ID }
+				}
+				name={ p.Name }
+				disabled?={ p.Disabled }
+				required?={ p.Required }
+			>
+				for _, option := range p.Options {
+					<option
+						value={ option.Value }
+						selected?={ option.Value == p.Selected }
+						disabled?={ option.Disabled }
+					>{ option.Label }</option>
+				}
+			</select>
+		</div>
+		if p.EndText != "" {
+			<span class="ui-end-text">{ p.EndText }</span>
+		}
+	</label>
+}

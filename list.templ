@@ -1,0 +1,51 @@
+package ui
+
+
+templ List(p ListProps, children ...templ.Component) {
+	<ul
+		class={ Class("ui-list", p.Variant.Class(), on(p.Bordered, "ui-bordered"), on(p.Dense, "ui-dense"), on(p.Gutterless, "ui-gutterless")) }
+		{ p.Attrs... }
+	>
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+	</ul>
+}
+
+templ ListItem(p ListItemProps, children ...templ.Component) {
+	<li if p.Inset || p.BorderTop {
+		class={ Class(on(p.Inset, "ui-inset"), on(p.BorderTop, "ui-border-top")) }
+	}
+		{ p.Attrs... }
+	>
+		if p.Start != nil {
+			<div class="ui-start">
+				@p.Start
+			</div>
+		}
+		<div class="ui-text">
+			if p.Headline != "" {
+				<p>{ p.Headline }</p>
+			}
+			if p.Text != "" {
+				<p>{ p.Text }</p>
+			}
+			if len(children) > 0 {
+				for _, child := range children {
+					@child
+				}
+			} else {
+				{ children... }
+			}
+		</div>
+		if p.End != nil {
+			<div class="ui-end">
+				@p.End
+			</div>
+		}
+	</li>
+}

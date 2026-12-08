@@ -1,0 +1,32 @@
+package ui
+
+
+templ DescriptionList(p DescriptionListProps, children ...templ.Component) {
+	<dl
+		class={ Class("ui-description-list", on(p.Bordered, "ui-bordered"), on(p.Dotted, "ui-dotted")) }
+		{ p.Attrs... }
+	>
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+	</dl>
+}
+
+templ DescriptionItem(term string, children ...templ.Component) {
+	<div class="ui-item">
+		<dt>{ term }</dt>
+		<dd>
+			if len(children) > 0 {
+				for _, child := range children {
+					@child
+				}
+			} else {
+				{ children... }
+			}
+		</dd>
+	</div>
+}

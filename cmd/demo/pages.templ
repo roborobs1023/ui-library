@@ -1,0 +1,443 @@
+package main
+
+import (
+	"strconv"
+
+	ui "github.com/roborobs1023/ui-library"
+)
+
+templ galleryPage(items []string) {
+	@ui.Document(ui.DocumentProps{
+		Lang:  "en",
+		Title: "ui-library — Go components on Open Props UI",
+		Head:  demoHead(),
+	}) {
+		@demoHeader()
+		<main class="gallery">
+			@demoSection("actions", "Actions", "Buttons, icon buttons, button groups and toggles — OPUI fills, colors and sizes.",
+				sectionActions())
+			@demoSection("display", "Display", "Cards, callouts, badges, chips, avatars and dividers.",
+				sectionDisplay())
+			@demoSection("lists", "Lists and progress", "List, description list, progress and spinner.",
+				sectionLists())
+			@demoSection("data", "Tables and typography", "A data table plus the OPUI type scale.",
+				sectionData())
+			@demoSection("forms", "Forms", "Every field keeps OPUI's label, field, end-text and invalid states.",
+				sectionForms())
+			@demoSection("disclosure", "Disclosure and overlays", "Accordion, tabs and a native dialog opened with invoker commands.",
+				sectionDisclosure())
+			@demoSection("htmx", "htmx 4", "Live requests: morph swap, append, and a 422 that swaps like any other response.",
+				sectionHTMX(items))
+			@demoSection("alpine", "Alpine.js", "x-data, @click and x-show passed through Attrs; Alpine is loaded from a CDN.",
+				sectionAlpine())
+		</main>
+		@demoFooter()
+		@ui.ToastManager(ui.ToastManagerProps{})
+	}
+}
+
+templ demoHead() {
+	<script>
+		// Alpine handlers used through Attrs, where templ only emits a call that
+		// must name a function defined before Alpine starts. Alpine evaluates
+		// @click without binding `this` to the element or its data, so resolve
+		// the component state explicitly.
+		window.uiDemo = {
+			state() { return Alpine.$data(document.getElementById('alpine-demo')) },
+			increment() { this.state().count++ },
+			decrement() { this.state().count-- },
+			toggle() { const s = this.state(); s.open = !s.open },
+		}
+	</script>
+	<style>
+		.gallery {
+			display: grid;
+			gap: var(--size-8);
+			margin-inline: auto;
+			max-inline-size: 76rem;
+			padding: var(--size-5) var(--size-4) var(--size-9);
+		}
+		.gallery-header {
+			margin: var(--size-4) auto 0;
+			max-inline-size: 76rem;
+			inline-size: calc(100% - var(--size-8));
+		}
+		.gallery-row {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--size-3);
+			align-items: center;
+		}
+		.gallery-grid {
+			display: grid;
+			gap: var(--size-4);
+			grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+		}
+		.gallery-section {
+			display: grid;
+			gap: var(--size-3);
+			scroll-margin-block-start: var(--size-5);
+		}
+		.gallery-stack {
+			display: grid;
+			gap: var(--size-4);
+		}
+	</style>
+	@ui.Alpine(ui.AlpineOptions{})
+	@ui.HTMX("")
+}
+
+templ demoHeader() {
+	<header class="ui-card ui-elevated gallery-header">
+		<div class="ui-content gallery-stack">
+			<div>
+				@ui.Overline("Go 1.27 · templ · Open Props UI 5.4.3 · Alpine 3.17.5 · htmx 4.0.0")
+				@ui.Heading(ui.HeadingProps{Level: 1, Text: "ui-library"})
+				@ui.Paragraph(ui.ParagraphProps{
+					Size: ui.SizeLarge,
+					Text: "Server-rendered components for Go web interfaces. The markup is plain HTML with OPUI classes, so Alpine.js and htmx attributes work through the same Attrs field, and nothing is required to render a page.",
+				})
+			</div>
+			<div class="gallery-row">
+				@ui.Chip(ui.ChipProps{Label: "templ components", Variant: ui.VariantTonal})
+				@ui.Chip(ui.ChipProps{Label: "native CSS", Variant: ui.VariantTonal})
+				@ui.Chip(ui.ChipProps{Label: "Open Props tokens", Variant: ui.VariantTonal})
+				@ui.Chip(ui.ChipProps{Label: "htmx 4 ready", Variant: ui.VariantOutlined})
+				@ui.Chip(ui.ChipProps{Label: "Alpine optional", Variant: ui.VariantOutlined})
+			</div>
+		</div>
+	</header>
+}
+
+templ demoSection(id string, title string, blurb string, content templ.Component) {
+	<section id={ id } class="gallery-section">
+		@ui.Heading(ui.HeadingProps{Level: 2, Text: title})
+		@ui.Paragraph(ui.ParagraphProps{Size: ui.SizeLarge, Text: blurb})
+		@content
+	</section>
+}
+
+templ sectionActions() {
+	<div class="gallery-stack">
+		<div class="gallery-row">
+			@ui.Button(ui.ButtonProps{Label: "Filled", Variant: ui.VariantFilled})
+			@ui.Button(ui.ButtonProps{Label: "Outlined", Variant: ui.VariantOutlined})
+			@ui.Button(ui.ButtonProps{Label: "Tonal", Variant: ui.VariantTonal})
+			@ui.Button(ui.ButtonProps{Label: "Text", Variant: ui.VariantText})
+			@ui.Button(ui.ButtonProps{Label: "Primary", Variant: ui.VariantFilled, Color: ui.ColorPrimary})
+			@ui.Button(ui.ButtonProps{Label: "Critical", Variant: ui.VariantFilled, Color: ui.ColorCritical})
+			@ui.Button(ui.ButtonProps{Label: "Disabled", Disabled: true})
+		</div>
+		<div class="gallery-row">
+			@ui.Button(ui.ButtonProps{Label: "Small", Size: ui.SizeSmall, Variant: ui.VariantOutlined})
+			@ui.Button(ui.ButtonProps{Label: "Default", Variant: ui.VariantOutlined})
+			@ui.Button(ui.ButtonProps{Label: "Large", Size: ui.SizeLarge, Variant: ui.VariantOutlined})
+			@ui.Button(ui.ButtonProps{Label: "With icon", Icon: checkIcon(), Variant: ui.VariantFilled})
+			@ui.Button(ui.ButtonProps{Label: "Toast", Variant: ui.VariantTonal, Attrs: ui.ToastOptions{Title: "Saved", Description: "The toast manager cloned its template.", Severity: ui.ColorSuccess}.Trigger()})
+			@ui.Button(ui.ButtonProps{Label: "Error toast", Variant: ui.VariantOutlined, Color: ui.ColorCritical, Attrs: ui.ToastOptions{Title: "Something went wrong", Severity: ui.ColorCritical, Duration: "8s"}.Trigger()})
+		</div>
+		<div class="gallery-row">
+			@ui.IconButton(ui.IconButtonProps{Label: "Notifications", Icon: bellIcon(), Variant: ui.VariantOutlined})
+			@ui.IconButton(ui.IconButtonProps{Label: "Notifications, primary", Icon: bellIcon(), Variant: ui.VariantFilled, Color: ui.ColorPrimary})
+			@ui.ButtonGroup(ui.ButtonGroupProps{Variant: ui.VariantOutlined}) {
+				@ui.Button(ui.ButtonProps{Label: "Day"})
+				@ui.Button(ui.ButtonProps{Label: "Week"})
+				@ui.Button(ui.ButtonProps{Label: "Month"})
+			}
+		</div>
+		<div class="gallery-row">
+			@ui.ToggleGroup(ui.ToggleGroupProps{Single: true}) {
+				@ui.ToggleButton(ui.ToggleButtonProps{Label: "Day", Name: "period", Value: "day", Checked: true, Radio: true})
+				@ui.ToggleButton(ui.ToggleButtonProps{Label: "Week", Name: "period", Value: "week", Radio: true})
+				@ui.ToggleButton(ui.ToggleButtonProps{Label: "Month", Name: "period", Value: "month", Radio: true})
+			}
+			@ui.ToggleGroup(ui.ToggleGroupProps{}) {
+				@ui.ToggleButton(ui.ToggleButtonProps{Label: "Bold", Name: "bold"})
+				@ui.ToggleButton(ui.ToggleButtonProps{Label: "Italic", Name: "italic", Checked: true})
+			}
+		</div>
+	</div>
+}
+
+templ sectionDisplay() {
+	<div class="gallery-stack">
+		<div class="gallery-grid">
+			@ui.Card(ui.CardProps{
+				Overline: "Outlined",
+				Title:    "Deploy",
+				Subtitle: "production",
+				Variant:  ui.VariantOutlined,
+				Actions:  cardActions(),
+			}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "Cards take a header, content and an actions slot."})
+			}
+			@ui.Card(ui.CardProps{
+				Title:   "Tonal",
+				Variant: ui.VariantTonal,
+			}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "The tonal variant uses OPUI's surface tokens."})
+			}
+			@ui.Card(ui.CardProps{
+				Title:    "Elevated",
+				Variant:  ui.VariantElevated,
+				AlignEnd: true,
+				Actions:  cardActions(),
+			}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "Actions can be aligned to the end."})
+			}
+		</div>
+		<div class="gallery-stack">
+			@ui.Callout(ui.CalloutProps{Title: "Information", Severity: ui.ColorInfo}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "Callouts are OPUI's inline note with a severity color."})
+			}
+			@ui.Callout(ui.CalloutProps{Title: "Success", Severity: ui.ColorSuccess, Outlined: true}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "The outlined variant keeps the surface transparent."})
+			}
+			@ui.Callout(ui.CalloutProps{Title: "Warning", Severity: ui.ColorWarning})
+			@ui.Callout(ui.CalloutProps{Title: "Critical", Severity: ui.ColorCritical}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "Severity also selects OPUI's default icon."})
+			}
+		</div>
+		<div class="gallery-row">
+			@ui.Badge(ui.BadgeProps{Indicator: "3", Color: ui.ColorCritical}) {
+				@ui.IconButton(ui.IconButtonProps{Label: "Inbox", Icon: bellIcon(), Variant: ui.VariantOutlined})
+			}
+			@ui.Badge(ui.BadgeProps{Dot: true, Color: ui.ColorSuccess}) {
+				@ui.IconButton(ui.IconButtonProps{Label: "Online", Icon: bellIcon(), Variant: ui.VariantOutlined})
+			}
+			@ui.Chip(ui.ChipProps{Label: "Default chip"})
+			@ui.Chip(ui.ChipProps{Label: "Outlined chip", Variant: ui.VariantOutlined})
+			@ui.Chip(ui.ChipProps{Label: "Small chip", Size: ui.SizeSmall})
+			@ui.Chip(ui.ChipProps{Label: "Link chip", Href: "#display"})
+		</div>
+		<div class="gallery-row">
+			@ui.Avatar(ui.AvatarProps{Alt: "OP"})
+			@ui.Avatar(ui.AvatarProps{Alt: "OP", Rounded: true})
+			@ui.Avatar(ui.AvatarProps{Alt: "OP", Squircle: true})
+			@ui.AvatarGroup(ui.AvatarGroupProps{}) {
+				@ui.Avatar(ui.AvatarProps{Alt: "AL"})
+				@ui.Avatar(ui.AvatarProps{Alt: "GH"})
+				@ui.Avatar(ui.AvatarProps{Alt: "KJ"})
+			}
+		</div>
+		@ui.Divider(ui.DividerProps{})
+		@ui.Divider(ui.DividerProps{Border: ui.BorderFilled})
+	</div>
+}
+
+templ sectionLists() {
+	<div class="gallery-grid">
+		@ui.List(ui.ListProps{Bordered: true, Dense: true}) {
+			@ui.ListItem(ui.ListItemProps{Headline: "Grace Hopper", Text: "Compiler", Start: ui.Avatar(ui.AvatarProps{Alt: "GH"}), End: ui.Chip(ui.ChipProps{Label: "Admin", Size: ui.SizeSmall})})
+			@ui.ListItem(ui.ListItemProps{Headline: "Ada Lovelace", Text: "Analyst", Start: ui.Avatar(ui.AvatarProps{Alt: "AL"})})
+			@ui.ListItem(ui.ListItemProps{Headline: "Katherine Johnson", Text: "Mathematician", Start: ui.Avatar(ui.AvatarProps{Alt: "KJ"}), Inset: true})
+		}
+		@ui.DescriptionList(ui.DescriptionListProps{Bordered: true}) {
+			@ui.DescriptionItem("Module", ui.Text("github.com/roborobs1023/ui-library"))
+			@ui.DescriptionItem("Package", ui.Text("ui"))
+			@ui.DescriptionItem("Go", ui.Text("1.27"))
+			@ui.DescriptionItem("CSS", ui.Text("Open Props UI 5.4.3"))
+		}
+		<div class="gallery-stack">
+			@ui.Progress(ui.ProgressProps{Value: 35})
+			@ui.Progress(ui.ProgressProps{Value: 70, Variant: ui.VariantFilled})
+			@ui.Progress(ui.ProgressProps{Indeterminate: true, Variant: ui.VariantTonal})
+			<div class="gallery-row">
+				@ui.Spinner(ui.SpinnerProps{Label: "Loading"})
+				@ui.Paragraph(ui.ParagraphProps{Text: "Spinner follows the font size of its parent."})
+			</div>
+		</div>
+	</div>
+}
+
+templ sectionData() {
+	<div class="gallery-stack">
+		@ui.Table(ui.TableProps{
+			Caption: "People",
+			Head:    []string{"Name", "Age", "City"},
+			Rows:    tableRows(),
+		})
+		@ui.HGroup() {
+			@ui.Overline("Typography")
+			@ui.Heading(ui.HeadingProps{Level: 3, Text: "Headings keep their semantic level"})
+			@ui.Caption("The class is separate from the element.")
+		}
+		@ui.RichText() {
+			@ui.Paragraph(ui.ParagraphProps{Text: "Rich text gives uncontrolled child markup the OPUI type styles."})
+			@ui.Blockquote() {
+				@ui.Paragraph(ui.ParagraphProps{Text: "Components you can copy-paste into your project."})
+			}
+			@ui.CodeBlock(`mux.Handle("GET /ui/", http.StripPrefix("/ui/", ui.Handler()))`)
+		}
+	</div>
+}
+
+templ sectionForms() {
+	@ui.Form(ui.FormProps{Action: "#", Method: "get"}) {
+		@ui.Fieldset(ui.FieldsetProps{Legend: "Profile", Description: "Fields inherit OPUI's spacing and invalid styles."}) {
+			@ui.FieldGroup(ui.FieldGroupProps{Row: true}) {
+				@ui.TextField(ui.TextFieldProps{Label: "First name", Name: "first", Placeholder: "Ada"})
+				@ui.TextField(ui.TextFieldProps{Label: "Last name", Name: "last", Value: "Lovelace"})
+			}
+			@ui.TextField(ui.TextFieldProps{Label: "Email", Name: "email", Type: "email", Required: true, EndText: "We only use this for receipts.", Placeholder: "you@example.com"})
+			@ui.TextField(ui.TextFieldProps{Label: "Username", Name: "username", Value: "ada", Invalid: true, EndText: "Already taken.", Filled: true})
+			@ui.Textarea(ui.TextareaProps{Label: "Bio", Name: "bio", Rows: 3, Placeholder: "A few words"})
+			@ui.Select(ui.SelectProps{Label: "Favourite", Name: "favourite", Options: selectOptions(), Selected: "templ"})
+			@ui.Range(ui.RangeProps{Label: "Volume", Name: "volume", Min: 0, Max: 100, Step: 5, Value: 40, ShowOutput: true, Suffix: "%"})
+			@ui.FieldGroup(ui.FieldGroupProps{}) {
+				@ui.Checkbox(ui.CheckboxProps{Label: "Email me", Name: "notify", Checked: true})
+				@ui.Checkbox(ui.CheckboxProps{Label: "Partially selected", Name: "partial", Indeterminate: true, EndText: "Set by the library script."})
+				@ui.Switch(ui.SwitchProps{Label: "Public profile", Name: "public", Checked: true})
+			}
+			@ui.FieldGroup(ui.FieldGroupProps{}) {
+				@ui.Radio(ui.RadioProps{Label: "Daily", Name: "digest", Value: "daily", Checked: true})
+				@ui.Radio(ui.RadioProps{Label: "Weekly", Name: "digest", Value: "weekly"})
+				@ui.Radio(ui.RadioProps{Label: "Never", Name: "digest", Value: "never"})
+			}
+		}
+		<div class="gallery-row">
+			@ui.Button(ui.ButtonProps{Label: "Save", Type: "submit", Variant: ui.VariantFilled, Color: ui.ColorPrimary, Icon: checkIcon()})
+			@ui.Button(ui.ButtonProps{Label: "Cancel", Variant: ui.VariantText})
+		</div>
+	}
+}
+
+templ sectionDisclosure() {
+	<div class="gallery-grid">
+		<div class="gallery-stack">
+			@ui.Accordion(ui.AccordionProps{Summary: "Shipping", Name: "faq", Open: true, Variant: ui.VariantOutlined}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "Accordions are native details/summary; name makes them exclusive."})
+			}
+			@ui.Accordion(ui.AccordionProps{Summary: "Returns", Name: "faq", Card: true, Actions: accordionActions()}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "Add ui-card for card styling."})
+			}
+		</div>
+		<div class="gallery-stack">
+			@ui.Tabs(ui.TabsProps{Name: "quickstart", Items: tabItems()})
+			<div class="gallery-row">
+				@ui.Button(ui.ButtonProps{Label: "Open dialog", Variant: ui.VariantOutlined, Attrs: ui.DialogOpen("demo-dialog")})
+				@ui.Button(ui.ButtonProps{Label: "Inline confirm", Variant: ui.VariantTonal, Attrs: ui.DialogOpen("demo-confirm")})
+			</div>
+			@ui.Dialog(ui.DialogProps{
+				ID:          "demo-dialog",
+				Title:       "Delete project?",
+				Description: "This cannot be undone.",
+				Card:        true,
+				Variant:     ui.VariantElevated,
+				ClosedBy:    "any",
+				Actions:     dialogActions("demo-dialog"),
+			}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "The dialog is a native <dialog> opened with commandfor/command; ui.js only fills the gap in older browsers."})
+			}
+			@ui.Dialog(ui.DialogProps{
+				ID:       "demo-confirm",
+				Title:    "Unsaved changes",
+				Alert:    true,
+				ClosedBy: "closerequest",
+				Actions:  dialogActions("demo-confirm"),
+			}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "Alert dialogs get role=alertdialog and aria-modal."})
+			}
+		</div>
+	</div>
+}
+
+templ sectionHTMX(items []string) {
+	<div class="gallery-grid">
+		@counterCard(0)
+		@validationDemo()
+		@feedDemo(items)
+	</div>
+}
+
+templ counterCard(n int) {
+	@ui.Card(ui.CardProps{
+		Overline: "outerMorph",
+		Title:    "Counter",
+		Variant:  ui.VariantOutlined,
+		Attrs:    idAttr("counter-card"),
+	}) {
+		@ui.Paragraph(ui.ParagraphProps{Text: "Count: " + strconv.Itoa(n)})
+		@ui.Form(ui.FormProps{Attrs: ui.HXPost("/demo/counter").Target("#counter-card").Swap(ui.SwapOuterMorph).Attrs()}) {
+			<input type="hidden" name="n" value={ strconv.Itoa(n) }/>
+			@ui.Button(ui.ButtonProps{Label: "Increment", Type: "submit", Variant: ui.VariantFilled, Color: ui.ColorPrimary})
+		}
+	}
+}
+
+templ validationDemo() {
+	@ui.Card(ui.CardProps{Overline: "4xx swaps", Title: "Validation", Variant: ui.VariantOutlined}) {
+		@ui.Form(ui.FormProps{Attrs: ui.HXPost("/demo/validate").Target("#validate-result").Swap(ui.SwapInnerHTML).Attrs()}) {
+			@ui.TextField(ui.TextFieldProps{Label: "Email", Name: "email", Type: "email", Placeholder: "leave empty to fail"})
+			@ui.Button(ui.ButtonProps{Label: "Submit", Type: "submit", Variant: ui.VariantFilled})
+		}
+		<div id="validate-result"></div>
+	}
+}
+
+templ validationResult(ok bool, msg string) {
+	if ok {
+		@ui.Callout(ui.CalloutProps{Severity: ui.ColorSuccess}) {
+			@ui.Paragraph(ui.ParagraphProps{Text: msg})
+		}
+	} else {
+		@ui.Callout(ui.CalloutProps{Severity: ui.ColorCritical}) {
+			@ui.Paragraph(ui.ParagraphProps{Text: msg})
+		}
+	}
+}
+
+templ feedDemo(items []string) {
+	@ui.Card(ui.CardProps{Overline: "append", Title: "Feed", Variant: ui.VariantOutlined}) {
+		@ui.Form(ui.FormProps{Attrs: ui.HXPost("/demo/items").Target("#feed").Swap(ui.SwapAppend).Attrs()}) {
+			@ui.TextField(ui.TextFieldProps{Label: "Message", Name: "message", Placeholder: "Add an item"})
+			@ui.Button(ui.ButtonProps{Label: "Add", Type: "submit", Variant: ui.VariantFilled})
+		}
+		@ui.List(ui.ListProps{Bordered: true, Attrs: idAttr("feed")}) {
+			for _, item := range items {
+				@ui.ListItem(ui.ListItemProps{Headline: item})
+			}
+		}
+	}
+}
+
+templ sectionAlpine() {
+	@alpineCards(ui.XAttrs(map[string]any{"open": false, "count": 0}))
+}
+
+templ alpineCards(state templ.Attributes) {
+	<div class="gallery-grid" id="alpine-demo" { state... }>
+		@ui.Card(ui.CardProps{Overline: "x-data", Title: "Counter", Variant: ui.VariantOutlined}) {
+			<div class="gallery-row">
+				@ui.Button(ui.ButtonProps{Label: "Decrement", Variant: ui.VariantOutlined, Attrs: xclick(templ.JSFuncCall("uiDemo.decrement"))})
+				<span x-text="count">0</span>
+				@ui.Button(ui.ButtonProps{Label: "Increment", Variant: ui.VariantFilled, Attrs: xclick(templ.JSFuncCall("uiDemo.increment"))})
+			</div>
+		}
+		@ui.Card(ui.CardProps{Overline: "x-show", Title: "Disclosure", Variant: ui.VariantOutlined}) {
+			@ui.Button(ui.ButtonProps{Label: "Toggle details", Variant: ui.VariantTonal, Attrs: xclick(templ.JSFuncCall("uiDemo.toggle"))})
+			<div x-show="open" x-cloak="true">
+				@ui.Callout(ui.CalloutProps{Severity: ui.ColorInfo}) {
+					@ui.Paragraph(ui.ParagraphProps{Text: "Shown by Alpine; x-cloak hides it until Alpine starts."})
+				}
+			</div>
+		}
+		@ui.Card(ui.CardProps{Overline: "x-model", Title: "Binding", Variant: ui.VariantOutlined}) {
+			<label class="ui-text-field" x-data="{ draft: '' }">
+				<span class="ui-label">Name</span>
+				<div class="ui-field">
+					<input type="text" name="draft" x-model="draft" placeholder="Type here"/>
+				</div>
+				<span class="ui-end-text">Model value: <strong x-text="draft"></strong></span>
+			</label>
+			@ui.Paragraph(ui.ParagraphProps{Text: "Any hx-* or x-* attribute goes in Attrs; templ escapes values and passes the names through."})
+		}
+	</div>
+}
+
+templ demoFooter() {
+	<footer class="gallery">
+		@ui.Divider(ui.DividerProps{Border: ui.BorderTonal})
+		@ui.Caption("ui-library — templ components on Open Props UI. OPUI, Open Props, Alpine.js and htmx are MIT or BSD licensed.")
+	</footer>
+}

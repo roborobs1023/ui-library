@@ -1,0 +1,33 @@
+package ui
+
+
+templ Avatar(p AvatarProps, children ...templ.Component) {
+	<div
+		class={ Class("ui-avatar", on(p.Rounded, "ui-rounded"), on(p.Squared, "ui-squared"), on(p.Squircle, "ui-squircle")) }
+		{ p.Attrs... }
+	>
+		if p.Src != "" {
+			<img src={ p.Src } alt={ p.Alt }/>
+		} else if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else if p.Alt != "" {
+			{ p.Alt }
+		} else {
+			{ children... }
+		}
+	</div>
+}
+
+templ AvatarGroup(p AvatarGroupProps, children ...templ.Component) {
+	<div class="ui-avatar" role="group" { p.Attrs... }>
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+	</div>
+}

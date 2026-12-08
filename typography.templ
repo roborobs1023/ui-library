@@ -1,0 +1,85 @@
+package ui
+
+
+templ Heading(p HeadingProps) {
+	switch p.Level {
+		case 1:
+			<h1 class="ui-h1" { p.Attrs... }>{ p.Text }</h1>
+		case 2:
+			<h2 class="ui-h2" { p.Attrs... }>{ p.Text }</h2>
+		case 3:
+			<h3 class="ui-h3" { p.Attrs... }>{ p.Text }</h3>
+		case 4:
+			<h4 class="ui-h4" { p.Attrs... }>{ p.Text }</h4>
+		case 5:
+			<h5 class="ui-h5" { p.Attrs... }>{ p.Text }</h5>
+		default:
+			<h6 class="ui-h6" { p.Attrs... }>{ p.Text }</h6>
+	}
+}
+
+templ Paragraph(p ParagraphProps, children ...templ.Component) {
+	<p class={ Class("ui-p", p.Size.Class()) } { p.Attrs... }>
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else if p.Text != "" {
+			{ p.Text }
+		} else {
+			{ children... }
+		}
+	</p>
+}
+
+templ Overline(text string) {
+	<p class="ui-overline">{ text }</p>
+}
+
+templ Caption(text string) {
+	<p class="ui-caption">{ text }</p>
+}
+
+templ HGroup(children ...templ.Component) {
+	<hgroup class="ui-hgroup">
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+	</hgroup>
+}
+
+templ Blockquote(children ...templ.Component) {
+	<blockquote class="ui-blockquote">
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+	</blockquote>
+}
+
+templ CodeBlock(code string) {
+	<pre class="ui-code-block"><code>{ code }</code></pre>
+}
+
+templ RichText(children ...templ.Component) {
+	<div class="ui-rich-text">
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+	</div>
+}
+
+templ Text(text string) {
+	{ text }
+}

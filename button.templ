@@ -1,0 +1,94 @@
+package ui
+
+
+templ Button(p ButtonProps, children ...templ.Component) {
+	<button
+		class={ Class("ui-button", p.Variant.Class(), p.Color.Class(), p.Size.Class()) }
+		type={ buttonType(p.Type) }
+		disabled?={ p.Disabled }
+		{ p.Attrs... }
+	>
+		if p.Icon != nil {
+			@p.Icon
+		}
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else if p.Label != "" {
+			{ p.Label }
+		} else {
+			{ children... }
+		}
+	</button>
+}
+
+templ IconButton(p IconButtonProps) {
+	<button
+		class={ Class("ui-icon-button", p.Variant.Class(), p.Color.Class(), p.Size.Class()) }
+		type={ buttonType(p.Type) }
+		disabled?={ p.Disabled }
+		aria-label={ p.Label }
+		{ p.Attrs... }
+	>
+		if p.Icon != nil {
+			@p.Icon
+		}
+	</button>
+}
+
+templ ButtonGroup(p ButtonGroupProps, children ...templ.Component) {
+	<div
+		class={ Class("ui-button-group", p.Variant.Class(), p.Color.Class(), p.Size.Class(), on(p.Vertical, "ui-vertical")) }
+		role="group"
+		{ p.Attrs... }
+	>
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+	</div>
+}
+
+templ ToggleButton(p ToggleButtonProps) {
+	<label class={ Class("ui-toggle-button", p.Size.Class()) } { p.Attrs... }>
+		if p.Radio {
+			<input
+				type="radio"
+				name={ p.Name }
+				value={ p.Value }
+				checked?={ p.Checked }
+				disabled?={ p.Disabled }
+			/>
+		} else {
+			<input
+				type="checkbox"
+				name={ p.Name }
+				value={ p.Value }
+				checked?={ p.Checked }
+				disabled?={ p.Disabled }
+				aria-pressed={ boolAttr(p.Checked) }
+			/>
+		}
+		<span class="ui-text">{ p.Label }</span>
+	</label>
+}
+
+templ ToggleGroup(p ToggleGroupProps, children ...templ.Component) {
+	<div
+		class={ Class("ui-toggle-group", p.Size.Class(), on(p.Vertical, "ui-vertical")) }
+		role={ toggleRole(p.Single) }
+		{ p.Attrs... }
+	>
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+	</div>
+}

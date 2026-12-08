@@ -1,0 +1,39 @@
+package ui
+
+
+templ Dialog(p DialogProps, children ...templ.Component) {
+	<dialog
+		id={ p.ID }
+		class={ Class("ui-dialog", on(p.Card, "ui-card"), p.Variant.Class()) }
+		closedby={ p.ClosedBy }
+		aria-labelledby={ p.ID + "-title" }
+		if p.Alert {
+			role="alertdialog"
+			aria-modal="true"
+		}
+		{ p.Attrs... }
+	>
+		<hgroup>
+			<h2 id={ p.ID + "-title" } class="ui-h4">{ p.Title }</h2>
+			if p.Description != "" {
+				<p>{ p.Description }</p>
+			}
+		</hgroup>
+		<div class="ui-content">
+			if len(children) > 0 {
+				for _, child := range children {
+					@child
+				}
+			} else {
+				{ children... }
+			}
+		</div>
+		if len(p.Actions) > 0 {
+			<div class={ Class("ui-actions", on(p.AlignEnd, "ui-align-end")) }>
+				for _, action := range p.Actions {
+					@action
+				}
+			</div>
+		}
+	</dialog>
+}

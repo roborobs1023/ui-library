@@ -1,0 +1,19 @@
+package ui
+
+
+templ HTMX(url string) {
+	<script src={ htmxURL(url) }></script>
+}
+
+templ Partial(target string, swap Swap, children ...templ.Component) {
+	<hx-partial
+		hx-target={ target }
+		if swap != "" {
+			hx-swap={ string(swap) }
+		}
+	>
+		for _, child := range children {
+			@child
+		}
+	</hx-partial>
+}

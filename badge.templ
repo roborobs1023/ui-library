@@ -1,0 +1,20 @@
+package ui
+
+
+templ Badge(p BadgeProps, children ...templ.Component) {
+	<div
+		class={ Class("ui-badge", "ui-anchor", p.Color.Class(), on(p.Dot, "ui-dot"), on(p.Invisible, "ui-invisible")) }
+		{ p.Attrs... }
+	>
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+		<span class="ui-anchor-floating">
+			<span class="ui-badge-indicator">{ p.Indicator }</span>
+		</span>
+	</div>
+}

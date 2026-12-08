@@ -1,0 +1,36 @@
+package ui
+
+templ Range(p RangeProps) {
+	<label class="ui-range" data-invalid?={ p.Invalid } { p.Attrs... }>
+		if p.Label != "" {
+			<span class="ui-label">{ p.Label }</span>
+		}
+		if p.ShowOutput {
+			<output>{ outputValue(p.Value) }{ p.Suffix }</output>
+		}
+		if p.StartText != "" {
+			<span class="ui-start-text">{ p.StartText }</span>
+		}
+		<input
+			type="range"
+			if p.ID != "" {
+				id={ p.ID }
+			}
+			name={ p.Name }
+			value={ num(p.Value) }
+			if p.Min != 0 {
+				min={ num(p.Min) }
+			}
+			if p.Max != 0 {
+				max={ num(p.Max) }
+			}
+			if p.Step != 0 {
+				step={ num(p.Step) }
+			}
+			disabled?={ p.Disabled }
+		/>
+		if p.EndText != "" {
+			<span class="ui-end-text">{ p.EndText }</span>
+		}
+	</label>
+}

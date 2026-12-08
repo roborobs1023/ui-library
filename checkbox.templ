@@ -1,0 +1,25 @@
+package ui
+
+templ Checkbox(p CheckboxProps) {
+	<label
+		class={ Class("ui-checkbox", on(p.Spread, "ui-spread"), on(p.Stack, "ui-stack"), on(p.Small, "ui-small")) }
+		data-invalid?={ p.Invalid }
+		{ p.Attrs... }
+	>
+		<input
+			type="checkbox"
+			if p.ID != "" {
+				id={ p.ID }
+			}
+			name={ p.Name }
+			value={ p.Value }
+			checked?={ p.Checked }
+			disabled?={ p.Disabled }
+			data-indeterminate?={ p.Indeterminate }
+		/>
+		<span class="ui-label">{ p.Label }</span>
+		if p.EndText != "" {
+			<span class="ui-end-text">{ p.EndText }</span>
+		}
+	</label>
+}

@@ -1,0 +1,56 @@
+package ui
+
+
+templ Form(p FormProps, children ...templ.Component) {
+	<form
+		class="ui-form"
+		action={ p.Action }
+		if formMethod(p.Action, p.Method) != "" {
+			method={ formMethod(p.Action, p.Method) }
+		}
+		{ p.Attrs... }
+	>
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+	</form>
+}
+
+templ Fieldset(p FieldsetProps, children ...templ.Component) {
+	<fieldset
+		class="ui-fieldset"
+		disabled?={ p.Disabled }
+		data-invalid?={ p.Invalid }
+		{ p.Attrs... }
+	>
+		if p.Legend != "" {
+			<legend>{ p.Legend }</legend>
+		}
+		if p.Description != "" {
+			<p class="ui-field-description">{ p.Description }</p>
+		}
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+	</fieldset>
+}
+
+templ FieldGroup(p FieldGroupProps, children ...templ.Component) {
+	<div class={ Class("ui-field-group", on(p.Row, "ui-row")) } role="group" { p.Attrs... }>
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+	</div>
+}

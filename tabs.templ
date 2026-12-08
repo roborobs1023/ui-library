@@ -1,0 +1,21 @@
+package ui
+
+templ tabsView(p TabsProps, name string, ids []string) {
+	<div class="ui-tabs" role="tablist" { p.Attrs... }>
+		for i, item := range p.Items {
+			<input
+				class="ui-tab-input"
+				type="radio"
+				name={ name }
+				id={ ids[i] }
+				checked?={ i == 0 }
+			/>
+			<label class="ui-tab-label" role="tab" for={ ids[i] }>{ item.Label }</label>
+			<div class="ui-tab-panel" role="tabpanel">
+				if item.Content != nil {
+					@item.Content
+				}
+			</div>
+		}
+	</div>
+}

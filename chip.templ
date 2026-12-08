@@ -1,0 +1,30 @@
+package ui
+
+templ Chip(p ChipProps) {
+	if p.Href != "" {
+		<a
+			class={ Class("ui-chip", p.Variant.Class(), p.Size.Class(), on(p.Multiline, "ui-multiline")) }
+			href={ p.Href }
+			{ p.Attrs... }
+		>
+			@chipContent(p)
+		</a>
+	} else {
+		<div
+			class={ Class("ui-chip", p.Variant.Class(), p.Size.Class(), on(p.Multiline, "ui-multiline")) }
+			{ p.Attrs... }
+		>
+			@chipContent(p)
+		</div>
+	}
+}
+
+templ chipContent(p ChipProps) {
+	if p.Start != nil {
+		@p.Start
+	}
+	<span class="ui-text">{ p.Label }</span>
+	if p.End != nil {
+		@p.End
+	}
+}

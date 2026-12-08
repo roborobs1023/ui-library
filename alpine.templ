@@ -1,0 +1,15 @@
+package ui
+
+templ Alpine(o AlpineOptions) {
+	if !o.NoCloak {
+		<style>[x-cloak]{display:none!important}</style>
+	}
+	for _, plugin := range o.Plugins {
+		<script defer src={ alpinePluginURL(o, plugin) }></script>
+	}
+	if o.CSP {
+		<script defer src={ alpineCSPURL(o) }></script>
+	} else {
+		<script defer src={ alpineURL(o) }></script>
+	}
+}
