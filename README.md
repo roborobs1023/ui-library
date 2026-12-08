@@ -96,6 +96,10 @@ func main() {
 | `ui.Links(opts)`              | `<link>` and `<script>` tags                                  |
 | `ui.AssetOptions`             | `Path`, per-file URL overrides, `NoOPUI` / `NoCSS` / `NoJS`   |
 
+`Links` emits `opui.css`, `ui.css`, and a module script for each of
+`opui-checkbox.js`, `opui-toast.js` and `ui.js`. `ui.js` imports the two OPUI
+modules, so the script tags name the dependencies without loading them twice.
+
 `Links` defaults to the `/ui/` prefix, matching the `http.StripPrefix` above.
 If you mount the handler somewhere else, set `Path` to match:
 

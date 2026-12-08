@@ -9,6 +9,11 @@ templ Links(o AssetOptions) {
 		<link rel="stylesheet" href={ o.cssURL() }/>
 	}
 	if !o.NoJS {
+		// The two OPUI modules are named here so the document shows its
+		// dependencies. ui.js imports the same URLs, so the browser evaluates
+		// each module once and this costs no extra request.
+		<script type="module" src={ o.AssetURL("opui-checkbox.js") }></script>
+		<script type="module" src={ o.AssetURL("opui-toast.js") }></script>
 		<script type="module" src={ o.jsURL() }></script>
 	}
 }

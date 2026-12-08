@@ -10,6 +10,9 @@ only edits to this directory are additions of the library's own files
 | `opui-checkbox.js` | `opui-css`   | 5.4.3   | https://cdn.jsdelivr.net/npm/opui-css@5.4.3/css/js/checkbox.js            |
 | `opui-toast.js`    | `opui-css`   | 5.4.3   | https://cdn.jsdelivr.net/npm/opui-css@5.4.3/css/js/toast.js               |
 
+`Links` emits a module script tag for each of these files, and `ui.js` imports
+the same URLs, so the browser evaluates each module once.
+
 SHA-256:
 
 ```
