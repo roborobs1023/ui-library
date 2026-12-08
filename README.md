@@ -248,9 +248,19 @@ beats every layer. Motion follows OPUI: `--motion`, `.ui-motion-off`,
 
 ## Demo and the import example
 
-```sh
-go run ./cmd/demo         # gallery on http://127.0.0.1:8099
+From the repository root:
 
+```sh
+go run ./cmd/demo                        # gallery on http://127.0.0.1:8099
+go run ./cmd/demo -addr 127.0.0.1:9123   # same gallery on another address
+```
+
+The demo embeds `assets/` in the binary and serves it at `/ui/`, so there is no
+build or copy step; rebuild the binary after changing anything under `assets/`.
+
+The import example is a separate module:
+
+```sh
 cd examples/standalone    # separate module, replace ../..
 go run .                  # http://127.0.0.1:8100
 ```
