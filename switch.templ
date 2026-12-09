@@ -6,6 +6,16 @@ templ Switch(p SwitchProps) {
 		data-invalid?={ p.Invalid }
 		{ p.Attrs... }
 	>
+		if p.UncheckedIcon != nil && p.CheckedIcon != nil {
+			<div class="ui-icon-unchecked" aria-hidden="true">
+				@p.UncheckedIcon
+			</div>
+			<div class="ui-icon-checked" aria-hidden="true">
+				@p.CheckedIcon
+			</div>
+		}
+
+		
 		<input
 			type="checkbox"
 			role="switch"
@@ -16,7 +26,7 @@ templ Switch(p SwitchProps) {
 			value={ p.Value }
 			checked?={ p.Checked }
 			disabled?={ p.Disabled }
-			{ p.Attrs... }
+			{ p.InputAttrs... }
 		/>
 		<span class="ui-label">{ p.Label }</span>
 		if p.EndText != "" {

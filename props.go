@@ -299,22 +299,24 @@ type RadioProps struct {
 
 // SwitchProps configures a switch.
 type SwitchProps struct {
-	Label    string
-	Name     string
-	ID       string
-	Value    string
-	EndText  string
-	Checked  bool
-	Disabled bool
-	Invalid  bool
-	Spread   bool
-	Stack    bool
-	Small    bool
+	Label         string
+	Name          string
+	ID            string
+	Value         string
+	EndText       string
+	Checked       bool
+	Disabled      bool
+	Invalid       bool
+	Spread        bool
+	Stack         bool
+	Small         bool
+	UncheckedIcon templ.Component
+	CheckedIcon   templ.Component
 	// InputAttrs is spread on the <input> after the switch's own attributes,
+	InputAttrs templ.Attributes
 	// for directives that belong on the control itself (x-model, hx-*). Attrs
 	// stays on the <label>, which is the component's root.
-	
-	Attrs      templ.Attributes
+	Attrs templ.Attributes
 }
 
 // RangeProps configures a range input. Min, Max and Step are omitted when
