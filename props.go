@@ -313,7 +313,7 @@ type SwitchProps struct {
 	// InputAttrs is spread on the <input> after the switch's own attributes,
 	// for directives that belong on the control itself (x-model, hx-*). Attrs
 	// stays on the <label>, which is the component's root.
-	InputAttrs templ.Attributes
+	
 	Attrs      templ.Attributes
 }
 
@@ -430,7 +430,7 @@ type DocumentProps struct {
 	BodyAttrs templ.Attributes
 }
 
-// ThemeToggleProps configures ThemeToggle. Label defaults to "Dark mode".
+// ThemeToggleProps configures ThemeToggle. Label defaults to "Theme".
 // Attrs is spread on the wrapper, which also carries the Alpine state.
 type ThemeToggleProps struct {
 	Label string

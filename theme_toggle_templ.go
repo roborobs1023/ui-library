@@ -64,9 +64,9 @@ func ThemeToggle(p ThemeToggleProps) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		templ_7745c5c3_Err = Switch(SwitchProps{
-			Label:      themeToggleLabel(p),
-			Name:       "theme",
-			InputAttrs: templ.Attributes{"x-model": "dark", "x-on:change": "uiTheme.remember($event.target.checked)"},
+			Label: themeToggleLabel(p),
+			Name:  "theme",
+			Attrs: templ.Attributes{"x-model": "dark", "x-on:change": "uiTheme.remember($event.target.checked)"},
 		}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

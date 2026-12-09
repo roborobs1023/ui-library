@@ -55,5 +55,5 @@ func themeToggleLabel(p ThemeToggleProps) string {
 	if p.Label != "" {
 		return p.Label
 	}
-	return "Dark mode"
+	return "Theme"
 }

@@ -16,7 +16,7 @@ templ Switch(p SwitchProps) {
 			value={ p.Value }
 			checked?={ p.Checked }
 			disabled?={ p.Disabled }
-			{ p.InputAttrs... }
+			{ p.Attrs... }
 		/>
 		<span class="ui-label">{ p.Label }</span>
 		if p.EndText != "" {
