@@ -426,14 +426,24 @@ type ParagraphProps struct {
 type DocumentProps struct {
 	Lang      string
 	Title     string
+	Description string
 	Assets    AssetOptions
 	Head      templ.Component
 	HTMLAttrs templ.Attributes
 	BodyAttrs templ.Attributes
+	Metadata  []MetadataProps
+}
+
+type MetadataProps struct {
+	Charset   string
+	Name      string
+	Content   string
+	Property  string
+	Httpequiv string
 }
 
 // ThemeToggleProps configures ThemeToggle. Label defaults to "Theme".
-// Attrs is spread on the wrapper, which also carries the Alpine state.
+// Attrs is spread on the wrapper element.
 type ThemeToggleProps struct {
 	Label string
 	Attrs templ.Attributes

@@ -18,7 +18,7 @@ templ Links(o AssetOptions) {
 	}
 }
 
-templ Document(p DocumentProps, children ...templ.Component) {
+templ Document(p DocumentProps) {
 	<!DOCTYPE html>
 	<html lang={ lang(p.Lang) } { p.HTMLAttrs... }>
 		<head>
@@ -26,19 +26,21 @@ templ Document(p DocumentProps, children ...templ.Component) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="color-scheme" content="light dark"/>
 			<title>{ p.Title }</title>
+			if p.Description != "" {
+				@Description(p.Description)
+			}
 			@Links(p.Assets)
 			if p.Head != nil {
 				@p.Head
 			}
+
+			for _, m := range p.Metadata {
+				@Meta(&m)
+			} 
 		</head>
 					<body { p.BodyAttrs... }>
-				if len(children) > 0 {
-					for _, child := range children {
-						@child
-					}
-				} else {
-					{ children... }
-				}
+				{ children... }
 			</body>
 	</html>
 }
+

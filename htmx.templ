@@ -5,15 +5,13 @@ templ HTMX(url string) {
 	<script src={ htmxURL(url) }></script>
 }
 
-templ Partial(target string, swap Swap, children ...templ.Component) {
+templ Partial(target string, swap Swap) {
 	<hx-partial
 		hx-target={ target }
 		if swap != "" {
 			hx-swap={ string(swap) }
 		}
 	>
-		for _, child := range children {
-			@child
-		}
+		{ children... }
 	</hx-partial>
 }

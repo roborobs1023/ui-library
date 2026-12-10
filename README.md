@@ -265,9 +265,10 @@ the first paint, before any JavaScript runs:
 ```
 
 With no cookie, `ThemeClass` returns `""` and OPUI follows the operating system
-through `color-scheme: light dark`. `ThemeToggle` needs Alpine.js; without it the
-switch renders and does nothing, and the page still follows the OS. It also
-follows OS changes while the visitor has not chosen a theme.
+through `color-scheme: light dark`. `ThemeToggle` needs no Alpine.js: it is a
+plain checkbox and a small inline script. Without JavaScript the switch renders
+and does nothing, and the page still follows the OS. While the visitor has not
+chosen a theme, the switch also follows OS changes.
 
 ## Demo and the import example
 

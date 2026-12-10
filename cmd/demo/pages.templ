@@ -435,7 +435,7 @@ templ alpineCards(state templ.Attributes) {
 		}
 		@ui.Card(ui.CardProps{Overline: "ThemeToggle", Title: "Theme", Variant: ui.VariantOutlined}) {
 			@ui.ThemeToggle(ui.ThemeToggleProps{})
-			@ui.Paragraph(ui.ParagraphProps{Text: "Writes the ui-theme cookie and sets ui-dark or ui-light on <html>; the server reads the cookie so a reload keeps the theme."})
+			@ui.Paragraph(ui.ParagraphProps{Text: "Plain JavaScript, no Alpine.js: it sets ui-dark or ui-light on <html> and writes the ui-theme cookie. The server reads the cookie so a reload keeps the theme."})
 		}
 	</div>
 }

@@ -1890,7 +1890,7 @@ func alpineCards(state templ.Attributes) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = ui.Paragraph(ui.ParagraphProps{Text: "Writes the ui-theme cookie and sets ui-dark or ui-light on <html>; the server reads the cookie so a reload keeps the theme."}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Paragraph(ui.ParagraphProps{Text: "Plain JavaScript, no Alpine.js: it sets ui-dark or ui-light on <html> and writes the ui-theme cookie. The server reads the cookie so a reload keeps the theme."}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
