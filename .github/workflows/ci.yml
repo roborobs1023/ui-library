@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # The generated *_templ.go files are committed, so they must match the
+      # .templ sources. Regenerate, then fail if any generated file is new,
+      # modified or deleted. Porcelain status also reports untracked output,
+      # which a plain `git diff` would miss.
+      - name: Check generated code is current
+        run: |
+          go tool templ generate
+          changes=$(git status --porcelain -- '*_templ.go')
+          if [ -n "$changes" ]; then
+            echo "Generated templ files are stale, missing or untracked:"
+            echo "$changes"
+            echo "Run `go tool templ generate` and commit the result."
+            exit 1
+          fi
+
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "These files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Build
+        run: go build ./...
+
+      - name: Test
+        run: go test ./...
+
+      # Separate module that imports the library through a replace directive.
+      - name: Build the import example
+        working-directory: examples/standalone
+        run: go build -o /dev/null .

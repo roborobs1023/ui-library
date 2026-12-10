@@ -30,11 +30,5 @@ type MetadataProps struct {
 	Name      string
 	Content   string
 	Property  string
-	Httpequiv HttpEquiv
+	Httpequiv string
 }
-
-type HttpEquiv string
-
-const (
-	HTTPREFRESH HttpEquiv = "refresh"
-)

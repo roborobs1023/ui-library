@@ -21,22 +21,23 @@ var robotNames = []string{"robots", "googlebot", "AdsBot-Google", "googlebot-new
 templ Meta(p MetadataProps) {
     if slices.Contains(robotNames, p.Name) {
         @Robots(p.Name, p.Content)
+    } else {
+        <meta
+            if p.Name != "" {
+                name={ p.Name }
+            }
+
+            if p.Property !="" {
+                property={ p.Property }
+            }
+
+            if p.Charset !="" {
+                charset={ p.Charset }
+            }
+
+            if p.Httpequiv != "" {
+                http-equiv={ p.Httpequiv }
+            }
+        >
     }
-    <meta
-        if p.Name != "" {
-            name={ p.Name }
-        }
-
-        if p.Property !="" {
-            property={ p.Property }
-        }
-
-        if p.Charset !="" {
-            charset={ p.Charset }
-        }
-
-        if p.Httpequiv != "" {
-            http-equiv={ string(p.Httpequiv) }
-        }
-    >
 }
