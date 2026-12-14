@@ -27,7 +27,7 @@ templ Document(p DocumentProps) {
 			<meta name="color-scheme" content="light dark"/>
 			<title>{ p.Title }</title>
 			if p.Description != "" {
-				@Description(p.Description)
+				<meta name="description" content={ p.Description }>
 			}
 			@Links(p.Assets)
 			if p.Head != nil {
