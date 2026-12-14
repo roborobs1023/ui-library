@@ -2,7 +2,7 @@ package ui
 
 templ Tooltip(p TooltipProps) {
 	<span
-		class={ Class("ui-anchor", "ui-tooltip", on(p.Arrow, "ui-with-arrow")) }
+		class={ Class("ui-anchor", "ui-tooltip", on(p.Arrow, "ui-with-arrow"), on(p.Position != "", "ui-anchor-pinned")) }
 		if p.Position != "" {
 			style={ anchorPositionStyle(p.Position) }
 		}

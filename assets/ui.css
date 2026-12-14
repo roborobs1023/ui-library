@@ -21,6 +21,15 @@
   }
 
   /*
+   * An explicit Position must win. OPUI's flip fallbacks can move the floating
+   * element to the opposite area (Chromium flips block-end on a scrolled page
+   * even when the area fits), so a pinned anchor turns them off.
+   */
+  :where(.ui-anchor.ui-anchor-pinned) > .ui-anchor-floating {
+    position-try-fallbacks: none;
+  }
+
+  /*
    * ToastManager deliberately omits OPUI's `popover` attribute. An open
    * popover light-dismisses on the next click anywhere on the page, which
    * would hide queued toasts, and an always-open popover swallows Escape

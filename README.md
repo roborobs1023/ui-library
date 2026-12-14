@@ -107,8 +107,14 @@ If you mount the handler somewhere else, set `Path` to match:
 ui.AssetOptions{Path: "/static/ui/"}
 ```
 
+`Handler` serves every asset with `Cache-Control: no-cache` and an `ETag`
+computed from the file content. The browser revalidates on each load, so an
+upgraded library reaches visitors on a plain reload and an unchanged file costs
+a `304 Not Modified`. No version query string or cache clear is needed.
+
 To serve the stylesheet from a CDN instead, copy `ui.Assets()` to your bucket
-and set `OPUIURL`, `CSSURL` and `JSURL`.
+and set `OPUIURL`, `CSSURL` and `JSURL`. Set a revalidating cache policy on the
+bucket too, because a CDN does not use `ui.Handler`.
 
 ## Components
 
@@ -143,6 +149,10 @@ renders no modifier, which leaves OPUI's default.
 id, so set `ID` and spread `ui.AnchorTrigger(ID)` on the trigger's `Attrs`.
 `SelectMenu` is OPUI's customisable select and falls back to a native select
 in browsers without support; `Select` stays the classic native select.
+
+An explicit `Position` on `Tooltip` or `Anchor` is kept exactly: OPUI's
+automatic flip is off, so the placement cannot silently change. Leave
+`Position` empty to keep OPUI's default area and its flip fallbacks.
 
 ## htmx 4
 
@@ -289,6 +299,7 @@ go run ./cmd/demo -addr 127.0.0.1:9123   # same gallery on another address
 
 The demo embeds `assets/` in the binary and serves it at `/ui/`, so there is no
 build or copy step; rebuild the binary after changing anything under `assets/`.
+The browser revalidates those URLs, so a rebuild is all you need.
 
 The import example is a separate module:
 

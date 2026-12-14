@@ -136,7 +136,7 @@ func demoHead() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<script>\n\t\t// Alpine handlers used through Attrs, where templ only emits a call that\n\t\t// must name a function defined before Alpine starts. Alpine evaluates\n\t\t// @click without binding `this` to the element or its data, so resolve\n\t\t// the component state explicitly.\n\t\twindow.uiDemo = {\n\t\t\tstate() { return Alpine.$data(document.getElementById('alpine-demo')) },\n\t\t\tincrement() { this.state().count++ },\n\t\t\tdecrement() { this.state().count-- },\n\t\t\ttoggle() { const s = this.state(); s.open = !s.open },\n\t\t}\n\t</script><style>\n\t\t.gallery {\n\t\t\tdisplay: grid;\n\t\t\tgap: var(--size-8);\n\t\t\tmargin-inline: auto;\n\t\t\tmax-inline-size: 76rem;\n\t\t\tpadding: var(--size-5) var(--size-4) var(--size-9);\n\t\t}\n\t\t.gallery-header {\n\t\t\tmargin: var(--size-4) auto 0;\n\t\t\tmax-inline-size: 76rem;\n\t\t\tinline-size: calc(100% - var(--size-8));\n\t\t}\n\t\t.gallery-row {\n\t\t\tdisplay: flex;\n\t\t\tflex-wrap: wrap;\n\t\t\tgap: var(--size-3);\n\t\t\talign-items: center;\n\t\t}\n\t\t.gallery-grid {\n\t\t\tdisplay: grid;\n\t\t\tgap: var(--size-4);\n\t\t\tgrid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));\n\t\t}\n\t\t.gallery-section {\n\t\t\tdisplay: grid;\n\t\t\tgap: var(--size-3);\n\t\t\tscroll-margin-block-start: var(--size-5);\n\t\t}\n\t\t.gallery-stack {\n\t\t\tdisplay: grid;\n\t\t\tgap: var(--size-4);\n\t\t}\n\t</style>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<script>\n\t\t// Alpine handlers used through Attrs, where templ only emits a call that\n\t\t// must name a function defined before Alpine starts. Alpine evaluates\n\t\t// @click without binding `this` to the element or its data, so resolve\n\t\t// the component state explicitly.\n\t\twindow.uiDemo = {\n\t\t\tstate() { return Alpine.$data(document.getElementById('alpine-demo')) },\n\t\t\tincrement() { this.state().count++ },\n\t\t\tdecrement() { this.state().count-- },\n\t\t\ttoggle() { const s = this.state(); s.open = !s.open },\n\t\t}\n\t</script><style>\n\t\t.gallery {\n\t\t\tdisplay: grid;\n\t\t\tgap: var(--size-8);\n\t\t\tmargin-inline: auto;\n\t\t\tmax-inline-size: 76rem;\n\t\t\tpadding: var(--size-5) var(--size-4) var(--size-9);\n\t\t}\n\t\t.gallery-header {\n\t\t\tmargin: var(--size-4) auto 0;\n\t\t\tmax-inline-size: 76rem;\n\t\t\tinline-size: calc(100% - var(--size-8));\n\t\t}\n\t\t.gallery-row {\n\t\t\tdisplay: flex;\n\t\t\tflex-wrap: wrap;\n\t\t\tgap: var(--size-3);\n\t\t\talign-items: center;\n\t\t}\n\t\t.gallery-grid {\n\t\t\tdisplay: grid;\n\t\t\tgap: var(--size-4);\n\t\t\tgrid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));\n\t\t}\n\t\t/* Grid items default to min-inline-size: auto; keep wide content inside. */\n\t\t.gallery-grid > *,\n\t\t.gallery-stack > * {\n\t\t\tmin-inline-size: 0;\n\t\t}\n\t\t.gallery-section {\n\t\t\tdisplay: grid;\n\t\t\tgap: var(--size-3);\n\t\t\tscroll-margin-block-start: var(--size-5);\n\t\t}\n\t\t.gallery-stack {\n\t\t\tdisplay: grid;\n\t\t\tgap: var(--size-4);\n\t\t}\n\t</style>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -244,7 +244,7 @@ func demoSection(id string, title string, blurb string, content templ.Component)
 		var templ_7745c5c3_Var6 string
 		templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(id).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/pages.templ`, Line: 114, Col: 17}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/pages.templ`, Line: 119, Col: 17}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 		if templ_7745c5c3_Err != nil {
@@ -1552,7 +1552,7 @@ func counterCard(n int) templ.Component {
 				var templ_7745c5c3_Var45 string
 				templ_7745c5c3_Var45, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.Itoa(n)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/pages.templ`, Line: 416, Col: 56}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/pages.templ`, Line: 421, Col: 56}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var45)
 				if templ_7745c5c3_Err != nil {

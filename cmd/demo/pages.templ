@@ -74,6 +74,11 @@ templ demoHead() {
 			gap: var(--size-4);
 			grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
 		}
+		/* Grid items default to min-inline-size: auto; keep wide content inside. */
+		.gallery-grid > *,
+		.gallery-stack > * {
+			min-inline-size: 0;
+		}
 		.gallery-section {
 			display: grid;
 			gap: var(--size-3);

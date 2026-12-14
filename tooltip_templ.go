@@ -34,7 +34,7 @@ func Tooltip(p TooltipProps) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var2 = []any{Class("ui-anchor", "ui-tooltip", on(p.Arrow, "ui-with-arrow"))}
+			var templ_7745c5c3_Var2 = []any{Class("ui-anchor", "ui-tooltip", on(p.Arrow, "ui-with-arrow"), on(p.Position != "", "ui-anchor-pinned"))}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var2...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

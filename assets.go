@@ -1,8 +1,14 @@
 package ui
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"io/fs"
 	"net/http"
+	"path"
+	"strings"
+	"time"
 )
 
 // DefaultAssetsPath is the URL prefix Links and Document use when
@@ -29,13 +35,33 @@ func Assets() fs.FS {
 // prefix given to AssetOptions.Path):
 //
 //	mux.Handle("GET /ui/", http.StripPrefix("/ui/", ui.Handler()))
+//
+// Assets are part of the binary and change when the library is upgraded, so
+// every file is served with Cache-Control: no-cache and a content ETag. The
+// browser revalidates on each load and gets a 304 until the file changes, so
+// no URL version is needed and Links and Handler always agree.
 func Handler() http.Handler {
-	files := http.FileServerFS(Assets())
+	files := Assets()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "public, max-age=86400")
+		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		data, err := fs.ReadFile(files, name)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Etag", assetETag(data))
+		w.Header().Set("Cache-Control", "no-cache")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		files.ServeHTTP(w, r)
+		// ServeContent handles HEAD, Range and If-None-Match with the Etag above.
+		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
 	})
+}
+
+// assetETag returns the quoted SHA-256 of the asset content. It changes
+// whenever the file changes, which is what makes the cache revalidate.
+func assetETag(data []byte) string {
+	sum := sha256.Sum256(data)
+	return `"` + hex.EncodeToString(sum[:16]) + `"`
 }
 
 // AssetURL returns the URL of a named asset under the given options, for

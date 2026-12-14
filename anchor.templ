@@ -2,7 +2,7 @@ package ui
 
 templ Anchor(p AnchorProps) {
 	<span
-		class="ui-anchor"
+		class={ Class("ui-anchor", on(p.Position != "", "ui-anchor-pinned")) }
 		if p.Position != "" {
 			style={ anchorPositionStyle(p.Position) }
 		}
