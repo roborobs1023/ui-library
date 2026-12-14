@@ -1,0 +1,80 @@
+package ui
+
+templ Drawer(p DrawerProps, children ...templ.Component) {
+	<dialog
+		id={ p.ID }
+		class={ Class("ui-drawer", p.Side.Class(), on(!p.NoScrollLock, "ui-scroll-lock"), on(p.TransparentBackdrop, "ui-backdrop-transparent")) }
+		closedby={ drawerClosedBy(p.ClosedBy) }
+		if p.Title != "" {
+			aria-labelledby={ p.ID + "-title" }
+		}
+		autofocus?={ p.Autofocus }
+		{ p.Attrs... }
+	>
+		if p.Title != "" {
+			@DrawerHeader(DrawerHeaderProps{ID: p.ID, Title: p.Title})
+		}
+		<div class="ui-content">
+			if len(children) > 0 {
+				for _, child := range children {
+					@child
+				}
+			} else {
+				{ children... }
+			}
+		</div>
+		if len(p.Footer) > 0 {
+			@DrawerFooter() {
+				for _, action := range p.Footer {
+					@action
+				}
+			}
+		}
+	</dialog>
+}
+
+templ DrawerHeader(p DrawerHeaderProps) {
+	<div class="ui-header" { p.Attrs... }>
+		<h2 if p.ID != "" {
+			id={ p.ID + "-title" }
+		}>{ p.Title }</h2>
+		if p.ID != "" {
+			<button
+				type="button"
+				class="ui-icon-button"
+				title="Close"
+				aria-label="Close"
+				commandfor={ p.ID }
+				command="close"
+			>
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					width="20"
+					height="20"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M18 6 6 18"/>
+					<path d="m6 6 12 12"/>
+				</svg>
+			</button>
+		}
+	</div>
+}
+
+templ DrawerFooter(children ...templ.Component) {
+	<div class="ui-footer">
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+	</div>
+}

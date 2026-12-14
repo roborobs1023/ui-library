@@ -424,14 +424,14 @@ type ParagraphProps struct {
 // <html> element, which is where a theme class such as ThemeClass(...) belongs;
 // BodyAttrs goes on <body>.
 type DocumentProps struct {
-	Lang      string
-	Title     string
+	Lang        string
+	Title       string
 	Description string
-	Assets    AssetOptions
-	Head      templ.Component
-	HTMLAttrs templ.Attributes
-	BodyAttrs templ.Attributes
-	Metadata  []MetadataProps
+	Assets      AssetOptions
+	Head        templ.Component
+	HTMLAttrs   templ.Attributes
+	BodyAttrs   templ.Attributes
+	Metadata    []MetadataProps
 }
 
 type MetadataProps struct {
@@ -447,6 +447,81 @@ type MetadataProps struct {
 type ThemeToggleProps struct {
 	Label string
 	Attrs templ.Attributes
+}
+
+// DrawerProps configures a drawer: a modal dialog that slides in from an edge
+// of the screen. ID is required, because the invoker attributes from
+// DialogOpen refer to it. ClosedBy defaults to "any", which also closes the
+// drawer on a click outside. The drawer locks page scroll unless NoScrollLock
+// is set.
+type DrawerProps struct {
+	ID                  string
+	Title               string
+	Side                DrawerSide
+	ClosedBy            string
+	TransparentBackdrop bool
+	NoScrollLock        bool
+	Autofocus           bool
+	Footer              []templ.Component
+	Attrs               templ.Attributes
+}
+
+// DrawerHeaderProps configures a drawer header. The close button is rendered
+// only when ID is set, because it closes the drawer with that id.
+type DrawerHeaderProps struct {
+	ID    string
+	Title string
+	Attrs templ.Attributes
+}
+
+// AnchorProps configures a CSS anchor-positioning wrapper. Trigger is the
+// element the floating content is anchored to; Floating is the floating
+// content. With Hover set the floating content shows on hover and focus, and
+// ID is required: spread ui.AnchorTrigger(ID) on the trigger. Position is a
+// CSS position-area value such as "block-start"; empty leaves OPUI's default.
+type AnchorProps struct {
+	ID       string
+	Position string
+	Hover    bool
+	Trigger  templ.Component
+	Floating templ.Component
+	Attrs    templ.Attributes
+}
+
+// TooltipProps configures a tooltip: a hint that shows on hover and focus.
+// ID is required: spread ui.AnchorTrigger(ID) on the trigger. Text is used
+// when Content is nil. Position is a CSS position-area value; empty uses
+// OPUI's default, block-start.
+type TooltipProps struct {
+	ID       string
+	Text     string
+	Content  templ.Component
+	Arrow    bool
+	Position string
+	Trigger  templ.Component
+	Attrs    templ.Attributes
+}
+
+// SelectMenuProps configures OPUI's customisable select: a native <select>
+// with a custom option list. Browsers without customisable selects show a
+// normal native select. SelectProps remains the classic select.
+type SelectMenuProps struct {
+	Label     string
+	Name      string
+	ID        string
+	Selected  string
+	StartText string
+	EndText   string
+	Options   []SelectOption
+	Small     bool
+	Filled    bool
+	Spread    bool
+	Invalid   bool
+	Disabled  bool
+	Required  bool
+	Start     templ.Component
+	End       templ.Component
+	Attrs     templ.Attributes
 }
 
 // AlpineOptions configures the Alpine.js script tags. Plugins are Alpine

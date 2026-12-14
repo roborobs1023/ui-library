@@ -112,16 +112,17 @@ and set `OPUIURL`, `CSSURL` and `JSURL`.
 
 ## Components
 
-| Group       | Components                                                                                                           |
-| ----------- | -------------------------------------------------------------------------------------------------------------------- |
-| Actions     | `Button`, `IconButton`, `ButtonGroup`, `ToggleButton`, `ToggleGroup`                                                  |
-| Containers  | `Card`, `Accordion`, `Dialog`, `Tabs`                                                                                 |
-| Feedback    | `Callout`, `ToastManager`, `Progress`, `Spinner`                                                                       |
-| Display     | `Badge`, `Chip`, `Avatar`, `AvatarGroup`, `Divider`, `List`, `ListItem`, `DescriptionList`, `DescriptionItem`, `Table`  |
-| Typography  | `Heading`, `Paragraph`, `Overline`, `Caption`, `HGroup`, `Blockquote`, `CodeBlock`, `RichText`, `Text`                 |
-| Forms       | `Form`, `Fieldset`, `FieldGroup`, `TextField`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch`, `Range`            |
-| Layout      | `Document`, `Links`                                                                                                   |
-| Theming     | `ThemeToggle`                                                                                                         |
+| Group       | Components                                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Actions     | `Button`, `IconButton`, `ButtonGroup`, `ToggleButton`, `ToggleGroup`                                                      |
+| Containers  | `Card`, `Accordion`, `Dialog`, `Drawer`, `DrawerHeader`, `DrawerFooter`, `Tabs`                                           |
+| Feedback    | `Callout`, `ToastManager`, `Tooltip`, `Progress`, `Spinner`                                                               |
+| Display     | `Badge`, `Chip`, `Avatar`, `AvatarGroup`, `Divider`, `List`, `ListItem`, `DescriptionList`, `DescriptionItem`, `Table`    |
+| Positioning | `Anchor`                                                                                                                  |
+| Typography  | `Heading`, `Paragraph`, `Overline`, `Caption`, `HGroup`, `Blockquote`, `CodeBlock`, `RichText`, `Text`                    |
+| Forms       | `Form`, `Fieldset`, `FieldGroup`, `TextField`, `Textarea`, `Select`, `SelectMenu`, `Checkbox`, `Radio`, `Switch`, `Range` |
+| Layout      | `Document`, `Links`                                                                                                       |
+| Theming     | `ThemeToggle`                                                                                                             |
 
 Every component takes a props struct, containers take trailing children, and
 every props struct ends with `Attrs`:
@@ -133,8 +134,15 @@ every props struct ends with `Attrs`:
 ```
 
 Typed enums map to OPUI modifiers and are documented per component:
-`Variant`, `Color`, `Size`, `Layout`, `Border`. An empty value renders no
-modifier, which leaves OPUI's default.
+`Variant`, `Color`, `Size`, `Layout`, `Border`, `DrawerSide`. An empty value
+renders no modifier, which leaves OPUI's default.
+
+`Drawer` opens from an edge and is a native `<dialog>`: open it with
+`ui.DialogOpen(id)` and close it with `ui.DialogClose(id)`, like a dialog.
+`Tooltip` and a `Hover` `Anchor` link the trigger to the floating element by
+id, so set `ID` and spread `ui.AnchorTrigger(ID)` on the trigger's `Attrs`.
+`SelectMenu` is OPUI's customisable select and falls back to a native select
+in browsers without support; `Select` stays the classic native select.
 
 ## htmx 4
 
@@ -294,9 +302,8 @@ module: it uses only the public API and the committed generated code.
 
 ## Not implemented yet
 
-OPUI's Drawer, Tooltip and Anchor (popover/`interestfor`), its customisable
-`Select` (the classic native select ships), and badge anchor positioning. The
-`ui-*` classes for those exist in `opui.css`; only Go components are missing.
+Badge anchor positioning: `Badge` uses OPUI's default placement. The `ui-*`
+classes for other OPUI components all have Go components.
 
 ## Licences
 

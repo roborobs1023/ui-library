@@ -1,0 +1,28 @@
+package ui
+
+templ Tooltip(p TooltipProps) {
+	<span
+		class={ Class("ui-anchor", "ui-tooltip", on(p.Arrow, "ui-with-arrow")) }
+		if p.Position != "" {
+			style={ anchorPositionStyle(p.Position) }
+		}
+		{ p.Attrs... }
+	>
+		if p.Trigger != nil {
+			@p.Trigger
+		}
+		<span
+			class="ui-anchor-floating"
+			if p.ID != "" {
+				id={ p.ID }
+			}
+			popover="hint"
+		>
+			if p.Content != nil {
+				@p.Content
+			} else {
+				{ p.Text }
+			}
+		</span>
+	</span>
+}

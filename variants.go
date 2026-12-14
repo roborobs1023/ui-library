@@ -72,6 +72,26 @@ const (
 // Class returns the OPUI modifier class, or "" for the default border.
 func (b Border) Class() string { return modifier(string(b)) }
 
+// DrawerSide is the edge a Drawer opens from. The zero value opens from the
+// inline start, which is OPUI's default.
+type DrawerSide string
+
+const (
+	DrawerInlineStart DrawerSide = ""
+	DrawerInlineEnd   DrawerSide = "inline-end"
+	DrawerBlockStart  DrawerSide = "block-start"
+	DrawerBlockEnd    DrawerSide = "block-end"
+)
+
+// Class returns the OPUI modifier class. The default side is emitted too,
+// because OPUI styles the drawer position from the class.
+func (s DrawerSide) Class() string {
+	if s == "" {
+		return "ui-inline-start"
+	}
+	return modifier(string(s))
+}
+
 // modifier turns "filled" into "ui-filled" and leaves "" empty.
 func modifier(name string) string {
 	if name == "" {

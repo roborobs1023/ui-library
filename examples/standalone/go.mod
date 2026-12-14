@@ -1,6 +1,6 @@
 module example.com/standalone
 
-go 1.27.0
+go 1.27.5
 
 require github.com/roborobs1023/ui-library v0.0.0
 

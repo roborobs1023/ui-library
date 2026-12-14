@@ -164,6 +164,27 @@ func templateID(id string) string {
 	return id
 }
 
+// anchorPositionStyle returns the custom property that places anchored
+// floating content, or "" for OPUI's default position.
+func anchorPositionStyle(position string) string {
+	position = strings.TrimSpace(position)
+	if position == "" {
+		return ""
+	}
+	return "--anchor-position-area: " + position
+}
+
+// drawerClosedBy defaults a drawer's close behavior to "any" and ignores
+// values OPUI does not define.
+func drawerClosedBy(v string) string {
+	switch trimLower(v) {
+	case "any", "closerequest", "none":
+		return trimLower(v)
+	default:
+		return "any"
+	}
+}
+
 // safeSeverity returns an OPUI toast severity, defaulting to "info".
 func safeSeverity(c Color) string {
 	s := trimLower(string(c))

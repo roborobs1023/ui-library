@@ -42,6 +42,13 @@ func dialogActions(id string) []templ.Component {
 	}
 }
 
+func drawerActions(id string) []templ.Component {
+	return []templ.Component{
+		ui.Button(ui.ButtonProps{Label: "Close", Variant: ui.VariantOutlined, Attrs: ui.DialogClose(id)}),
+		ui.Button(ui.ButtonProps{Label: "Apply filters", Variant: ui.VariantFilled, Color: ui.ColorPrimary, Attrs: ui.DialogClose(id)}),
+	}
+}
+
 func cardActions() []templ.Component {
 	return []templ.Component{
 		ui.Button(ui.ButtonProps{Label: "Share", Variant: ui.VariantOutlined}),

@@ -25,7 +25,7 @@ templ galleryPage(items []string, theme string) {
 				sectionData())
 			@demoSection("forms", "Forms", "Every field keeps OPUI's label, field, end-text and invalid states.",
 				sectionForms())
-			@demoSection("disclosure", "Disclosure and overlays", "Accordion, tabs and a native dialog opened with invoker commands.",
+			@demoSection("disclosure", "Disclosure and overlays", "Accordion, tabs, native dialogs and drawers, tooltips and anchored floating content.",
 				sectionDisclosure())
 			@demoSection("htmx", "htmx 4", "Live requests: morph swap, append, and a 422 that swaps like any other response.",
 				sectionHTMX(items))
@@ -284,6 +284,14 @@ templ sectionForms() {
 			@ui.TextField(ui.TextFieldProps{Label: "Username", Name: "username", Value: "ada", Invalid: true, EndText: "Already taken.", Filled: true})
 			@ui.Textarea(ui.TextareaProps{Label: "Bio", Name: "bio", Rows: 3, Placeholder: "A few words"})
 			@ui.Select(ui.SelectProps{Label: "Favourite", Name: "favourite", Options: selectOptions(), Selected: "templ"})
+			@ui.SelectMenu(ui.SelectMenuProps{
+				Label:    "Favourite, customisable",
+				Name:     "favourite-menu",
+				ID:       "favourite-menu",
+				Options:  selectOptions(),
+				Selected: "go",
+				EndText:  "OPUI's customisable select; browsers without support show a native select.",
+			})
 			@ui.Range(ui.RangeProps{Label: "Volume", Name: "volume", Min: 0, Max: 100, Step: 5, Value: 40, ShowOutput: true, Suffix: "%"})
 			@ui.FieldGroup(ui.FieldGroupProps{}) {
 				@ui.Checkbox(ui.CheckboxProps{Label: "Email me", Name: "notify", Checked: true})
@@ -339,6 +347,51 @@ templ sectionDisclosure() {
 			}) {
 				@ui.Paragraph(ui.ParagraphProps{Text: "Alert dialogs get role=alertdialog and aria-modal."})
 			}
+			<div class="gallery-row">
+				@ui.Button(ui.ButtonProps{Label: "Open drawer", Variant: ui.VariantFilled, Attrs: ui.DialogOpen("demo-drawer")})
+				@ui.Button(ui.ButtonProps{Label: "Drawer from the end", Variant: ui.VariantOutlined, Attrs: ui.DialogOpen("demo-drawer-end")})
+			</div>
+			@ui.Drawer(ui.DrawerProps{
+				ID:     "demo-drawer",
+				Title:  "Filters",
+				Footer: drawerActions("demo-drawer"),
+			}) {
+				@ui.SelectMenu(ui.SelectMenuProps{Label: "Status", Name: "status", Options: selectOptions(), Selected: "go"})
+				@ui.Paragraph(ui.ParagraphProps{Text: "Drawers are native dialogs. The default closedby=any closes them on a click outside, and the default side is the inline start."})
+			}
+			@ui.Drawer(ui.DrawerProps{
+				ID:                  "demo-drawer-end",
+				Title:               "Details",
+				Side:                ui.DrawerInlineEnd,
+				TransparentBackdrop: true,
+			}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "This drawer opens from the inline end and has a transparent backdrop."})
+			}
+		</div>
+		<div class="gallery-row">
+			@ui.Tooltip(ui.TooltipProps{
+				ID:      "tip-save",
+				Text:    "Saves the current draft",
+				Arrow:   true,
+				Trigger: ui.Button(ui.ButtonProps{Label: "Save", Variant: ui.VariantFilled, Color: ui.ColorPrimary, Attrs: ui.AnchorTrigger("tip-save")}),
+			})
+			@ui.Tooltip(ui.TooltipProps{
+				ID:       "tip-keyboard",
+				Position: "block-end",
+				Content:  ui.Paragraph(ui.ParagraphProps{Text: "Press Command and K to open the palette."}),
+				Trigger:  ui.Button(ui.ButtonProps{Label: "Keyboard shortcuts", Variant: ui.VariantOutlined, Attrs: ui.AnchorTrigger("tip-keyboard")}),
+			})
+			@ui.Anchor(ui.AnchorProps{
+				Trigger:  ui.Button(ui.ButtonProps{Label: "Always visible", Variant: ui.VariantTonal}),
+				Floating: ui.Chip(ui.ChipProps{Label: "Anchored content"}),
+			})
+			@ui.Anchor(ui.AnchorProps{
+				ID:       "anchor-hover",
+				Hover:    true,
+				Position: "inline-start",
+				Trigger:  ui.Button(ui.ButtonProps{Label: "Hover anchor", Variant: ui.VariantText, Attrs: ui.AnchorTrigger("anchor-hover")}),
+				Floating: ui.Chip(ui.ChipProps{Label: "Shown on hover"}),
+			})
 		</div>
 	</div>
 }

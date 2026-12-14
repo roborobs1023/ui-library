@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/a-h/templ"
 	ui "github.com/roborobs1023/ui-library"
 )
 
@@ -17,20 +18,20 @@ func main() {
 	mux := http.NewServeMux()
 	mux.Handle("GET /ui/", http.StripPrefix("/ui/", ui.Handler()))
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		page := ui.Document(
-			ui.DocumentProps{Lang: "en", Title: "Standalone consumer"},
-			ui.Card(ui.CardProps{
-				Overline: "example.com/standalone",
-				Title:    "It imports",
-				Variant:  ui.VariantElevated,
-			},
-				ui.Paragraph(ui.ParagraphProps{
-					Text: "This page is rendered by a module that only requires the library.",
-				}),
-			),
+		page := ui.Document(ui.DocumentProps{Lang: "en", Title: "Standalone consumer"})
+		body := ui.Card(ui.CardProps{
+			Overline: "example.com/standalone",
+			Title:    "It imports",
+			Variant:  ui.VariantElevated,
+		},
+			ui.Paragraph(ui.ParagraphProps{
+				Text: "This page is rendered by a module that only requires the library.",
+			}),
 		)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := page.Render(r.Context(), w); err != nil {
+		// Document reads its children from the context, so a caller outside templ
+		// passes them with templ.WithChildren.
+		if err := page.Render(templ.WithChildren(r.Context(), body), w); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 		}
 	})

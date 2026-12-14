@@ -1,0 +1,28 @@
+package ui
+
+templ Anchor(p AnchorProps) {
+	<span
+		class="ui-anchor"
+		if p.Position != "" {
+			style={ anchorPositionStyle(p.Position) }
+		}
+		{ p.Attrs... }
+	>
+		if p.Trigger != nil {
+			@p.Trigger
+		}
+		<span
+			class="ui-anchor-floating"
+			if p.ID != "" {
+				id={ p.ID }
+			}
+			if p.Hover {
+				popover="hint"
+			}
+		>
+			if p.Floating != nil {
+				@p.Floating
+			}
+		</span>
+	</span>
+}

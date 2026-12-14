@@ -94,3 +94,26 @@ func DialogOpen(id string) templ.Attributes {
 func DialogClose(id string) templ.Attributes {
 	return templ.Attributes{"commandfor": id, "command": "close"}
 }
+
+// AnchorTrigger returns the attributes that show an Anchor or Tooltip on hover
+// and focus: interestfor and commandfor point at the floating element with the
+// given id, and command toggles its popover. Put them on the trigger:
+//
+//	@ui.Tooltip(ui.TooltipProps{
+//		ID: "tip-save",
+//		Text: "Saves the draft",
+//		Trigger: ui.Button(ui.ButtonProps{
+//			Label: "Save",
+//			Attrs: ui.AnchorTrigger("tip-save"),
+//		}),
+//	})
+func AnchorTrigger(id string) templ.Attributes {
+	if id == "" {
+		return nil
+	}
+	return templ.Attributes{
+		"interestfor": id,
+		"commandfor":  id,
+		"command":     "toggle-popover",
+	}
+}
