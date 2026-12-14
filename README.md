@@ -147,6 +147,72 @@ renders no modifier, which leaves OPUI's default.
 `ui.DialogOpen(id)` and close it with `ui.DialogClose(id)`, like a dialog.
 `Tooltip` and a `Hover` `Anchor` link the trigger to the floating element by
 id, so set `ID` and spread `ui.AnchorTrigger(ID)` on the trigger's `Attrs`.
+`ui.WithTooltip` does both in one call: it puts `AnchorTrigger(ID)` in the
+props you pass and returns the `Tooltip`. Attributes you set yourself win.
+Components that render children use `ui.WithTooltipChildren`, so the children
+land inside the trigger:
+
+```go
+@ui.WithTooltip("tip-save", "Saves the draft",
+	ui.ButtonProps{Label: "Save"})
+
+@ui.WithTooltipChildren("tip-save", "Saves the draft", ui.ButtonProps{},
+	ui.Text("Save"))
+```
+
+A disabled trigger cannot show its tooltip: a disabled `Button` or
+`IconButton` gets no hover or focus, so the hint never opens. Put the reason
+for the disabled state in visible text instead.
+
+Every props struct in the library appears once in this table. Root is the
+element that receives `Attrs` in the generated templates. Every other props
+type, and children passed to a props type that renders none, fail to compile.
+
+| Props | `Attrs` on root | Root element | `WithTooltip` |
+| --- | --- | --- | --- |
+| `ButtonProps` | yes | `<button>` | accepted; children too; not while `Disabled` |
+| `IconButtonProps` | yes | `<button>` | accepted; not while `Disabled` |
+| `ChipProps` | yes | `<a>` with `Href`, else `<div>` | accepted only with `Href`; otherwise a plain chip |
+| `ToggleButtonProps`, `TextFieldProps`, `TextareaProps`, `SelectProps`, `SelectMenuProps`, `CheckboxProps`, `RadioProps`, `SwitchProps`, `RangeProps` | yes | `<label>` (`SwitchProps` also has `InputAttrs`) | excluded; no hint on hover or focus |
+| `ButtonGroupProps`, `ToggleGroupProps`, `CardProps`, `CalloutProps`, `BadgeProps`, `AvatarProps`, `AvatarGroupProps`, `FieldGroupProps`, `TabsProps`, `ProgressProps`, `DrawerHeaderProps`, `ThemeToggleProps` | yes | `<div>` | excluded; no hint on hover |
+| `ToastManagerProps` | yes, on the manager div | `<div>` | excluded; no hint on hover; its `<template>` sits beside this div |
+| `SpinnerProps`, `AnchorProps`, `TooltipProps` | yes | `<span>` | excluded; no hint on hover |
+| `AccordionProps` | yes | `<details>` | excluded; its `<summary>` showed no hint on hover |
+| `DialogProps`, `DrawerProps` | yes | `<dialog>` | excluded; no `interestForElement` |
+| `TableProps` | yes | `<table>` | excluded; no `interestForElement` |
+| `ListProps` | yes | `<ul>` | excluded; no `interestForElement` |
+| `ListItemProps` | yes | `<li>` | excluded; no `interestForElement` |
+| `DescriptionListProps` | yes | `<dl>` | excluded; no `interestForElement` |
+| `HeadingProps` | yes | `<h1>`–`<h6>` | excluded; no `interestForElement` |
+| `ParagraphProps` | yes | `<p>` | excluded; no `interestForElement` |
+| `DividerProps` | yes | `<hr>` | excluded; no `interestForElement` |
+| `FormProps` | yes | `<form>` | excluded; no `interestForElement` |
+| `FieldsetProps` | yes | `<fieldset>` | excluded; no `interestForElement` |
+| `DocumentProps` | no, it has `HTMLAttrs` and `BodyAttrs` | `<html>` | excluded; no `Attrs` |
+| `MetadataProps` | no | `<meta>` | excluded; no `Attrs` |
+| `AlpineOptions` | no | `<style>` | excluded; options for `Alpine`, which also writes `<script>` tags |
+| `AssetOptions` | no | `<link>` | excluded; options for `Links`, which also writes `<script>` tags |
+| `SelectOption`, `TabItem`, `ToastOptions` | no | none | excluded; values for other props |
+
+Supported: `ButtonProps`, `IconButtonProps`, and `ChipProps` only while `Href`
+is set. Carries `Attrs` but cannot trigger: every other props type that has the
+field. No `Attrs` field: `DocumentProps`, `MetadataProps`, `AlpineOptions`,
+`AssetOptions`, `SelectOption`, `TabItem` and `ToastOptions`.
+
+Two excluded components look like buttons. `ToggleButton` renders a `<label>`
+around a radio or checkbox input, so it follows the label rule. `ButtonGroup`
+renders a `<div role="group">`, so it follows the div rule; put the tooltip on
+the buttons inside it. In the browser, the rendered `ToggleButton` and
+`ButtonGroup` elements themselves had no `interestForElement`, and their hints
+stayed shut, while a rendered `Chip` link and `Button` did have it.
+
+Chromium 156, with a real pointer: a button and an `<a href>` with `interestfor`
+opened their hint; an `<a>` without href, a div, a span, a label, an input and
+a `summary` did not, even when focused. `interestForElement` existed only on
+`button`, `a`, `a[href]` and `area`; it was absent on `details`, `dialog`,
+`table`, `ul`, `li`, `dl`, `h1`, `p`, `hr`, `form`, `fieldset`, `template`,
+`select`, `textarea`, `output`, `progress` and `section`.
+
 `SelectMenu` is OPUI's customisable select and falls back to a native select
 in browsers without support; `Select` stays the classic native select.
 

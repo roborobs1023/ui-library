@@ -386,6 +386,8 @@ templ sectionDisclosure() {
 				Content:  ui.Paragraph(ui.ParagraphProps{Text: "Press Command and K to open the palette."}),
 				Trigger:  ui.Button(ui.ButtonProps{Label: "Keyboard shortcuts", Variant: ui.VariantOutlined, Attrs: ui.AnchorTrigger("tip-keyboard")}),
 			})
+			@ui.WithTooltipChildren("tip-call", "One call, attributes filled in",
+				ui.ButtonProps{Variant: ui.VariantOutlined}, ui.Text("One-call tooltip"))
 			@ui.Anchor(ui.AnchorProps{
 				Trigger:  ui.Button(ui.ButtonProps{Label: "Always visible", Variant: ui.VariantTonal}),
 				Floating: ui.Chip(ui.ChipProps{Label: "Anchored content"}),
