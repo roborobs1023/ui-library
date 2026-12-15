@@ -30,6 +30,16 @@
   }
 
   /*
+   * The UA popover styles add padding and a background to the floating
+   * wrapper. Tooltips style the wrapper as their own box, but other anchors
+   * let their content (such as a Chip) define the box, so reset it there.
+   */
+  :where(.ui-anchor:not(.ui-tooltip)) > .ui-anchor-floating[popover] {
+    background: transparent;
+    padding: 0;
+  }
+
+  /*
    * ToastManager deliberately omits OPUI's `popover` attribute. An open
    * popover light-dismisses on the next click anywhere on the page, which
    * would hide queued toasts, and an always-open popover swallows Escape

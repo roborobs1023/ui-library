@@ -1419,17 +1419,15 @@ func sectionDisclosure() templ.Component {
 		templ_7745c5c3_Err = ui.Tooltip(ui.TooltipProps{
 			ID:      "tip-save",
 			Text:    "Saves the current draft",
-			Arrow:   true,
 			Trigger: ui.Button(ui.ButtonProps{Label: "Save", Variant: ui.VariantFilled, Color: ui.ColorPrimary, Attrs: ui.AnchorTrigger("tip-save")}),
 		}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		templ_7745c5c3_Err = ui.Tooltip(ui.TooltipProps{
-			ID:       "tip-keyboard",
-			Position: "block-end",
-			Content:  ui.Paragraph(ui.ParagraphProps{Text: "Press Command and K to open the palette."}),
-			Trigger:  ui.Button(ui.ButtonProps{Label: "Keyboard shortcuts", Variant: ui.VariantOutlined, Attrs: ui.AnchorTrigger("tip-keyboard")}),
+			ID:      "tip-keyboard",
+			Text:    "Press Command and K to open the palette.",
+			Trigger: ui.Button(ui.ButtonProps{Label: "Keyboard shortcuts", Variant: ui.VariantOutlined, Attrs: ui.AnchorTrigger("tip-keyboard")}),
 		}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -1572,7 +1570,7 @@ func counterCard(n int) templ.Component {
 				var templ_7745c5c3_Var45 string
 				templ_7745c5c3_Var45, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.Itoa(n)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/pages.templ`, Line: 429, Col: 56}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/pages.templ`, Line: 427, Col: 56}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var45)
 				if templ_7745c5c3_Err != nil {

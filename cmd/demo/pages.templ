@@ -377,14 +377,12 @@ templ sectionDisclosure() {
 			@ui.Tooltip(ui.TooltipProps{
 				ID:      "tip-save",
 				Text:    "Saves the current draft",
-				Arrow:   true,
 				Trigger: ui.Button(ui.ButtonProps{Label: "Save", Variant: ui.VariantFilled, Color: ui.ColorPrimary, Attrs: ui.AnchorTrigger("tip-save")}),
 			})
 			@ui.Tooltip(ui.TooltipProps{
-				ID:       "tip-keyboard",
-				Position: "block-end",
-				Content:  ui.Paragraph(ui.ParagraphProps{Text: "Press Command and K to open the palette."}),
-				Trigger:  ui.Button(ui.ButtonProps{Label: "Keyboard shortcuts", Variant: ui.VariantOutlined, Attrs: ui.AnchorTrigger("tip-keyboard")}),
+				ID:      "tip-keyboard",
+				Text:    "Press Command and K to open the palette.",
+				Trigger: ui.Button(ui.ButtonProps{Label: "Keyboard shortcuts", Variant: ui.VariantOutlined, Attrs: ui.AnchorTrigger("tip-keyboard")}),
 			})
 			@ui.WithTooltipChildren("tip-call", "One call, attributes filled in",
 				ui.ButtonProps{Variant: ui.VariantOutlined}, ui.Text("One-call tooltip"))
