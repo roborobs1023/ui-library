@@ -388,6 +388,12 @@ templ sectionDisclosure() {
 			})
 			@ui.WithTooltipChildren("tip-call", "One call, attributes filled in",
 				ui.ButtonProps{Variant: ui.VariantOutlined}, ui.Text("One-call tooltip"))
+			@ui.WithTooltip("tip-icon", "Notifications",
+				ui.IconButtonProps{Label: "Notifications", Icon: bellIcon(), Variant: ui.VariantOutlined})
+			@ui.WithTooltipChildren("tip-disabled", "Not shown: this button is disabled",
+				ui.ButtonProps{Disabled: true, Variant: ui.VariantOutlined}, ui.Text("Disabled tooltip"))
+			@ui.WithTooltip("tip-icon-disabled", "Not shown: this button is disabled",
+				ui.IconButtonProps{Label: "Notifications, disabled", Icon: bellIcon(), Variant: ui.VariantOutlined, Disabled: true})
 			@ui.Anchor(ui.AnchorProps{
 				Trigger:  ui.Button(ui.ButtonProps{Label: "Always visible", Variant: ui.VariantTonal}),
 				Floating: ui.Chip(ui.ChipProps{Label: "Anchored content"}),

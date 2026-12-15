@@ -1439,6 +1439,21 @@ func sectionDisclosure() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
+		templ_7745c5c3_Err = ui.WithTooltip("tip-icon", "Notifications",
+			ui.IconButtonProps{Label: "Notifications", Icon: bellIcon(), Variant: ui.VariantOutlined}).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = ui.WithTooltipChildren("tip-disabled", "Not shown: this button is disabled",
+			ui.ButtonProps{Disabled: true, Variant: ui.VariantOutlined}, ui.Text("Disabled tooltip")).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = ui.WithTooltip("tip-icon-disabled", "Not shown: this button is disabled",
+			ui.IconButtonProps{Label: "Notifications, disabled", Icon: bellIcon(), Variant: ui.VariantOutlined, Disabled: true}).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
 		templ_7745c5c3_Err = ui.Anchor(ui.AnchorProps{
 			Trigger:  ui.Button(ui.ButtonProps{Label: "Always visible", Variant: ui.VariantTonal}),
 			Floating: ui.Chip(ui.ChipProps{Label: "Anchored content"}),
@@ -1557,7 +1572,7 @@ func counterCard(n int) templ.Component {
 				var templ_7745c5c3_Var45 string
 				templ_7745c5c3_Var45, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.Itoa(n)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/pages.templ`, Line: 423, Col: 56}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/pages.templ`, Line: 429, Col: 56}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var45)
 				if templ_7745c5c3_Err != nil {
