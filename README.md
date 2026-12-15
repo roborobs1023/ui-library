@@ -194,11 +194,6 @@ type, and children passed to a props type that renders none, fail to compile.
 | `AssetOptions` | no | `<link>` | excluded; options for `Links`, which also writes `<script>` tags |
 | `SelectOption`, `TabItem`, `ToastOptions` | no | none | excluded; values for other props |
 
-Supported: `ButtonProps`, `IconButtonProps`, and `ChipProps` only while `Href`
-is set. Carries `Attrs` but cannot trigger: every other props type that has the
-field. No `Attrs` field: `DocumentProps`, `MetadataProps`, `AlpineOptions`,
-`AssetOptions`, `SelectOption`, `TabItem` and `ToastOptions`.
-
 Two excluded components look like buttons. `ToggleButton` renders a `<label>`
 around a radio or checkbox input, so it follows the label rule. `ButtonGroup`
 renders a `<div role="group">`, so it follows the div rule; put the tooltip on

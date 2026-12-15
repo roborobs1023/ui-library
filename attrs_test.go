@@ -127,39 +127,22 @@ func TestWithTooltipChipWithoutHref(t *testing.T) {
 	}
 }
 
-// The marker interfaces decide at compile time which props are accepted, and
-// which of them can take children.
-func TestWithTooltipCompileContract(t *testing.T) {
+// WithTooltip rejects props of a component that cannot trigger at compile
+// time. The accepted calls are covered by the tests above, which compile with
+// the package.
+func TestWithTooltipRejectsOtherProps(t *testing.T) {
 	goBin, err := exec.LookPath("go")
 	if err != nil {
 		t.Skip("go tool not found")
 	}
-	tests := []struct {
-		dir     string
-		wantErr bool
-	}{
-		{"accept", false},
-		{"reject-props", true},
-		{"reject-children", true},
+	cmd := exec.Command(goBin, "build", ".")
+	cmd.Dir = filepath.Join("testdata", "compile", "reject-props")
+	out, err := cmd.CombinedOutput()
+	if err == nil {
+		t.Fatalf("build succeeded, want a compile error:\n%s", out)
 	}
-	for _, tt := range tests {
-		t.Run(tt.dir, func(t *testing.T) {
-			cmd := exec.Command(goBin, "build", ".")
-			cmd.Dir = filepath.Join("testdata", "compile", tt.dir)
-			out, err := cmd.CombinedOutput()
-			if !tt.wantErr {
-				if err != nil {
-					t.Fatalf("build failed:\n%s", out)
-				}
-				return
-			}
-			if err == nil {
-				t.Fatalf("build succeeded, want a compile error:\n%s", out)
-			}
-			if !strings.Contains(string(out), "does not satisfy") {
-				t.Fatalf("build failed for the wrong reason:\n%s", out)
-			}
-		})
+	if !strings.Contains(string(out), "does not satisfy") {
+		t.Fatalf("build failed for the wrong reason:\n%s", out)
 	}
 }
 

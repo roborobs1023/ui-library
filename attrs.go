@@ -126,13 +126,6 @@ type tooltipped interface {
 	withTrigger(attrs templ.Attributes) (templ.Component, bool)
 }
 
-// tooltippedWithChildren is implemented by the props of a component that is a
-// trigger and also renders children. Children passed to any other props type
-// fail to compile, so they are never dropped at runtime.
-type tooltippedWithChildren interface {
-	withTriggerChildren(attrs templ.Attributes, children ...templ.Component) (templ.Component, bool)
-}
-
 // WithTooltip adds a tooltip to a component in one call. It merges
 // AnchorTrigger(id) into the props' Attrs and returns the finished tooltip:
 //
@@ -182,24 +175,20 @@ type tooltippedWithChildren interface {
 // Attrs. A Chip without Href renders a div and returns a plain chip.
 // ButtonGroup is a div and ToggleButton is a label, so put the tooltip on a
 // button inside them. A disabled Button or IconButton cannot show its tooltip,
-// because a disabled button gets no hover or focus. AlpineOptions and AssetOptions belong
-// to Alpine and Links, which also write script tags.
+// because a disabled button gets no hover or focus.
 func WithTooltip[P tooltipped](id, text string, props P) templ.Component {
 	comp, triggers := props.withTrigger(AnchorTrigger(id))
 	return finishTooltip(id, text, comp, triggers)
 }
 
-// WithTooltipChildren is WithTooltip for a component that renders children.
-// The children land inside the trigger:
+// WithTooltipChildren is WithTooltip for ButtonProps, the only trigger that
+// renders children. The children land inside the button:
 //
 //	@ui.WithTooltipChildren("tip-save", "Saves the draft", ui.ButtonProps{},
 //		ui.Text("Save"))
-//
-// Only ButtonProps satisfies tooltippedWithChildren; passing children to a
-// props type that renders none fails to compile.
-func WithTooltipChildren[P tooltippedWithChildren](id, text string, props P, children ...templ.Component) templ.Component {
-	comp, triggers := props.withTriggerChildren(AnchorTrigger(id), children...)
-	return finishTooltip(id, text, comp, triggers)
+func WithTooltipChildren(id, text string, props ButtonProps, children ...templ.Component) templ.Component {
+	props.Attrs = Merge(AnchorTrigger(id), props.Attrs)
+	return finishTooltip(id, text, Button(props, children...), true)
 }
 
 // finishTooltip wraps comp in a Tooltip unless there is no id or the root
@@ -216,13 +205,6 @@ func finishTooltip(id, text string, comp templ.Component, triggers bool) templ.C
 func (p ButtonProps) withTrigger(attrs templ.Attributes) (templ.Component, bool) {
 	p.Attrs = Merge(attrs, p.Attrs)
 	return Button(p), true
-}
-
-// withTriggerChildren returns the button with the children and the anchor
-// attributes under the caller's own.
-func (p ButtonProps) withTriggerChildren(attrs templ.Attributes, children ...templ.Component) (templ.Component, bool) {
-	p.Attrs = Merge(attrs, p.Attrs)
-	return Button(p, children...), true
 }
 
 // withTrigger returns the icon button with the anchor attributes under the
