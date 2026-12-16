@@ -42,8 +42,10 @@
   /*
    * The interest-delay property ships only with interest invokers, which are
    * Chromium-only. CSS cannot remove the popover attribute, so in browsers
-   * without interest invokers hide the hint, show it on hover or focus, and
-   * place it above the trigger with plain absolute offsets.
+   * without interest invokers hide the hint, show it on hover (only on devices
+   * that have hover) or focus, and place it above the trigger with plain
+   * absolute offsets. Focus gives touch and keyboard users a way to open the
+   * hint: a tap that focuses the trigger shows it, and blur hides it.
    */
   @supports not (interest-delay: 0s) {
     :where(.ui-anchor) {
@@ -66,7 +68,15 @@
       z-index: 10;
     }
 
-    :where(.ui-anchor:hover, .ui-anchor:focus-within) > .ui-anchor-floating[popover="hint"] {
+    /* Hover only on devices that have hover, so touch taps cannot stick. */
+    @media (hover: hover) {
+      :where(.ui-anchor:hover) > .ui-anchor-floating[popover="hint"] {
+        display: block;
+      }
+    }
+
+    /* Focus shows the hint for keyboard users and for taps on touch screens. */
+    :where(.ui-anchor:focus-within) > .ui-anchor-floating[popover="hint"] {
       display: block;
     }
 

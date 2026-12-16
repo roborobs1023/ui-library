@@ -168,6 +168,11 @@ A disabled trigger cannot show its tooltip: a disabled `Button` or
 `IconButton` gets no hover or focus, so the hint never opens. Put the reason
 for the disabled state in visible text instead.
 
+In browsers without interest invokers, the CSS fallback shows hints on hover
+only when the device can hover. Focus also shows the hint, so keyboard focus
+opens it, and on a touch screen a tap that gives the trigger focus opens it
+until focus moves away.
+
 Every props struct in the library appears once in this table. Root is the
 element that receives `Attrs` in the generated templates. Every other props
 type, and children passed to a props type that renders none, fail to compile.
