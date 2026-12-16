@@ -171,7 +171,10 @@ for the disabled state in visible text instead.
 In browsers without interest invokers, the CSS fallback shows hints on hover
 only when the device can hover. Focus also shows the hint, so keyboard focus
 opens it, and on a touch screen a tap that gives the trigger focus opens it
-until focus moves away.
+until focus moves away. The fallback also follows an explicit `Position`: a
+single-tile value such as `block-end`, `inline-start` or `top left` places the
+hint on that side of the trigger. Other values keep the default above the
+trigger.
 
 Every props struct in the library appears once in this table. Root is the
 element that receives `Attrs` in the generated templates. Every other props

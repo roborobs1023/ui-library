@@ -5,6 +5,7 @@ templ Anchor(p AnchorProps) {
 		class={ Class("ui-anchor", on(p.Position != "", "ui-anchor-pinned")) }
 		if p.Position != "" {
 			style={ anchorPositionStyle(p.Position) }
+			{ anchorPositionAttrs(p.Position)... }
 		}
 		{ p.Attrs... }
 	>

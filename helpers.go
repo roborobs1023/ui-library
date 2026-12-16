@@ -174,6 +174,125 @@ func anchorPositionStyle(position string) string {
 	return "--anchor-position-area: " + position
 }
 
+// anchorPositionAttrs returns the data attributes that tell the CSS fallback
+// which block and inline sides to place the floating element on. It returns
+// nil for an empty or unsupported Position.
+func anchorPositionAttrs(position string) templ.Attributes {
+	block, inline := anchorFallbackPosition(position)
+	if block == "" || inline == "" {
+		return nil
+	}
+	return templ.Attributes{
+		"data-ui-anchor-block":  block,
+		"data-ui-anchor-inline": inline,
+	}
+}
+
+// anchorFallbackPosition maps a CSS position-area value to the block and
+// inline sides used by the CSS fallback. It supports single-tile positions
+// made of physical, logical, coordinate and self keywords, plus start, end
+// and center. Values it cannot map return "", "" so the fallback keeps its
+// default above the trigger.
+func anchorFallbackPosition(position string) (block, inline string) {
+	tokens := strings.Fields(strings.ToLower(position))
+	if len(tokens) == 0 || len(tokens) > 2 {
+		return "", ""
+	}
+	generic := make([]string, 0, len(tokens))
+	for _, token := range tokens {
+		token = strings.TrimPrefix(token, "self-")
+		switch token {
+		case "top":
+			if block != "" {
+				return "", ""
+			}
+			block = "top"
+		case "bottom":
+			if block != "" {
+				return "", ""
+			}
+			block = "bottom"
+		case "block-start", "y-start":
+			if block != "" {
+				return "", ""
+			}
+			block = "block-start"
+		case "block-end", "y-end":
+			if block != "" {
+				return "", ""
+			}
+			block = "block-end"
+		case "left":
+			if inline != "" {
+				return "", ""
+			}
+			inline = "left"
+		case "right":
+			if inline != "" {
+				return "", ""
+			}
+			inline = "right"
+		case "inline-start", "x-start":
+			if inline != "" {
+				return "", ""
+			}
+			inline = "inline-start"
+		case "inline-end", "x-end":
+			if inline != "" {
+				return "", ""
+			}
+			inline = "inline-end"
+		case "center", "start", "end":
+			generic = append(generic, token)
+		default:
+			return "", ""
+		}
+	}
+	if len(tokens) == 1 && len(generic) == 1 {
+		switch generic[0] {
+		case "center":
+			return "center", "center"
+		case "start":
+			return "block-start", "inline-start"
+		case "end":
+			return "block-end", "inline-end"
+		}
+	}
+	// Generic keywords fill the axes that the explicit keywords left empty.
+	// With two generic keywords, the first is the block axis and the second is
+	// the inline axis.
+	for _, keyword := range generic {
+		if block == "" {
+			block = genericPosition(keyword, true)
+		} else if inline == "" {
+			inline = genericPosition(keyword, false)
+		}
+	}
+	if block == "" {
+		block = "center"
+	}
+	if inline == "" {
+		inline = "center"
+	}
+	return block, inline
+}
+
+func genericPosition(keyword string, block bool) string {
+	if keyword == "center" {
+		return "center"
+	}
+	if block {
+		if keyword == "start" {
+			return "block-start"
+		}
+		return "block-end"
+	}
+	if keyword == "start" {
+		return "inline-start"
+	}
+	return "inline-end"
+}
+
 // drawerClosedBy defaults a drawer's close behavior to "any" and ignores
 // values OPUI does not define.
 func drawerClosedBy(v string) string {

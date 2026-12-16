@@ -43,9 +43,10 @@
    * The interest-delay property ships only with interest invokers, which are
    * Chromium-only. CSS cannot remove the popover attribute, so in browsers
    * without interest invokers hide the hint, show it on hover (only on devices
-   * that have hover) or focus, and place it above the trigger with plain
-   * absolute offsets. Focus gives touch and keyboard users a way to open the
-   * hint: a tap that focuses the trigger shows it, and blur hides it.
+   * that have hover) or focus, and place it with plain absolute offsets. An
+   * explicit Position picks that side instead of the default above the
+   * trigger. Focus gives touch and keyboard users a way to open the hint: a
+   * tap that focuses the trigger shows it, and blur hides it.
    */
   @supports not (interest-delay: 0s) {
     :where(.ui-anchor) {
@@ -53,19 +54,72 @@
     }
 
     :where(.ui-anchor) > .ui-anchor-floating[popover="hint"] {
+      --_ui-anchor-gap: var(--size-2, 0.5rem);
       display: none;
       inline-size: max-content;
       inset: auto;
-      inset-block-end: calc(100% + var(--size-2, 0.5rem));
-      inset-inline-start: 50%;
+      top: var(--_ui-anchor-top, auto);
+      right: var(--_ui-anchor-right, auto);
+      bottom: var(--_ui-anchor-bottom, calc(100% + var(--_ui-anchor-gap)));
+      left: var(--_ui-anchor-left, 50%);
       margin: 0;
       opacity: 1;
       position: absolute;
       /* Firefox parses position-area, but a closed popover has no anchor. */
       position-area: none;
-      transform: translateX(-50%);
+      transform: translate(var(--_ui-anchor-tx, -50%), var(--_ui-anchor-ty, 0%));
       transition: none;
+      translate: none;
       z-index: 10;
+    }
+
+    /* Explicit Position: pick the block and inline sides in the fallback. */
+    :where(.ui-anchor[data-ui-anchor-block="block-start"], .ui-anchor[data-ui-anchor-block="top"]) > .ui-anchor-floating[popover="hint"] {
+      --_ui-anchor-top: auto;
+      --_ui-anchor-bottom: calc(100% + var(--_ui-anchor-gap));
+      --_ui-anchor-ty: 0%;
+    }
+
+    :where(.ui-anchor[data-ui-anchor-block="block-end"], .ui-anchor[data-ui-anchor-block="bottom"]) > .ui-anchor-floating[popover="hint"] {
+      --_ui-anchor-top: calc(100% + var(--_ui-anchor-gap));
+      --_ui-anchor-bottom: auto;
+      --_ui-anchor-ty: 0%;
+    }
+
+    :where(.ui-anchor[data-ui-anchor-block="center"]) > .ui-anchor-floating[popover="hint"] {
+      --_ui-anchor-top: 50%;
+      --_ui-anchor-bottom: auto;
+      --_ui-anchor-ty: -50%;
+    }
+
+    :where(.ui-anchor[data-ui-anchor-inline="inline-start"]:dir(ltr), .ui-anchor[data-ui-anchor-inline="inline-end"]:dir(rtl)) > .ui-anchor-floating[popover="hint"] {
+      --_ui-anchor-right: calc(100% + var(--_ui-anchor-gap));
+      --_ui-anchor-left: auto;
+      --_ui-anchor-tx: 0%;
+    }
+
+    :where(.ui-anchor[data-ui-anchor-inline="inline-start"]:dir(rtl), .ui-anchor[data-ui-anchor-inline="inline-end"]:dir(ltr)) > .ui-anchor-floating[popover="hint"] {
+      --_ui-anchor-left: calc(100% + var(--_ui-anchor-gap));
+      --_ui-anchor-right: auto;
+      --_ui-anchor-tx: 0%;
+    }
+
+    :where(.ui-anchor[data-ui-anchor-inline="left"]) > .ui-anchor-floating[popover="hint"] {
+      --_ui-anchor-right: calc(100% + var(--_ui-anchor-gap));
+      --_ui-anchor-left: auto;
+      --_ui-anchor-tx: 0%;
+    }
+
+    :where(.ui-anchor[data-ui-anchor-inline="right"]) > .ui-anchor-floating[popover="hint"] {
+      --_ui-anchor-left: calc(100% + var(--_ui-anchor-gap));
+      --_ui-anchor-right: auto;
+      --_ui-anchor-tx: 0%;
+    }
+
+    :where(.ui-anchor[data-ui-anchor-inline="center"]) > .ui-anchor-floating[popover="hint"] {
+      --_ui-anchor-right: auto;
+      --_ui-anchor-left: 50%;
+      --_ui-anchor-tx: -50%;
     }
 
     /* Hover only on devices that have hover, so touch taps cannot stick. */

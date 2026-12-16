@@ -205,3 +205,91 @@ func TestWithTooltipEmptyID(t *testing.T) {
 		}
 	}
 }
+
+// The CSS fallback uses plain block and inline sides for an explicit Position.
+func TestAnchorFallbackPosition(t *testing.T) {
+	tests := []struct {
+		position string
+		block    string
+		inline   string
+	}{
+		{"block-start", "block-start", "center"},
+		{"block-end", "block-end", "center"},
+		{"inline-start", "center", "inline-start"},
+		{"inline-end", "center", "inline-end"},
+		{"top", "top", "center"},
+		{"bottom", "bottom", "center"},
+		{"left", "center", "left"},
+		{"right", "center", "right"},
+		{"center", "center", "center"},
+		{"top left", "top", "left"},
+		{"left top", "top", "left"},
+		{"inline-start block-end", "block-end", "inline-start"},
+		{"block-end inline-start", "block-end", "inline-start"},
+		{"center left", "center", "left"},
+		{"start", "block-start", "inline-start"},
+		{"start end", "block-start", "inline-end"},
+		{"self-y-end self-x-start", "block-end", "inline-start"},
+		{"span-top right", "", ""},
+		{"var(--pos)", "", ""},
+		{"", "", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.position, func(t *testing.T) {
+			block, inline := anchorFallbackPosition(tt.position)
+			if block != tt.block || inline != tt.inline {
+				t.Errorf("anchorFallbackPosition(%q) = (%q, %q), want (%q, %q)", tt.position, block, inline, tt.block, tt.inline)
+			}
+		})
+	}
+}
+
+// Anchor and Tooltip put the fallback sides on the wrapper, and leave them off
+// when Position is empty or unsupported.
+func TestAnchorFallbackAttrs(t *testing.T) {
+	tests := []struct {
+		name string
+		comp templ.Component
+		want []string
+		no   []string
+	}{
+		{
+			name: "Anchor",
+			comp: Anchor(AnchorProps{Position: "inline-start", Trigger: Text("x"), Floating: Text("y")}),
+			want: []string{`--anchor-position-area: inline-start`, `ui-anchor-pinned`, `data-ui-anchor-block="center"`, `data-ui-anchor-inline="inline-start"`},
+		},
+		{
+			name: "Tooltip",
+			comp: Tooltip(TooltipProps{Position: "top left", Trigger: Text("x"), Text: "y"}),
+			want: []string{`--anchor-position-area: top left`, `data-ui-anchor-block="top"`, `data-ui-anchor-inline="left"`},
+		},
+		{
+			name: "Span",
+			comp: Anchor(AnchorProps{Position: "span-top right", Trigger: Text("x"), Floating: Text("y")}),
+			want: []string{`--anchor-position-area: span-top right`},
+			no:   []string{"data-ui-anchor-"},
+		},
+		{
+			name: "Empty",
+			comp: Anchor(AnchorProps{Trigger: Text("x"), Floating: Text("y")}),
+			no:   []string{"--anchor-position-area", "data-ui-anchor-", "ui-anchor-pinned"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := renderComponent(t, tt.comp)
+			for _, want := range tt.want {
+				if !strings.Contains(out, want) {
+					t.Errorf("output does not contain %q:\n%s", want, out)
+				}
+			}
+			for _, no := range tt.no {
+				if strings.Contains(out, no) {
+					t.Errorf("output contains %q:\n%s", no, out)
+				}
+			}
+		})
+	}
+}
