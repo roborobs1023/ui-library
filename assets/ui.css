@@ -40,6 +40,48 @@
   }
 
   /*
+   * The interest-delay property ships only with interest invokers, which are
+   * Chromium-only. CSS cannot remove the popover attribute, so in browsers
+   * without interest invokers hide the hint, show it on hover or focus, and
+   * place it above the trigger with plain absolute offsets.
+   */
+  @supports not (interest-delay: 0s) {
+    :where(.ui-anchor) {
+      position: relative;
+    }
+
+    :where(.ui-anchor) > .ui-anchor-floating[popover="hint"] {
+      display: none;
+      inline-size: max-content;
+      inset: auto;
+      inset-block-end: calc(100% + var(--size-2, 0.5rem));
+      inset-inline-start: 50%;
+      margin: 0;
+      opacity: 1;
+      position: absolute;
+      /* Firefox parses position-area, but a closed popover has no anchor. */
+      position-area: none;
+      transform: translateX(-50%);
+      transition: none;
+      z-index: 10;
+    }
+
+    :where(.ui-anchor:hover, .ui-anchor:focus-within) > .ui-anchor-floating[popover="hint"] {
+      display: block;
+    }
+
+    /* A disabled trigger cannot open its hint, so do not show it on hover. */
+    :where(.ui-anchor) > :disabled ~ .ui-anchor-floating[popover="hint"] {
+      display: none;
+    }
+
+    /* Keep a hint opened by a native toggle visible where supported. */
+    :where(.ui-anchor) > .ui-anchor-floating[popover="hint"]:popover-open {
+      display: block;
+    }
+  }
+
+  /*
    * ToastManager deliberately omits OPUI's `popover` attribute. An open
    * popover light-dismisses on the next click anywhere on the page, which
    * would hide queued toasts, and an always-open popover swallows Escape
