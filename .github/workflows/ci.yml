@@ -25,10 +25,6 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      # The generated *_templ.go files are committed, so they must match the
-      # .templ sources. Regenerate, then fail if any generated file is new,
-      # modified or deleted. Porcelain status also reports untracked output,
-      # which a plain `git diff` would miss.
       - name: Check generated code is current
         run: |
           go tool templ generate
@@ -58,7 +54,43 @@ jobs:
       - name: Test
         run: go test ./...
 
-      # Separate module that imports the library through a replace directive.
       - name: Build the import example
         working-directory: examples/standalone
         run: go build -o /dev/null .
+
+  release:
+    needs: build # Waits for the build job to pass
+    runs-on: ubuntu-latest
+    # Only run on direct pushes to main (skips PRs and the dev branch)
+    if: >
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      !contains(github.event.head_commit.message, '[skip ci]')
+    permissions:
+      contents: write # Scoped write permission only for the release job
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Required so the action can read existing git tags
+
+      - name: Bump version and push tag
+        id: tag_version
+        uses: mathieudutour/github-tag-action@v6.2
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          initial_version: 0.0.0
+          default_bump: patch
+          major_string_token: "#breaking"
+          minor_string_token: "#minor"
+          patch_string_token: "#patch"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag_version.outputs.new_tag }}
+          name: Release ${{ steps.tag_version.outputs.new_tag }}
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
