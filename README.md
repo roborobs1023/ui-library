@@ -164,6 +164,19 @@ you also set `aria-describedby`. Components that render children use
 	ui.Text("Save"))
 ```
 
+Use `ui.WithTooltipProps` or `ui.WithTooltipChildrenProps` for custom content,
+an arrow or an explicit `Position`. They take the trigger props and a
+`ui.TooltipProps`; the helper sets `ID` and `Trigger`, and `Content`, `Text`,
+`Arrow` and `Position` configure the hint:
+
+```go
+@ui.WithTooltipProps("tip-save", ui.TooltipProps{
+	Content:  saveHint(),
+	Arrow:    true,
+	Position: "inline-start",
+}, ui.ButtonProps{Label: "Save", Variant: ui.VariantFilled})
+```
+
 Disabled `Button` and `IconButton` triggers keep `disabled`. The one-call
 helpers wrap them in a focusable span with `tabindex="0"` and
 `aria-describedby`, so the tooltip opens on hover and on keyboard or tap

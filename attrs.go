@@ -185,8 +185,17 @@ type tooltipped interface {
 // attribute; the one-call helpers wrap it in a focusable span so its tooltip
 // can still open on hover and focus.
 func WithTooltip[P tooltipped](id, text string, props P) templ.Component {
+	return WithTooltipProps(id, TooltipProps{Text: text}, props)
+}
+
+// WithTooltipProps is WithTooltip for a tooltip with custom content and
+// options. Set Content, Arrow or Position on tip; the helper replaces tip.ID
+// and tip.Trigger. Text is used when Content is nil. An empty id returns the
+// component without a tooltip. It accepts the same props types as WithTooltip;
+// use WithTooltipChildrenProps when the trigger renders children.
+func WithTooltipProps[P tooltipped](id string, tip TooltipProps, props P) templ.Component {
 	comp, triggers, disabled := props.withTrigger(id)
-	return finishTooltip(id, TooltipProps{Text: text}, comp, triggers, disabled)
+	return finishTooltip(id, tip, comp, triggers, disabled)
 }
 
 // WithTooltipChildren is WithTooltip for ButtonProps, the only trigger that
@@ -195,8 +204,14 @@ func WithTooltip[P tooltipped](id, text string, props P) templ.Component {
 //	@ui.WithTooltipChildren("tip-save", "Saves the draft", ui.ButtonProps{},
 //		ui.Text("Save"))
 func WithTooltipChildren(id, text string, props ButtonProps, children ...templ.Component) templ.Component {
+	return WithTooltipChildrenProps(id, TooltipProps{Text: text}, props, children...)
+}
+
+// WithTooltipChildrenProps is WithTooltipProps for ButtonProps. The children
+// land inside the button.
+func WithTooltipChildrenProps(id string, tip TooltipProps, props ButtonProps, children ...templ.Component) templ.Component {
 	props.Attrs = buttonTriggerAttrs(id, props.Disabled, props.Attrs)
-	return finishTooltip(id, TooltipProps{Text: text}, Button(props, children...), true, props.Disabled)
+	return finishTooltip(id, tip, Button(props, children...), true, props.Disabled)
 }
 
 // finishTooltip wraps comp in a Tooltip unless there is no id or the root

@@ -392,6 +392,11 @@ templ sectionDisclosure() {
 				ui.ButtonProps{Disabled: true, Variant: ui.VariantOutlined}, ui.Text("Disabled tooltip"))
 			@ui.WithTooltip("tip-icon-disabled", "Notifications are off in focus mode",
 				ui.IconButtonProps{Label: "Notifications, disabled", Icon: bellIcon(), Variant: ui.VariantOutlined, Disabled: true})
+			@ui.WithTooltipProps("tip-rich", ui.TooltipProps{
+				Content:  richTooltipContent(),
+				Arrow:    true,
+				Position: "inline-start",
+			}, ui.ButtonProps{Label: "Rich tooltip", Variant: ui.VariantOutlined})
 			@ui.Anchor(ui.AnchorProps{
 				Trigger:  ui.Button(ui.ButtonProps{Label: "Always visible", Variant: ui.VariantTonal}),
 				Floating: ui.Chip(ui.ChipProps{Label: "Anchored content"}),
@@ -405,6 +410,13 @@ templ sectionDisclosure() {
 			})
 		</div>
 	</div>
+}
+
+templ richTooltipContent() {
+	<span>
+		<strong>Rich tooltip</strong><br/>
+		Custom content with an arrow.
+	</span>
 }
 
 templ sectionHTMX(items []string) {

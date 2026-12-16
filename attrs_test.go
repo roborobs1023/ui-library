@@ -173,9 +173,9 @@ func TestWithTooltipChipWithoutHref(t *testing.T) {
 	}
 }
 
-// WithTooltip rejects props of a component that cannot trigger at compile
-// time. The accepted calls are covered by the tests above, which compile with
-// the package.
+// The one-call helpers reject props of a component that cannot trigger at
+// compile time. The accepted calls are covered by the tests above, which
+// compile with the package.
 func TestWithTooltipRejectsOtherProps(t *testing.T) {
 	goBin, err := exec.LookPath("go")
 	if err != nil {
@@ -192,7 +192,7 @@ func TestWithTooltipRejectsOtherProps(t *testing.T) {
 	}
 }
 
-// An empty id returns the component without a tooltip, for the text and
+// An empty id returns the component without a tooltip, for the text, rich and
 // disabled helpers.
 func TestWithTooltipEmptyID(t *testing.T) {
 	tests := []struct {
@@ -200,6 +200,7 @@ func TestWithTooltipEmptyID(t *testing.T) {
 		comp templ.Component
 	}{
 		{"Text", WithTooltip("", "Tip", ButtonProps{Label: "Save"})},
+		{"Rich", WithTooltipProps("", TooltipProps{Content: Text("Hint")}, ButtonProps{Label: "Save"})},
 		{"Disabled", WithTooltip("", "Hint", ButtonProps{Label: "Save", Disabled: true})},
 	}
 
@@ -232,6 +233,7 @@ func TestWithTooltipDisabledTrigger(t *testing.T) {
 		{"Button", WithTooltip("tip-disabled", "Changes are not saved", ButtonProps{Label: "Save", Disabled: true}), nil},
 		{"IconButton", WithTooltip("tip-disabled", "Notifications are off", IconButtonProps{Label: "Notifications", Disabled: true}), nil},
 		{"Children", WithTooltipChildren("tip-disabled", "Changes are not saved", ButtonProps{Disabled: true}, Text("Save")), nil},
+		{"Rich", WithTooltipProps("tip-disabled", TooltipProps{Content: Text("Changes are not saved"), Arrow: true}, ButtonProps{Label: "Save", Disabled: true}), nil},
 		{"CallerAttrs", WithTooltip("tip-disabled", "Hint", ButtonProps{
 			Label:    "Save",
 			Disabled: true,
@@ -261,6 +263,65 @@ func TestWithTooltipDisabledTrigger(t *testing.T) {
 			for _, no := range []string{"interestfor", "commandfor"} {
 				if strings.Contains(out, no) {
 					t.Errorf("disabled trigger contains %q:\n%s", no, out)
+				}
+			}
+		})
+	}
+}
+
+// WithTooltipProps renders custom content and options in one call. It sets ID
+// and Trigger from its arguments, so values in tip for those fields are
+// ignored; WithTooltipChildrenProps adds children.
+func TestWithTooltipProps(t *testing.T) {
+	tests := []struct {
+		name string
+		comp templ.Component
+		want []string
+	}{
+		{"Options", WithTooltipProps("tip-rich", TooltipProps{
+			ID:       "ignored",
+			Trigger:  Text("ignored"),
+			Text:     "fallback",
+			Content:  Text("Rich hint"),
+			Arrow:    true,
+			Position: "inline-start",
+		}, ButtonProps{Label: "Save"}), []string{
+			`id="tip-rich"`,
+			`role="tooltip"`,
+			`interestfor="tip-rich"`,
+			`ui-with-arrow`,
+			`ui-anchor-pinned`,
+			`--anchor-position-area: inline-start`,
+			`data-ui-anchor-block="center"`,
+			`data-ui-anchor-inline="inline-start"`,
+			`Rich hint`,
+		}},
+		{"Children", WithTooltipChildrenProps("tip-rich", TooltipProps{
+			Content:  Text("Rich hint"),
+			Arrow:    true,
+			Position: "block-end",
+		}, ButtonProps{Variant: VariantOutlined}, Text("Save")), []string{
+			`interestfor="tip-rich"`,
+			`ui-with-arrow`,
+			`--anchor-position-area: block-end`,
+			`data-ui-anchor-block="block-end"`,
+			`Rich hint`,
+			`>Save<`,
+		}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := renderComponent(t, tt.comp)
+
+			for _, want := range append([]string{`popover="hint"`}, tt.want...) {
+				if !strings.Contains(out, want) {
+					t.Errorf("output does not contain %q:\n%s", want, out)
+				}
+			}
+			for _, no := range []string{"fallback", "ignored"} {
+				if strings.Contains(out, no) {
+					t.Errorf("output contains %q:\n%s", no, out)
 				}
 			}
 		})
