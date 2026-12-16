@@ -192,16 +192,105 @@ func TestWithTooltipRejectsOtherProps(t *testing.T) {
 	}
 }
 
-// An empty id returns the component without a tooltip.
+// An empty id returns the component without a tooltip, for the text and
+// disabled helpers.
 func TestWithTooltipEmptyID(t *testing.T) {
-	out := renderComponent(t, WithTooltip("", "Tip", ButtonProps{Label: "Save"}))
-
-	if !strings.Contains(out, "ui-button") {
-		t.Errorf("button did not render:\n%s", out)
+	tests := []struct {
+		name string
+		comp templ.Component
+	}{
+		{"Text", WithTooltip("", "Tip", ButtonProps{Label: "Save"})},
+		{"Disabled", WithTooltip("", "Hint", ButtonProps{Label: "Save", Disabled: true})},
 	}
-	for _, no := range []string{"popover", "interestfor", "aria-describedby"} {
-		if strings.Contains(out, no) {
-			t.Errorf("output contains %q:\n%s", no, out)
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := renderComponent(t, tt.comp)
+
+			if !strings.Contains(out, "ui-button") {
+				t.Errorf("button did not render:\n%s", out)
+			}
+			for _, no := range []string{"popover", "interestfor", "aria-describedby", "ui-tooltip", "tabindex"} {
+				if strings.Contains(out, no) {
+					t.Errorf("output contains %q:\n%s", no, out)
+				}
+			}
+		})
+	}
+}
+
+// A disabled trigger stays disabled; the helpers wrap it in a focusable span
+// and point the tooltip at it, without adding interest attributes to the
+// button. Caller attrs stay on the button, and aria-describedby merges with
+// the tooltip id there.
+func TestWithTooltipDisabledTrigger(t *testing.T) {
+	tests := []struct {
+		name string
+		comp templ.Component
+		want []string
+	}{
+		{"Button", WithTooltip("tip-disabled", "Changes are not saved", ButtonProps{Label: "Save", Disabled: true}), nil},
+		{"IconButton", WithTooltip("tip-disabled", "Notifications are off", IconButtonProps{Label: "Notifications", Disabled: true}), nil},
+		{"Children", WithTooltipChildren("tip-disabled", "Changes are not saved", ButtonProps{Disabled: true}, Text("Save")), nil},
+		{"CallerAttrs", WithTooltip("tip-disabled", "Hint", ButtonProps{
+			Label:    "Save",
+			Disabled: true,
+			Attrs:    templ.Attributes{"aria-describedby": "help", "data-test": "1"},
+		}), []string{`aria-describedby="help tip-disabled"`, `data-test="1"`}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := renderComponent(t, tt.comp)
+
+			want := []string{
+				`data-ui-anchor-disabled="true"`,
+				`class="ui-tooltip-disabled-trigger"`,
+				`tabindex="0"`,
+				`aria-describedby="tip-disabled"`,
+				`type="button" disabled`,
+				`id="tip-disabled"`,
+				`popover="hint"`,
+				`role="tooltip"`,
+			}
+			for _, want := range append(want, tt.want...) {
+				if !strings.Contains(out, want) {
+					t.Errorf("output does not contain %q:\n%s", want, out)
+				}
+			}
+			for _, no := range []string{"interestfor", "commandfor"} {
+				if strings.Contains(out, no) {
+					t.Errorf("disabled trigger contains %q:\n%s", no, out)
+				}
+			}
+		})
+	}
+}
+
+// Manual Tooltip use can mark a disabled trigger so Tooltip adds the wrapper.
+func TestTooltipDisabledTriggerManual(t *testing.T) {
+	trigger := Button(ButtonProps{Label: "Save", Disabled: true})
+	out := renderComponent(t, Tooltip(TooltipProps{
+		ID:              "tip-manual",
+		Text:            "Hint",
+		DisabledTrigger: true,
+		Trigger:         trigger,
+	}))
+	for _, want := range []string{
+		`data-ui-anchor-disabled="true"`,
+		`class="ui-tooltip-disabled-trigger"`,
+		`tabindex="0"`,
+		`aria-describedby="tip-manual"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output does not contain %q:\n%s", want, out)
+		}
+	}
+
+	plain := renderComponent(t, Tooltip(TooltipProps{ID: "tip-manual", Text: "Hint", Trigger: trigger}))
+	for _, no := range []string{"data-ui-anchor-disabled", "ui-tooltip-disabled-trigger", "tabindex"} {
+		if strings.Contains(plain, no) {
+			t.Errorf("output contains %q:\n%s", no, plain)
 		}
 	}
 }

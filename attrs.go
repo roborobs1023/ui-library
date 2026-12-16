@@ -108,6 +108,9 @@ func DialogClose(id string) templ.Attributes {
 //			Attrs: ui.AnchorTrigger("tip-save"),
 //		}),
 //	})
+//
+// A disabled Button or IconButton cannot use interestfor; use WithTooltip or
+// set TooltipProps.DisabledTrigger instead.
 func AnchorTrigger(id string) templ.Attributes {
 	if id == "" {
 		return nil
@@ -123,9 +126,10 @@ func AnchorTrigger(id string) templ.Attributes {
 // tooltipped is implemented by the props of the components whose root element
 // the browser accepts as an interest invoker: a <button> or an <a href>. The
 // method is unexported, so this package owns the whole set and any other props
-// type fails to compile.
+// type fails to compile. withTrigger returns the component, whether it can
+// trigger, and whether the trigger is disabled.
 type tooltipped interface {
-	withTrigger(attrs templ.Attributes) (templ.Component, bool)
+	withTrigger(id string) (templ.Component, bool, bool)
 }
 
 // WithTooltip adds a tooltip to a component in one call. It merges
@@ -177,11 +181,12 @@ type tooltipped interface {
 // MetadataProps, AlpineOptions, AssetOptions and the three item types have no
 // Attrs. A Chip without Href renders a div and returns a plain chip.
 // ButtonGroup is a div and ToggleButton is a label, so put the tooltip on a
-// button inside them. A disabled Button or IconButton cannot show its tooltip,
-// because a disabled button gets no hover or focus.
+// button inside them. A disabled Button or IconButton keeps its disabled
+// attribute; the one-call helpers wrap it in a focusable span so its tooltip
+// can still open on hover and focus.
 func WithTooltip[P tooltipped](id, text string, props P) templ.Component {
-	comp, triggers := props.withTrigger(AnchorTrigger(id))
-	return finishTooltip(id, text, comp, triggers)
+	comp, triggers, disabled := props.withTrigger(id)
+	return finishTooltip(id, TooltipProps{Text: text}, comp, triggers, disabled)
 }
 
 // WithTooltipChildren is WithTooltip for ButtonProps, the only trigger that
@@ -190,17 +195,20 @@ func WithTooltip[P tooltipped](id, text string, props P) templ.Component {
 //	@ui.WithTooltipChildren("tip-save", "Saves the draft", ui.ButtonProps{},
 //		ui.Text("Save"))
 func WithTooltipChildren(id, text string, props ButtonProps, children ...templ.Component) templ.Component {
-	props.Attrs = mergeTriggerAttrs(AnchorTrigger(id), props.Attrs)
-	return finishTooltip(id, text, Button(props, children...), true)
+	props.Attrs = buttonTriggerAttrs(id, props.Disabled, props.Attrs)
+	return finishTooltip(id, TooltipProps{Text: text}, Button(props, children...), true, props.Disabled)
 }
 
 // finishTooltip wraps comp in a Tooltip unless there is no id or the root
 // element cannot trigger.
-func finishTooltip(id, text string, comp templ.Component, triggers bool) templ.Component {
+func finishTooltip(id string, tip TooltipProps, comp templ.Component, triggers, disabled bool) templ.Component {
 	if id == "" || !triggers {
 		return comp
 	}
-	return Tooltip(TooltipProps{ID: id, Text: text, Trigger: comp})
+	tip.ID = id
+	tip.Trigger = comp
+	tip.DisabledTrigger = disabled
+	return Tooltip(tip)
 }
 
 // mergeTriggerAttrs puts the trigger attributes under the caller's own.
@@ -231,26 +239,40 @@ func addDescribedByID(existing, id string) string {
 	return strings.Join(fields, " ")
 }
 
+// buttonTriggerAttrs merges the tooltip trigger attributes into caller attrs.
+// A disabled button cannot be an interest invoker, so it keeps only
+// aria-describedby; Tooltip wraps it in a focusable span instead.
+func buttonTriggerAttrs(id string, disabled bool, caller templ.Attributes) templ.Attributes {
+	if id == "" {
+		return caller
+	}
+	if disabled {
+		return mergeTriggerAttrs(templ.Attributes{"aria-describedby": id}, caller)
+	}
+	return mergeTriggerAttrs(AnchorTrigger(id), caller)
+}
+
 // withTrigger returns the button with the anchor attributes under the caller's
-// own, which still win except for aria-describedby.
-func (p ButtonProps) withTrigger(attrs templ.Attributes) (templ.Component, bool) {
-	p.Attrs = mergeTriggerAttrs(attrs, p.Attrs)
-	return Button(p), true
+// own, which still win except for aria-describedby. A disabled button gets a
+// focusable wrapper through Tooltip instead of inert interest attributes.
+func (p ButtonProps) withTrigger(id string) (templ.Component, bool, bool) {
+	p.Attrs = buttonTriggerAttrs(id, p.Disabled, p.Attrs)
+	return Button(p), true, p.Disabled
 }
 
 // withTrigger returns the icon button with the anchor attributes under the
 // caller's own. IconButton renders no children.
-func (p IconButtonProps) withTrigger(attrs templ.Attributes) (templ.Component, bool) {
-	p.Attrs = mergeTriggerAttrs(attrs, p.Attrs)
-	return IconButton(p), true
+func (p IconButtonProps) withTrigger(id string) (templ.Component, bool, bool) {
+	p.Attrs = buttonTriggerAttrs(id, p.Disabled, p.Attrs)
+	return IconButton(p), true, p.Disabled
 }
 
 // withTrigger returns the chip with the anchor attributes under the caller's
 // own. Without Href the chip is a div, so it keeps no tooltip.
-func (p ChipProps) withTrigger(attrs templ.Attributes) (templ.Component, bool) {
+func (p ChipProps) withTrigger(id string) (templ.Component, bool, bool) {
 	if p.Href == "" {
-		return Chip(p), false
+		return Chip(p), false, false
 	}
-	p.Attrs = mergeTriggerAttrs(attrs, p.Attrs)
-	return Chip(p), true
+	p.Attrs = mergeTriggerAttrs(AnchorTrigger(id), p.Attrs)
+	return Chip(p), true, false
 }

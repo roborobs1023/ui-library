@@ -164,9 +164,11 @@ you also set `aria-describedby`. Components that render children use
 	ui.Text("Save"))
 ```
 
-A disabled trigger cannot show its tooltip: a disabled `Button` or
-`IconButton` gets no hover or focus, so the hint never opens. Put the reason
-for the disabled state in visible text instead.
+Disabled `Button` and `IconButton` triggers keep `disabled`. The one-call
+helpers wrap them in a focusable span with `tabindex="0"` and
+`aria-describedby`, so the tooltip opens on hover and on keyboard or tap
+focus. For a manual `Tooltip`, set `DisabledTrigger: true`. Keep important
+reasons in visible text too.
 
 In browsers without interest invokers, the CSS fallback shows hints on hover
 only when the device can hover. Focus also shows the hint, so keyboard focus
@@ -182,8 +184,8 @@ type, and children passed to a props type that renders none, fail to compile.
 
 | Props | `Attrs` on root | Root element | `WithTooltip` |
 | --- | --- | --- | --- |
-| `ButtonProps` | yes | `<button>` | accepted; children too; not while `Disabled` |
-| `IconButtonProps` | yes | `<button>` | accepted; not while `Disabled` |
+| `ButtonProps` | yes | `<button>` | accepted; children too; disabled triggers get a focusable wrapper |
+| `IconButtonProps` | yes | `<button>` | accepted; disabled triggers get a focusable wrapper |
 | `ChipProps` | yes | `<a>` with `Href`, else `<div>` | accepted only with `Href`; otherwise a plain chip |
 | `ToggleButtonProps`, `TextFieldProps`, `TextareaProps`, `SelectProps`, `SelectMenuProps`, `CheckboxProps`, `RadioProps`, `SwitchProps`, `RangeProps` | yes | `<label>` (`SwitchProps` also has `InputAttrs`) | excluded; no hint on hover or focus |
 | `ButtonGroupProps`, `ToggleGroupProps`, `CardProps`, `CalloutProps`, `BadgeProps`, `AvatarProps`, `AvatarGroupProps`, `FieldGroupProps`, `TabsProps`, `ProgressProps`, `DrawerHeaderProps`, `ThemeToggleProps` | yes | `<div>` | excluded; no hint on hover |

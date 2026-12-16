@@ -48,7 +48,7 @@
    * trigger. Focus gives touch and keyboard users a way to open the hint: a
    * tap that focuses the trigger shows it, and blur hides it.
    */
-  @supports not (interest-delay: 0s) {
+  @supports not ((interest-delay: 0s) and (position-anchor: --anchor)) {
     :where(.ui-anchor) {
       position: relative;
     }
@@ -134,7 +134,7 @@
       display: block;
     }
 
-    /* A disabled trigger cannot open its hint, so do not show it on hover. */
+    /* A disabled trigger cannot open its hint without the span wrapper. */
     :where(.ui-anchor) > :disabled ~ .ui-anchor-floating[popover="hint"] {
       display: none;
     }
@@ -143,6 +143,40 @@
     :where(.ui-anchor) > .ui-anchor-floating[popover="hint"]:popover-open {
       display: block;
     }
+  }
+
+  /*
+   * A disabled button cannot be an interest invoker, so the one-call helpers
+   * wrap it in a focusable span. Native anchor positioning places the hint in
+   * browsers that have it; the fallback above handles the rest.
+   */
+  @supports (interest-delay: 0s) and (position-anchor: --anchor) {
+    :where(.ui-anchor[data-ui-anchor-disabled]) > .ui-anchor-floating[popover="hint"] {
+      display: none;
+      opacity: 1;
+      position-anchor: --anchor;
+      transition: none;
+    }
+
+    @media (hover: hover) {
+      :where(.ui-anchor[data-ui-anchor-disabled]:hover) > .ui-anchor-floating[popover="hint"] {
+        display: block;
+      }
+    }
+
+    :where(.ui-anchor[data-ui-anchor-disabled]:focus-within) > .ui-anchor-floating[popover="hint"] {
+      display: block;
+    }
+  }
+
+  :where(.ui-tooltip-disabled-trigger) {
+    border-radius: var(--radius-2);
+    display: inline-flex;
+  }
+
+  :where(.ui-tooltip-disabled-trigger:focus-visible) {
+    outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, currentColor);
+    outline-offset: var(--focus-ring-offset, 2px);
   }
 
   /*

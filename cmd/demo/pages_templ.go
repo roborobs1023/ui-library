@@ -1442,12 +1442,12 @@ func sectionDisclosure() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = ui.WithTooltipChildren("tip-disabled", "Not shown: this button is disabled",
+		templ_7745c5c3_Err = ui.WithTooltipChildren("tip-disabled", "Changes are not saved yet",
 			ui.ButtonProps{Disabled: true, Variant: ui.VariantOutlined}, ui.Text("Disabled tooltip")).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = ui.WithTooltip("tip-icon-disabled", "Not shown: this button is disabled",
+		templ_7745c5c3_Err = ui.WithTooltip("tip-icon-disabled", "Notifications are off in focus mode",
 			ui.IconButtonProps{Label: "Notifications, disabled", Icon: bellIcon(), Variant: ui.VariantOutlined, Disabled: true}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
