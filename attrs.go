@@ -97,7 +97,8 @@ func DialogClose(id string) templ.Attributes {
 
 // AnchorTrigger returns the attributes that show an Anchor or Tooltip on hover
 // and focus: interestfor and commandfor point at the floating element with the
-// given id, and command toggles its popover. Put them on the trigger:
+// given id, command toggles its popover, and aria-describedby links the
+// trigger to the same id. Put them on the trigger:
 //
 //	@ui.Tooltip(ui.TooltipProps{
 //		ID: "tip-save",
@@ -112,9 +113,10 @@ func AnchorTrigger(id string) templ.Attributes {
 		return nil
 	}
 	return templ.Attributes{
-		"interestfor": id,
-		"commandfor":  id,
-		"command":     "toggle-popover",
+		"interestfor":      id,
+		"commandfor":       id,
+		"command":          "toggle-popover",
+		"aria-describedby": id,
 	}
 }
 
@@ -132,9 +134,10 @@ type tooltipped interface {
 //	@ui.WithTooltip("tip-save", "Saves the draft",
 //		ui.ButtonProps{Label: "Save"})
 //
-// Attributes set in the props win over the ones WithTooltip adds. An empty id
-// returns the component without a tooltip. Use WithTooltipChildren when the
-// component renders children.
+// Attributes set in the props win over the ones WithTooltip adds, except
+// aria-describedby, which combines the caller's ids with the tooltip id. An
+// empty id returns the component without a tooltip. Use WithTooltipChildren
+// when the component renders children.
 //
 // WithTooltip accepts the props of the components whose root element is an
 // interest invoker: ButtonProps and IconButtonProps (root <button>) and
@@ -187,7 +190,7 @@ func WithTooltip[P tooltipped](id, text string, props P) templ.Component {
 //	@ui.WithTooltipChildren("tip-save", "Saves the draft", ui.ButtonProps{},
 //		ui.Text("Save"))
 func WithTooltipChildren(id, text string, props ButtonProps, children ...templ.Component) templ.Component {
-	props.Attrs = Merge(AnchorTrigger(id), props.Attrs)
+	props.Attrs = mergeTriggerAttrs(AnchorTrigger(id), props.Attrs)
 	return finishTooltip(id, text, Button(props, children...), true)
 }
 
@@ -200,17 +203,45 @@ func finishTooltip(id, text string, comp templ.Component, triggers bool) templ.C
 	return Tooltip(TooltipProps{ID: id, Text: text, Trigger: comp})
 }
 
+// mergeTriggerAttrs puts the trigger attributes under the caller's own.
+// Caller attributes win, except aria-describedby keeps both values so the
+// trigger points at its own help text and the hint.
+func mergeTriggerAttrs(trigger, caller templ.Attributes) templ.Attributes {
+	out := Merge(trigger, caller)
+	id, ok := trigger["aria-describedby"].(string)
+	if !ok || id == "" {
+		return out
+	}
+	if own, ok := caller["aria-describedby"]; ok {
+		ownText, _ := own.(string)
+		out["aria-describedby"] = addDescribedByID(ownText, id)
+	}
+	return out
+}
+
+// addDescribedByID appends id to the space-separated id list unless present.
+func addDescribedByID(existing, id string) string {
+	fields := strings.Fields(existing)
+	for _, field := range fields {
+		if field == id {
+			return strings.Join(fields, " ")
+		}
+	}
+	fields = append(fields, id)
+	return strings.Join(fields, " ")
+}
+
 // withTrigger returns the button with the anchor attributes under the caller's
-// own, which still win.
+// own, which still win except for aria-describedby.
 func (p ButtonProps) withTrigger(attrs templ.Attributes) (templ.Component, bool) {
-	p.Attrs = Merge(attrs, p.Attrs)
+	p.Attrs = mergeTriggerAttrs(attrs, p.Attrs)
 	return Button(p), true
 }
 
 // withTrigger returns the icon button with the anchor attributes under the
 // caller's own. IconButton renders no children.
 func (p IconButtonProps) withTrigger(attrs templ.Attributes) (templ.Component, bool) {
-	p.Attrs = Merge(attrs, p.Attrs)
+	p.Attrs = mergeTriggerAttrs(attrs, p.Attrs)
 	return IconButton(p), true
 }
 
@@ -220,6 +251,6 @@ func (p ChipProps) withTrigger(attrs templ.Attributes) (templ.Component, bool) {
 	if p.Href == "" {
 		return Chip(p), false
 	}
-	p.Attrs = Merge(attrs, p.Attrs)
+	p.Attrs = mergeTriggerAttrs(attrs, p.Attrs)
 	return Chip(p), true
 }

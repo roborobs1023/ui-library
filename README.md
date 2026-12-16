@@ -147,10 +147,14 @@ renders no modifier, which leaves OPUI's default.
 `ui.DialogOpen(id)` and close it with `ui.DialogClose(id)`, like a dialog.
 `Tooltip` and a `Hover` `Anchor` link the trigger to the floating element by
 id, so set `ID` and spread `ui.AnchorTrigger(ID)` on the trigger's `Attrs`.
-`ui.WithTooltip` does both in one call: it puts `AnchorTrigger(ID)` in the
-props you pass and returns the `Tooltip`. Attributes you set yourself win.
-Components that render children use `ui.WithTooltipChildren`, so the children
-land inside the trigger:
+`AnchorTrigger` also sets `aria-describedby` on the trigger, and `Tooltip`
+renders its hint with `role="tooltip"`. `ui.WithTooltip` does both in one
+call: it puts `AnchorTrigger(ID)` in the props you pass and returns the
+`Tooltip`. `WithTooltip` and `WithTooltipChildren` combine a caller
+`aria-describedby` with the tooltip id instead of replacing it; other caller
+attributes win. When you spread `AnchorTrigger` by hand, include both ids if
+you also set `aria-describedby`. Components that render children use
+`ui.WithTooltipChildren`, so the children land inside the trigger:
 
 ```go
 @ui.WithTooltip("tip-save", "Saves the draft",

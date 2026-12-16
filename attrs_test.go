@@ -46,8 +46,10 @@ func TestWithTooltipPutsTriggerInAttrs(t *testing.T) {
 				`interestfor="` + id + `"`,
 				`commandfor="` + id + `"`,
 				`command="toggle-popover"`,
+				`aria-describedby="` + id + `"`,
 				`id="` + id + `"`,
 				`popover="hint"`,
+				`role="tooltip"`,
 				"ui-anchor ui-tooltip",
 			} {
 				if !strings.Contains(out, want) {
@@ -59,7 +61,8 @@ func TestWithTooltipPutsTriggerInAttrs(t *testing.T) {
 }
 
 // Attributes set by the caller survive and win over the ones WithTooltip adds,
-// for every supported props type.
+// except aria-describedby which combines both values, for every supported
+// props type.
 func TestWithTooltipKeepsCallerAttrs(t *testing.T) {
 	tests := []struct {
 		name string
@@ -67,15 +70,15 @@ func TestWithTooltipKeepsCallerAttrs(t *testing.T) {
 	}{
 		{"Button", WithTooltip("tip-x", "Tip", ButtonProps{
 			Label: "Save",
-			Attrs: templ.Attributes{"interestfor": "mine", "data-test": "1"},
+			Attrs: templ.Attributes{"interestfor": "mine", "data-test": "1", "aria-describedby": "mine"},
 		})},
 		{"IconButton", WithTooltip("tip-x", "Tip", IconButtonProps{
 			Label: "Close",
-			Attrs: templ.Attributes{"interestfor": "mine", "data-test": "1"},
+			Attrs: templ.Attributes{"interestfor": "mine", "data-test": "1", "aria-describedby": "mine"},
 		})},
 		{"Chip", WithTooltip("tip-x", "Tip", ChipProps{
 			Label: "Chip", Href: "/chip",
-			Attrs: templ.Attributes{"interestfor": "mine", "data-test": "1"},
+			Attrs: templ.Attributes{"interestfor": "mine", "data-test": "1", "aria-describedby": "mine"},
 		})},
 	}
 
@@ -94,6 +97,49 @@ func TestWithTooltipKeepsCallerAttrs(t *testing.T) {
 			}
 			if !strings.Contains(out, `commandfor="tip-x"`) {
 				t.Errorf("trigger does not point at the tooltip:\n%s", out)
+			}
+			if !strings.Contains(out, `aria-describedby="mine tip-x"`) {
+				t.Errorf("aria-describedby was not combined with the tooltip id:\n%s", out)
+			}
+		})
+	}
+}
+
+// Caller aria-describedby ids stay before the tooltip id, and duplicates are
+// not added twice.
+func TestWithTooltipMergesDescribedBy(t *testing.T) {
+	tests := []struct {
+		name string
+		comp templ.Component
+		want string
+	}{
+		{"Button", WithTooltip("tip-1", "Tip", ButtonProps{
+			Attrs: templ.Attributes{"aria-describedby": "help"},
+		}), `aria-describedby="help tip-1"`},
+		{"IconButton", WithTooltip("tip-1", "Tip", IconButtonProps{
+			Label: "Close",
+			Attrs: templ.Attributes{"aria-describedby": "help"},
+		}), `aria-describedby="help tip-1"`},
+		{"Chip", WithTooltip("tip-1", "Tip", ChipProps{
+			Label: "Chip", Href: "/chip",
+			Attrs: templ.Attributes{"aria-describedby": "help"},
+		}), `aria-describedby="help tip-1"`},
+		{"Children", WithTooltipChildren("tip-1", "Tip", ButtonProps{
+			Attrs: templ.Attributes{"aria-describedby": "help"},
+		}, Text("Save")), `aria-describedby="help tip-1"`},
+		{"Duplicate", WithTooltip("tip-1", "Tip", ButtonProps{
+			Attrs: templ.Attributes{"aria-describedby": "help tip-1"},
+		}), `aria-describedby="help tip-1"`},
+		{"Empty", WithTooltip("tip-1", "Tip", ButtonProps{
+			Attrs: templ.Attributes{"aria-describedby": ""},
+		}), `aria-describedby="tip-1"`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := renderComponent(t, tt.comp)
+			if !strings.Contains(out, tt.want) {
+				t.Errorf("output does not contain %q:\n%s", tt.want, out)
 			}
 		})
 	}
@@ -120,7 +166,7 @@ func TestWithTooltipChipWithoutHref(t *testing.T) {
 	if !strings.Contains(out, `class="ui-chip"`) {
 		t.Errorf("chip did not render:\n%s", out)
 	}
-	for _, no := range []string{"interestfor", "popover"} {
+	for _, no := range []string{"interestfor", "popover", "aria-describedby"} {
 		if strings.Contains(out, no) {
 			t.Errorf("plain chip contains %q:\n%s", no, out)
 		}
@@ -153,7 +199,7 @@ func TestWithTooltipEmptyID(t *testing.T) {
 	if !strings.Contains(out, "ui-button") {
 		t.Errorf("button did not render:\n%s", out)
 	}
-	for _, no := range []string{"popover", "interestfor"} {
+	for _, no := range []string{"popover", "interestfor", "aria-describedby"} {
 		if strings.Contains(out, no) {
 			t.Errorf("output contains %q:\n%s", no, out)
 		}

@@ -477,8 +477,9 @@ type DrawerHeaderProps struct {
 // AnchorProps configures a CSS anchor-positioning wrapper. Trigger is the
 // element the floating content is anchored to; Floating is the floating
 // content. With Hover set the floating content shows on hover and focus, and
-// ID is required: spread ui.AnchorTrigger(ID) on the trigger. Position is a
-// CSS position-area value such as "block-start"; empty leaves OPUI's default.
+// ID is required: spread ui.AnchorTrigger(ID) on the trigger, which also sets
+// aria-describedby. Position is a CSS position-area value such as
+// "block-start"; empty leaves OPUI's default.
 type AnchorProps struct {
 	ID       string
 	Position string
@@ -489,9 +490,10 @@ type AnchorProps struct {
 }
 
 // TooltipProps configures a tooltip: a hint that shows on hover and focus.
-// ID is required: spread ui.AnchorTrigger(ID) on the trigger. Text is used
-// when Content is nil. Position is a CSS position-area value; empty uses
-// OPUI's default, block-start.
+// ID is required: spread ui.AnchorTrigger(ID) on the trigger, which also sets
+// aria-describedby. The hint renders with role="tooltip". Text is used when
+// Content is nil. Position is a CSS position-area value; empty uses OPUI's
+// default, block-start.
 type TooltipProps struct {
 	ID       string
 	Text     string
