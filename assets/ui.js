@@ -8,8 +8,8 @@
  *    (both need JavaScript-only DOM APIs), and re-applies indeterminate
  *    checkboxes after htmx swaps in new markup.
  * 2. Provides an invoker-commands fallback for browsers without
- *    `command`/`commandfor` support, so dialog and toast triggers work there
- *    too. Browsers with native support are left alone.
+ *    `command`/`commandfor` support, so dialog, popover and toast triggers work
+ *    there too. Browsers with native support are left alone.
  * 3. Implements `data-ui-busy`, which sets aria-busy on a target while a form
  *    submits. Open Props UI renders a spinner for [aria-busy="true"].
  * 4. Keeps a `Range`'s <output> in step with its input; OPUI has no script for
@@ -61,26 +61,39 @@ function dispatchCommand(target, command, source) {
 }
 
 function runBuiltInCommand(target, command) {
-  if (!(target instanceof HTMLDialogElement)) return
+  if (target instanceof HTMLDialogElement) {
+    switch (command) {
+      case "show-modal":
+        target.showModal()
+        break
+      case "show":
+        target.show()
+        break
+      case "close":
+      case "request-close":
+        target.close()
+        break
+    }
+    return
+  }
+  if (!(target instanceof HTMLElement) || typeof target.showPopover !== "function") return
   switch (command) {
-    case "show-modal":
-      target.showModal()
+    case "show-popover":
+      if (!target.matches(":popover-open")) target.showPopover()
       break
-    case "show":
-      target.show()
+    case "hide-popover":
+      if (target.matches(":popover-open")) target.hidePopover()
       break
-    case "close":
-    case "request-close":
-      target.close()
+    case "toggle-popover":
+      target.togglePopover()
       break
   }
 }
 
 /*
- * Fallback for browsers without Invoker Commands: reproduce the two effects a
+ * Fallback for browsers without Invoker Commands: reproduce the effects a
  * native trigger has, dispatch the `command` event (so OPUI's toast manager
- * receives it) and run the dialog methods. Clicks on popover triggers are left
- * to the browser's own popover-activation behaviour.
+ * receives it) and run the built-in dialog and popover methods.
  *
  * The trigger does not have to be a <button>: any element carrying commandfor
  * works here, which is also how the fallback is tested.
@@ -89,14 +102,37 @@ function runBuiltInCommand(target, command) {
  * `command` event, so a browser that does implement invoker commands cannot
  * fire twice when the feature test above is wrong.
  */
+function popoverOpen(el) {
+  try {
+    return typeof el?.matches === "function" && el.matches(":popover-open")
+  } catch {
+    return false
+  }
+}
+
 function initInvokerFallback() {
   if (HAS_INVOKER_COMMANDS) return
+  // A pointer press on a trigger light-dismisses its open popover before the
+  // click fires. Remember that state so toggle-popover does not reopen it.
+  const openOnPress = new WeakSet()
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      const trigger = event.target.closest?.("[commandfor]")
+      if (!trigger) return
+      openOnPress.delete(trigger)
+      const target = document.getElementById(trigger.getAttribute("commandfor"))
+      if (popoverOpen(target)) openOnPress.add(trigger)
+    },
+    true,
+  )
   document.addEventListener("click", (event) => {
     const trigger = event.target.closest?.("[commandfor]")
     if (!trigger) return
     const target = document.getElementById(trigger.getAttribute("commandfor"))
     if (!target) return
     const command = trigger.getAttribute("command") || ""
+    const wasOpen = event.detail > 0 && openOnPress.delete(trigger)
     let handled = false
     const onCommand = () => {
       handled = true
@@ -105,6 +141,7 @@ function initInvokerFallback() {
     setTimeout(() => {
       target.removeEventListener("command", onCommand)
       if (handled) return
+      if (command === "toggle-popover" && wasOpen && !popoverOpen(target)) return
       dispatchCommand(target, command, trigger)
       runBuiltInCommand(target, command)
     }, 0)
