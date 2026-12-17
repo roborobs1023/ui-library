@@ -397,6 +397,11 @@ templ sectionDisclosure() {
 				Arrow:    true,
 				Position: "inline-start",
 			}, ui.ButtonProps{Label: "Rich tooltip", Variant: ui.VariantOutlined})
+			@ui.WithTooltipProps("tip-timed", ui.TooltipProps{
+				Text:       "Opens after 300ms and closes after 150ms",
+				OpenDelay:  "300ms",
+				CloseDelay: "150ms",
+			}, ui.ButtonProps{Label: "Delayed tooltip", Variant: ui.VariantOutlined})
 			@ui.Anchor(ui.AnchorProps{
 				Trigger:  ui.Button(ui.ButtonProps{Label: "Always visible", Variant: ui.VariantTonal}),
 				Floating: ui.Chip(ui.ChipProps{Label: "Anchored content"}),

@@ -189,10 +189,11 @@ func WithTooltip[P tooltipped](id, text string, props P) templ.Component {
 }
 
 // WithTooltipProps is WithTooltip for a tooltip with custom content and
-// options. Set Content, Arrow or Position on tip; the helper replaces tip.ID
-// and tip.Trigger. Text is used when Content is nil. An empty id returns the
-// component without a tooltip. It accepts the same props types as WithTooltip;
-// use WithTooltipChildrenProps when the trigger renders children.
+// options. Set Content, Arrow, Position, OpenDelay or CloseDelay on tip; the
+// helper replaces tip.ID and tip.Trigger. Text is used when Content is nil. An
+// empty id returns the component without a tooltip. It accepts the same props
+// types as WithTooltip; use WithTooltipChildrenProps when the trigger renders
+// children.
 func WithTooltipProps[P tooltipped](id string, tip TooltipProps, props P) templ.Component {
 	comp, triggers, disabled := props.withTrigger(id)
 	return finishTooltip(id, tip, comp, triggers, disabled)

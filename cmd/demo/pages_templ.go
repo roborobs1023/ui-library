@@ -1460,6 +1460,14 @@ func sectionDisclosure() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
+		templ_7745c5c3_Err = ui.WithTooltipProps("tip-timed", ui.TooltipProps{
+			Text:       "Opens after 300ms and closes after 150ms",
+			OpenDelay:  "300ms",
+			CloseDelay: "150ms",
+		}, ui.ButtonProps{Label: "Delayed tooltip", Variant: ui.VariantOutlined}).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
 		templ_7745c5c3_Err = ui.Anchor(ui.AnchorProps{
 			Trigger:  ui.Button(ui.ButtonProps{Label: "Always visible", Variant: ui.VariantTonal}),
 			Floating: ui.Chip(ui.ChipProps{Label: "Anchored content"}),
@@ -1603,7 +1611,7 @@ func counterCard(n int) templ.Component {
 				var templ_7745c5c3_Var46 string
 				templ_7745c5c3_Var46, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.Itoa(n)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/pages.templ`, Line: 439, Col: 56}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/pages.templ`, Line: 444, Col: 56}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var46)
 				if templ_7745c5c3_Err != nil {

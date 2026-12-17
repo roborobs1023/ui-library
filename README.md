@@ -165,9 +165,9 @@ you also set `aria-describedby`. Components that render children use
 ```
 
 Use `ui.WithTooltipProps` or `ui.WithTooltipChildrenProps` for custom content,
-an arrow or an explicit `Position`. They take the trigger props and a
+an arrow, an explicit `Position` or timing. They take the trigger props and a
 `ui.TooltipProps`; the helper sets `ID` and `Trigger`, and `Content`, `Text`,
-`Arrow` and `Position` configure the hint:
+`Arrow`, `Position`, `OpenDelay` and `CloseDelay` configure the hint:
 
 ```go
 @ui.WithTooltipProps("tip-save", ui.TooltipProps{
@@ -176,6 +176,10 @@ an arrow or an explicit `Position`. They take the trigger props and a
 	Position: "inline-start",
 }, ui.ButtonProps{Label: "Save", Variant: ui.VariantFilled})
 ```
+
+`OpenDelay` and `CloseDelay` take CSS time values such as `"250ms"` or `"1s"`;
+an empty value means no delay. Native interest invokers and the CSS fallback
+both use them.
 
 Disabled `Button` and `IconButton` triggers keep `disabled`. The one-call
 helpers wrap them in a focusable span with `tabindex="0"` and

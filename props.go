@@ -493,15 +493,18 @@ type AnchorProps struct {
 // ID is required: spread ui.AnchorTrigger(ID) on the trigger, which also sets
 // aria-describedby. The hint renders with role="tooltip". Text is used when
 // Content is nil. Position is a CSS position-area value; empty uses OPUI's
-// default, block-start. DisabledTrigger wraps Trigger in a focusable span so a
-// disabled control can show the tooltip; the one-call helpers set it for a
-// disabled trigger.
+// default, block-start. OpenDelay and CloseDelay take CSS time values such as
+// "250ms" or "1s"; empty means no delay. DisabledTrigger wraps Trigger in a
+// focusable span so a disabled control can show the tooltip; the one-call
+// helpers set it for a disabled trigger.
 type TooltipProps struct {
 	ID              string
 	Text            string
 	Content         templ.Component
 	Arrow           bool
 	Position        string
+	OpenDelay       string
+	CloseDelay      string
 	DisabledTrigger bool
 	Trigger         templ.Component
 	Attrs           templ.Attributes

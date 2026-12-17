@@ -174,6 +174,22 @@ func anchorPositionStyle(position string) string {
 	return "--anchor-position-area: " + position
 }
 
+// tooltipStyle combines the custom properties that place a tooltip and set its
+// open and close delays. Each value is a CSS position-area or time value.
+func tooltipStyle(position, openDelay, closeDelay string) string {
+	parts := make([]string, 0, 3)
+	if s := anchorPositionStyle(position); s != "" {
+		parts = append(parts, s)
+	}
+	if s := strings.TrimSpace(openDelay); s != "" {
+		parts = append(parts, "--ui-tooltip-open-delay: "+s)
+	}
+	if s := strings.TrimSpace(closeDelay); s != "" {
+		parts = append(parts, "--ui-tooltip-close-delay: "+s)
+	}
+	return strings.Join(parts, "; ")
+}
+
 // anchorPositionAttrs returns the data attributes that tell the CSS fallback
 // which block and inline sides to place the floating element on. It returns
 // nil for an empty or unsupported Position.

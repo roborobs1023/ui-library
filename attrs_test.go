@@ -356,6 +356,64 @@ func TestTooltipDisabledTriggerManual(t *testing.T) {
 	}
 }
 
+// Tooltip timing sets open and close delay custom properties and combines them
+// with an explicit Position in one style attribute.
+func TestTooltipTiming(t *testing.T) {
+	tests := []struct {
+		name string
+		comp templ.Component
+		want []string
+		no   []string
+	}{
+		{
+			name: "Helper",
+			comp: WithTooltipProps("tip-timed", TooltipProps{OpenDelay: "250ms", CloseDelay: "150ms"}, ButtonProps{Label: "Save"}),
+			want: []string{`style="--ui-tooltip-open-delay: 250ms; --ui-tooltip-close-delay: 150ms;"`},
+		},
+		{
+			name: "Manual",
+			comp: Tooltip(TooltipProps{
+				ID:         "tip-manual",
+				Text:       "Hint",
+				Position:   "block-end",
+				OpenDelay:  "250ms",
+				CloseDelay: "150ms",
+				Trigger:    Text("x"),
+			}),
+			want: []string{`style="--anchor-position-area: block-end; --ui-tooltip-open-delay: 250ms; --ui-tooltip-close-delay: 150ms;"`},
+		},
+		{
+			name: "Disabled",
+			comp: WithTooltipProps("tip-disabled", TooltipProps{OpenDelay: "300ms"}, ButtonProps{Label: "Save", Disabled: true}),
+			want: []string{`style="--ui-tooltip-open-delay: 300ms;"`, `data-ui-anchor-disabled="true"`},
+		},
+		{
+			name: "Empty",
+			comp: Tooltip(TooltipProps{ID: "tip-plain", Text: "Hint", Trigger: Text("x")}),
+			no:   []string{"style=", "--ui-tooltip-open-delay", "--ui-tooltip-close-delay"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := renderComponent(t, tt.comp)
+			for _, want := range tt.want {
+				if !strings.Contains(out, want) {
+					t.Errorf("output does not contain %q:\n%s", want, out)
+				}
+			}
+			if strings.Count(out, "style=") > 1 {
+				t.Errorf("output has more than one style attribute:\n%s", out)
+			}
+			for _, no := range tt.no {
+				if strings.Contains(out, no) {
+					t.Errorf("output contains %q:\n%s", no, out)
+				}
+			}
+		})
+	}
+}
+
 // The CSS fallback uses plain block and inline sides for an explicit Position.
 func TestAnchorFallbackPosition(t *testing.T) {
 	tests := []struct {

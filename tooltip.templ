@@ -6,8 +6,10 @@ templ Tooltip(p TooltipProps) {
 		if p.DisabledTrigger {
 			data-ui-anchor-disabled="true"
 		}
+		if p.Position != "" || p.OpenDelay != "" || p.CloseDelay != "" {
+			style={ tooltipStyle(p.Position, p.OpenDelay, p.CloseDelay) }
+		}
 		if p.Position != "" {
-			style={ anchorPositionStyle(p.Position) }
 			{ anchorPositionAttrs(p.Position)... }
 		}
 		{ p.Attrs... }
