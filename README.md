@@ -177,11 +177,11 @@ an arrow, an explicit `Position` or timing. They take the trigger props and a
 }, ui.ButtonProps{Label: "Save", Variant: ui.VariantFilled})
 ```
 
-`OpenDelay` and `CloseDelay` take CSS time values such as `"250ms"` or `"1s"`;
-an empty value means no delay. Native interest invokers and the CSS fallback
-both use them. Tooltip motion follows OPUI's `--motion` token:
-`prefers-reduced-motion: reduce`, `--motion: 0` and `.ui-motion-off` turn the
-fade and delays off, and `.ui-motion-on` turns them back on.
+`OpenDelay` and `CloseDelay` take CSS time values such as `"250ms"` or `"1s"`.
+An empty value uses the browser default for native interest invokers; the CSS
+fallback uses `0.5s` to open and close. Tooltip motion follows OPUI's `--motion`
+token: `prefers-reduced-motion: reduce`, `--motion: 0` and `.ui-motion-off` turn
+the fade and delays off, and `.ui-motion-on` turns them back on.
 
 Disabled `Button` and `IconButton` triggers keep `disabled`. The one-call
 helpers wrap them in a focusable span with `tabindex="0"` and

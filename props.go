@@ -494,7 +494,8 @@ type AnchorProps struct {
 // aria-describedby. The hint renders with role="tooltip". Text is used when
 // Content is nil. Position is a CSS position-area value; empty uses OPUI's
 // default, block-start. OpenDelay and CloseDelay take CSS time values such as
-// "250ms" or "1s"; empty means no delay. Delays and the fade follow OPUI's
+// "250ms" or "1s"; empty uses the browser default for native interest
+// invokers and 0.5s for the CSS fallback. Delays and the fade follow OPUI's
 // --motion token, so prefers-reduced-motion: reduce turns them off.
 // DisabledTrigger wraps Trigger in a focusable span so a disabled control can
 // show the tooltip; the one-call helpers set it for a disabled trigger.
