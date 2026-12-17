@@ -45,7 +45,7 @@ func TestWithTooltipPutsTriggerInAttrs(t *testing.T) {
 			for _, want := range []string{
 				`interestfor="` + id + `"`,
 				`commandfor="` + id + `"`,
-				`command="toggle-popover"`,
+				`command="show-popover"`,
 				`aria-describedby="` + id + `"`,
 				`id="` + id + `"`,
 				`popover="hint"`,
@@ -97,6 +97,9 @@ func TestWithTooltipKeepsCallerAttrs(t *testing.T) {
 			}
 			if !strings.Contains(out, `commandfor="tip-x"`) {
 				t.Errorf("trigger does not point at the tooltip:\n%s", out)
+			}
+			if !strings.Contains(out, `command="show-popover"`) {
+				t.Errorf("trigger does not keep the tooltip open on click:\n%s", out)
 			}
 			if !strings.Contains(out, `aria-describedby="mine tip-x"`) {
 				t.Errorf("aria-describedby was not combined with the tooltip id:\n%s", out)
@@ -152,7 +155,7 @@ func TestWithTooltipWithChildren(t *testing.T) {
 	if !strings.Contains(out, `<button class="ui-button" type="button"`) || !strings.Contains(out, ">Save<") {
 		t.Errorf("children did not render inside the button:\n%s", out)
 	}
-	for _, want := range []string{`interestfor="tip-k"`, `commandfor="tip-k"`, `popover="hint"`} {
+	for _, want := range []string{`interestfor="tip-k"`, `commandfor="tip-k"`, `command="show-popover"`, `popover="hint"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output does not contain %q:\n%s", want, out)
 		}

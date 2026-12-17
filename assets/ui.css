@@ -203,7 +203,7 @@
       display: none;
     }
 
-    /* Keep a hint opened by a native toggle visible where supported. */
+    /* Keep a hint opened by show-popover visible where supported. */
     :where(.ui-anchor) > .ui-anchor-floating[popover="hint"]:popover-open {
       display: block;
     }

@@ -14,8 +14,9 @@
  *    submits. Open Props UI renders a spinner for [aria-busy="true"].
  * 4. Keeps a `Range`'s <output> in step with its input; OPUI has no script for
  *    it, so the number would stay at its server-rendered value.
- * 5. Handles fallback tooltip dismissal for WCAG 1.4.13: Escape closes a
- *    visible hint until hover and focus leave the tooltip.
+ * 5. Handles tooltip click-to-pin and WCAG 1.4.13 dismissal: a click keeps
+ *    a hint open, a second click or Escape closes it, and it stays hidden
+ *    until hover and focus leave the tooltip.
  *
  * `ToastManager` renders #toast-manager without OPUI's `popover` attribute, so
  * there is no popover to open here; ui.css keeps the container displayed. See
@@ -112,11 +113,13 @@ function popoverOpen(el) {
   }
 }
 
+// A pointer press on a trigger can light-dismiss its open popover before the
+// click fires. Remember which triggers had an open target so the fallback and
+// the tooltip click toggle below know the popover was open on press.
+const openOnPress = new WeakSet()
+
 function initInvokerFallback() {
   if (HAS_INVOKER_COMMANDS) return
-  // A pointer press on a trigger light-dismisses its open popover before the
-  // click fires. Remember that state so toggle-popover does not reopen it.
-  const openOnPress = new WeakSet()
   document.addEventListener(
     "pointerdown",
     (event) => {
@@ -129,6 +132,7 @@ function initInvokerFallback() {
     true,
   )
   document.addEventListener("click", (event) => {
+    if (event.defaultPrevented) return
     const trigger = event.target.closest?.("[commandfor]")
     if (!trigger) return
     const target = document.getElementById(trigger.getAttribute("commandfor"))
@@ -201,6 +205,7 @@ function initBusy() {
 const TOOLTIP_SELECTOR = ".ui-tooltip"
 const TOOLTIP_HINT_SELECTOR = ":scope > .ui-anchor-floating[popover]"
 const TOOLTIP_DISMISSED = "data-ui-tooltip-dismissed"
+const pinnedHints = new WeakSet()
 
 function tooltipHint(root) {
   return root.querySelector(TOOLTIP_HINT_SELECTOR)
@@ -214,13 +219,56 @@ function relatedInside(root, event) {
   return event.relatedTarget instanceof Node && root.contains(event.relatedTarget)
 }
 
+function releaseDismissed(root) {
+  if (root.matches(":hover, :focus-within")) return
+  root.removeAttribute(TOOLTIP_DISMISSED)
+  const hint = tooltipHint(root)
+  if (hint && !popoverOpen(hint)) pinnedHints.delete(hint)
+}
+
+function anchorHint(trigger) {
+  const root = trigger.closest?.(".ui-anchor")
+  const hint = root?.querySelector(TOOLTIP_HINT_SELECTOR)
+  if (!hint || hint.id !== trigger.getAttribute("commandfor")) return null
+  return { root, hint }
+}
+
 /*
- * Fallback tooltips meet WCAG 1.4.13: Escape dismisses a showing hint without
- * moving hover or focus, and the dismissed state clears only after both leave
- * the tooltip. Clicking the trigger toggles its popover, which keeps the hint
- * open until it is toggled again or dismissed.
+ * Tooltips and hover anchors meet WCAG 1.4.13: Escape dismisses a showing
+ * hint without moving hover or focus, and the dismissed state clears only
+ * after both leave the tooltip. AnchorTrigger uses show-popover, so a click
+ * keeps a hovered hint open; a second click hides it. In the invoker fallback
+ * a pointer press may light-dismiss an open popover first, so a closed hint
+ * that was open on press counts as that second click instead of reopening.
  */
 function initTooltipAccessibility() {
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (event.defaultPrevented) return
+      const trigger = event.target.closest?.("[interestfor][commandfor]")
+      if (!trigger || trigger.getAttribute("command") !== "show-popover") return
+      const found = anchorHint(trigger)
+      if (!found) return
+      const { root, hint } = found
+      const lightDismissed = openOnPress.delete(trigger) && !popoverOpen(hint)
+      if (!pinnedHints.has(hint) && !lightDismissed) {
+        pinnedHints.add(hint)
+        if (root.matches(TOOLTIP_SELECTOR)) root.removeAttribute(TOOLTIP_DISMISSED)
+        return
+      }
+      event.preventDefault()
+      pinnedHints.delete(hint)
+      if (typeof hint.hidePopover === "function" && popoverOpen(hint)) {
+        hint.hidePopover()
+      }
+      if (root.matches(TOOLTIP_SELECTOR) && root.matches(":hover, :focus-within")) {
+        root.setAttribute(TOOLTIP_DISMISSED, "true")
+      }
+    },
+    true,
+  )
+
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || event.defaultPrevented) return
     document.querySelectorAll(TOOLTIP_SELECTOR).forEach((root) => {
@@ -228,6 +276,7 @@ function initTooltipAccessibility() {
       const isOpen = popoverOpen(hint)
       const hoverOrFocus = root.matches(":hover, :focus-within")
       if (!hoverOrFocus && !isOpen) return
+      if (hint) pinnedHints.delete(hint)
       if (hoverOrFocus) root.setAttribute(TOOLTIP_DISMISSED, "true")
       if (isOpen && typeof hint.hidePopover === "function") {
         hint.hidePopover()
@@ -239,14 +288,14 @@ function initTooltipAccessibility() {
   document.addEventListener("pointerout", (event) => {
     const root = tooltipFrom(event.target)
     if (!root || relatedInside(root, event)) return
-    if (!root.matches(":focus-within")) root.removeAttribute(TOOLTIP_DISMISSED)
+    releaseDismissed(root)
   })
 
   // Focus left the tooltip: clear the dismissal unless the pointer still hovers.
   document.addEventListener("focusout", (event) => {
     const root = tooltipFrom(event.target)
     if (!root || relatedInside(root, event)) return
-    if (!root.matches(":hover")) root.removeAttribute(TOOLTIP_DISMISSED)
+    releaseDismissed(root)
   })
 
   document.addEventListener(
@@ -254,6 +303,7 @@ function initTooltipAccessibility() {
     (event) => {
       const hint = event.target
       if (!(hint instanceof Element) || !hint.matches(".ui-anchor-floating[popover]")) return
+      if (event.newState === "closed") pinnedHints.delete(hint)
       const root = tooltipFrom(hint)
       if (!root) return
       if (event.newState === "open") {
