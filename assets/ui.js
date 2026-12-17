@@ -14,6 +14,8 @@
  *    submits. Open Props UI renders a spinner for [aria-busy="true"].
  * 4. Keeps a `Range`'s <output> in step with its input; OPUI has no script for
  *    it, so the number would stay at its server-rendered value.
+ * 5. Handles fallback tooltip dismissal for WCAG 1.4.13: Escape closes a
+ *    visible hint until hover and focus leave the tooltip.
  *
  * `ToastManager` renders #toast-manager without OPUI's `popover` attribute, so
  * there is no popover to open here; ui.css keeps the container displayed. See
@@ -196,9 +198,80 @@ function initBusy() {
   document.addEventListener("reset", clearBusy)
 }
 
+const TOOLTIP_SELECTOR = ".ui-tooltip"
+const TOOLTIP_HINT_SELECTOR = ":scope > .ui-anchor-floating[popover]"
+const TOOLTIP_DISMISSED = "data-ui-tooltip-dismissed"
+
+function tooltipHint(root) {
+  return root.querySelector(TOOLTIP_HINT_SELECTOR)
+}
+
+function tooltipFrom(target) {
+  return target?.closest?.(TOOLTIP_SELECTOR)
+}
+
+function relatedInside(root, event) {
+  return event.relatedTarget instanceof Node && root.contains(event.relatedTarget)
+}
+
+/*
+ * Fallback tooltips meet WCAG 1.4.13: Escape dismisses a showing hint without
+ * moving hover or focus, and the dismissed state clears only after both leave
+ * the tooltip. Clicking the trigger toggles its popover, which keeps the hint
+ * open until it is toggled again or dismissed.
+ */
+function initTooltipAccessibility() {
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented) return
+    document.querySelectorAll(TOOLTIP_SELECTOR).forEach((root) => {
+      const hint = tooltipHint(root)
+      const isOpen = popoverOpen(hint)
+      const hoverOrFocus = root.matches(":hover, :focus-within")
+      if (!hoverOrFocus && !isOpen) return
+      if (hoverOrFocus) root.setAttribute(TOOLTIP_DISMISSED, "true")
+      if (isOpen && typeof hint.hidePopover === "function") {
+        hint.hidePopover()
+      }
+    })
+  })
+
+  // Pointer left the tooltip: clear the dismissal unless focus is still inside.
+  document.addEventListener("pointerout", (event) => {
+    const root = tooltipFrom(event.target)
+    if (!root || relatedInside(root, event)) return
+    if (!root.matches(":focus-within")) root.removeAttribute(TOOLTIP_DISMISSED)
+  })
+
+  // Focus left the tooltip: clear the dismissal unless the pointer still hovers.
+  document.addEventListener("focusout", (event) => {
+    const root = tooltipFrom(event.target)
+    if (!root || relatedInside(root, event)) return
+    if (!root.matches(":hover")) root.removeAttribute(TOOLTIP_DISMISSED)
+  })
+
+  document.addEventListener(
+    "toggle",
+    (event) => {
+      const hint = event.target
+      if (!(hint instanceof Element) || !hint.matches(".ui-anchor-floating[popover]")) return
+      const root = tooltipFrom(hint)
+      if (!root) return
+      if (event.newState === "open") {
+        root.removeAttribute(TOOLTIP_DISMISSED)
+      } else if (event.newState === "closed" && root.matches(":hover, :focus-within")) {
+        // A second click or key press closes the pinned hint while hover or
+        // focus stays on the trigger, so mark it dismissed until both leave.
+        root.setAttribute(TOOLTIP_DISMISSED, "true")
+      }
+    },
+    true,
+  )
+}
+
 initToasts()
 initCheckbox()
 initRangeOutput()
 initSwapHooks()
 initInvokerFallback()
 initBusy()
+initTooltipAccessibility()

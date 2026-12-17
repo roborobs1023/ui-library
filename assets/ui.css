@@ -118,6 +118,13 @@
       transition-delay: var(--_ui-tooltip-close-delay), var(--_ui-tooltip-close-delay);
     }
 
+    /* Keep the hover state while the pointer crosses the gap to the hint. */
+    :where(.ui-tooltip) > .ui-anchor-floating[popover="hint"]::after {
+      content: "";
+      inset: calc(-1 * var(--_ui-anchor-gap, 0.5rem));
+      position: absolute;
+    }
+
     /* Explicit Position: pick the block and inline sides in the fallback. */
     :where(.ui-anchor[data-ui-anchor-block="block-start"], .ui-anchor[data-ui-anchor-block="top"]) > .ui-anchor-floating[popover="hint"] {
       --_ui-anchor-top: auto;
@@ -173,7 +180,7 @@
         display: block;
       }
 
-      :where(.ui-tooltip:hover) > .ui-anchor-floating[popover="hint"] {
+      :where(.ui-tooltip:not([data-ui-tooltip-dismissed]):hover) > .ui-anchor-floating[popover="hint"] {
         opacity: 1;
         visibility: visible;
         transition-delay: var(--_ui-tooltip-open-delay), var(--_ui-tooltip-open-delay);
@@ -185,7 +192,7 @@
       display: block;
     }
 
-    :where(.ui-tooltip:focus-within) > .ui-anchor-floating[popover="hint"] {
+    :where(.ui-tooltip:not([data-ui-tooltip-dismissed]):focus-within) > .ui-anchor-floating[popover="hint"] {
       opacity: 1;
       visibility: visible;
       transition-delay: var(--_ui-tooltip-open-delay), var(--_ui-tooltip-open-delay);
@@ -206,6 +213,13 @@
       visibility: visible;
       transition-delay: var(--_ui-tooltip-open-delay), var(--_ui-tooltip-open-delay);
     }
+
+    /* Escape dismissal stays hidden while hover or focus remains on the trigger. */
+    :where(.ui-tooltip)[data-ui-tooltip-dismissed] > .ui-anchor-floating[popover="hint"] {
+      opacity: 0;
+      visibility: hidden;
+      transition: none;
+    }
   }
 
   /*
@@ -225,18 +239,32 @@
       transition-delay: var(--_ui-tooltip-close-delay, 0s), var(--_ui-tooltip-close-delay, 0s);
     }
 
+    /* Keep the hover state while the pointer crosses the gap to the hint. */
+    :where(.ui-anchor[data-ui-anchor-disabled]) > .ui-anchor-floating[popover="hint"]::after {
+      content: "";
+      inset: calc(-1 * var(--_tooltip-offset, 0.5rem));
+      position: absolute;
+    }
+
     @media (hover: hover) {
-      :where(.ui-anchor[data-ui-anchor-disabled]:hover) > .ui-anchor-floating[popover="hint"] {
+      :where(.ui-anchor[data-ui-anchor-disabled]:not([data-ui-tooltip-dismissed]):hover) > .ui-anchor-floating[popover="hint"] {
         opacity: 1;
         visibility: visible;
         transition-delay: var(--_ui-tooltip-open-delay, 0s), var(--_ui-tooltip-open-delay, 0s);
       }
     }
 
-    :where(.ui-anchor[data-ui-anchor-disabled]:focus-within) > .ui-anchor-floating[popover="hint"] {
+    :where(.ui-anchor[data-ui-anchor-disabled]:not([data-ui-tooltip-dismissed]):focus-within) > .ui-anchor-floating[popover="hint"] {
       opacity: 1;
       visibility: visible;
       transition-delay: var(--_ui-tooltip-open-delay, 0s), var(--_ui-tooltip-open-delay, 0s);
+    }
+
+    /* Escape dismissal stays hidden while hover or focus remains on the trigger. */
+    :where(.ui-anchor[data-ui-anchor-disabled][data-ui-tooltip-dismissed]) > .ui-anchor-floating[popover="hint"] {
+      opacity: 0;
+      visibility: hidden;
+      transition: none;
     }
   }
 
