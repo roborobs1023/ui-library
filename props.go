@@ -489,8 +489,9 @@ type AnchorProps struct {
 	Attrs    templ.Attributes
 }
 
-// TooltipProps configures a tooltip: a hint that shows on hover and focus.
-// ID is required: spread ui.AnchorTrigger(ID) on the trigger, which also sets
+// TooltipProps configures a tooltip: a hint that shows on hover and focus and
+// stays open on click. A second click or Escape dismisses the hint. ID is
+// required: spread ui.AnchorTrigger(ID) on the trigger, which also sets
 // aria-describedby. The hint renders with role="tooltip". Text is used when
 // Content is nil. Position is a CSS position-area value; empty uses OPUI's
 // default, block-start. OpenDelay and CloseDelay take CSS time values such as

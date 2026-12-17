@@ -189,16 +189,18 @@ helpers wrap them in a focusable span with `tabindex="0"` and
 focus. For a manual `Tooltip`, set `DisabledTrigger: true`. Keep important
 reasons in visible text too.
 
+A hint opens on hover and focus. A click keeps it open until you click the
+trigger again or press Escape; Escape dismisses it without moving the pointer
+or focus, and it stays hidden until hover and focus leave. These behaviors
+follow WCAG 1.4.13.
+
 In browsers without interest invokers, the CSS fallback shows hints on hover
 only when the device can hover. Focus also shows the hint, so keyboard focus
 opens it, and on a touch screen a tap that gives the trigger focus opens it
 until focus moves away. The hint stays visible while the pointer moves onto
-it, and Escape dismisses it without moving the pointer or focus. Click the
-trigger to keep a hint open until you click it again or press Escape. These
-behaviors follow WCAG 1.4.13. The fallback also follows an explicit `Position`:
-a single-tile value such as `block-end`, `inline-start` or `top left` places
-the hint on that side of the trigger. Other values keep the default above the
-trigger.
+it. The fallback also follows an explicit `Position`: a single-tile value such
+as `block-end`, `inline-start` or `top left` places the hint on that side of
+the trigger. Other values keep the default above the trigger.
 
 Every props struct in the library appears once in this table. Root is the
 element that receives `Attrs` in the generated templates. Every other props
@@ -346,8 +348,9 @@ Head: ui.Alpine(ui.AlpineOptions{Plugins: []string{"morph"}})
    submits — OPUI renders a spinner for `[aria-busy="true"]`;
 5. keeps a `Range`'s `<output>` in step with its input (OPUI has no script for
    it), including ranges swapped in by htmx;
-6. handles fallback tooltip dismissal: Escape closes a visible hint and keeps
-   it hidden until hover and focus leave the trigger.
+6. handles tooltip click-to-pin and dismissal: a click keeps a hint open, a
+   second click or Escape closes it, and it stays hidden until hover and focus
+   leave the tooltip.
 
 ```html
 <form data-ui-busy="#results" ...>
