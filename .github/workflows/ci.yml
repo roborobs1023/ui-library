@@ -64,8 +64,7 @@ jobs:
     # Only run on direct pushes to main (skips PRs and the dev branch)
     if: >
       github.event_name == 'push' &&
-      github.ref == 'refs/heads/main' &&
-      !contains(github.event.head_commit.message, '[skip ci]')
+      github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip ci]')
     permissions:
       contents: write # Scoped write permission only for the release job
 
