@@ -39,17 +39,29 @@
     padding: 0;
   }
 
-  /* Tooltip timing uses the open and close delays from TooltipProps. */
+  /*
+   * Tooltip timing follows OPUI's --motion token. OPUI sets --motion to 0
+   * under prefers-reduced-motion: reduce and with .ui-motion-off, so delays
+   * and the fade become 0s; .ui-motion-on sets it back to 1.
+   */
   :where(.ui-tooltip) {
-    --_ui-tooltip-open-delay: var(--ui-tooltip-open-delay, 0s);
-    --_ui-tooltip-close-delay: var(--ui-tooltip-close-delay, 0s);
-    --_ui-tooltip-fade: 0.15s;
+    --_ui-tooltip-open-delay: calc(var(--ui-tooltip-open-delay, 0s) * var(--motion, 1));
+    --_ui-tooltip-close-delay: calc(var(--ui-tooltip-close-delay, 0s) * var(--motion, 1));
+    --_ui-tooltip-fade: calc(0.15s * var(--motion, 1));
   }
 
   /* Native interest invokers take the delays from the trigger. */
   :where(.ui-tooltip [interestfor]) {
     interest-delay-start: var(--_ui-tooltip-open-delay);
     interest-delay-end: var(--_ui-tooltip-close-delay);
+  }
+
+  /* Keep OPUI's native fade, but scale it with --motion. */
+  :where(.ui-tooltip) > .ui-anchor-floating[popover="hint"] {
+    transition:
+      display var(--_ui-tooltip-fade) allow-discrete,
+      opacity var(--_ui-tooltip-fade) var(--ease-out-1),
+      overlay var(--_ui-tooltip-fade) allow-discrete;
   }
 
   /*
