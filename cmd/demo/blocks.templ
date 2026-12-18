@@ -1,0 +1,94 @@
+package main
+
+import (
+	ui "github.com/roborobs1023/ui-library"
+	blocks "github.com/roborobs1023/ui-library/blocks"
+)
+
+templ blocksPage(theme string) {
+	@ui.Document(ui.DocumentProps{
+		Lang:      "en",
+		Title:     "ui-library — Blocks",
+		Head:      demoHead(),
+		HTMLAttrs: htmlClassAttrs(theme),
+	}) {
+		<header class="ui-card ui-elevated gallery-header">
+			<div class="ui-content gallery-stack">
+				<div>
+					@ui.Overline("Phase 0 primitives")
+					@ui.Heading(ui.HeadingProps{Level: 1, Text: "Blocks"})
+					@ui.Paragraph(ui.ParagraphProps{
+						Size: ui.SizeLarge,
+						Text: "Shared auth and layout primitives built from ui components. Resize the window to check the narrow layout and use the theme switch to check light and dark.",
+					})
+				</div>
+				<div class="gallery-row">
+					@ui.ThemeToggle(ui.ThemeToggleProps{})
+					@ui.Chip(ui.ChipProps{Label: "Back to components", Href: "/", Variant: ui.VariantOutlined})
+				</div>
+			</div>
+		</header>
+		<main class="gallery">
+			@demoSection("blocks-auth", "Auth primitives", "AuthLayout and AuthCard compose a centered sign-in panel, a muted page background, and an optional media panel with an image or placeholder.",
+				sectionBlocksAuth())
+			@demoSection("blocks-layout", "Layout primitives", "PageHeader, StatCard and EmptyState cover common page sections and use OPUI tokens for surfaces, borders, spacing and type.",
+				sectionBlocksLayout())
+		</main>
+		@demoFooter()
+	}
+}
+
+templ sectionBlocksAuth() {
+	<div class="gallery-stack">
+		@blocks.AuthLayout(blocks.AuthLayoutProps{Muted: true}) {
+			@blocks.AuthCard(blocks.AuthCardProps{
+				Title:       "Sign in",
+				Description: "Use your email and password.",
+				Footer:      ui.Text("Need an account? Sign up."),
+			}) {
+				@ui.Form(ui.FormProps{Action: "#", Method: "get"}) {
+					@ui.TextField(ui.TextFieldProps{Label: "Email", Name: "email", Type: "email", Required: true, Placeholder: "you@example.com"})
+					@ui.TextField(ui.TextFieldProps{Label: "Password", Name: "password", Type: "password", Required: true})
+					@ui.Button(ui.ButtonProps{Label: "Sign in", Type: "submit", Variant: ui.VariantFilled, Color: ui.ColorPrimary})
+				}
+			}
+		}
+		@blocks.AuthLayout(blocks.AuthLayoutProps{Media: true}) {
+			@blocks.AuthCard(blocks.AuthCardProps{
+				Title:       "Create account",
+				Description: "Start with your email.",
+			}) {
+				@ui.Form(ui.FormProps{Action: "#", Method: "get"}) {
+					@ui.TextField(ui.TextFieldProps{Label: "Email", Name: "signup-email", Type: "email", Required: true, Placeholder: "you@example.com"})
+					@ui.Button(ui.ButtonProps{Label: "Create account", Type: "submit", Variant: ui.VariantFilled, Color: ui.ColorPrimary})
+				}
+			}
+		}
+	</div>
+}
+
+templ sectionBlocksLayout() {
+	<div class="gallery-stack">
+		@blocks.PageHeader(blocks.PageHeaderProps{
+			Title:       "Dashboard",
+			Description: "Overview of your workspace.",
+			Actions: []templ.Component{
+				ui.Button(ui.ButtonProps{Label: "Export", Variant: ui.VariantOutlined}),
+				ui.Button(ui.ButtonProps{Label: "New project", Variant: ui.VariantFilled, Color: ui.ColorPrimary}),
+			},
+		})
+		<div class="gallery-grid">
+			@blocks.StatCard(blocks.StatCardProps{Label: "Revenue", Value: "$12,430", Trend: "+12% from last month", Icon: checkIcon()})
+			@blocks.StatCard(blocks.StatCardProps{Label: "Users", Value: "1,284", Trend: "+4% from last month"})
+			@blocks.StatCard(blocks.StatCardProps{Label: "Conversion", Value: "3.8%", Trend: "-0.2% from last month"})
+		</div>
+		@blocks.EmptyState(blocks.EmptyStateProps{
+			Title:       "No projects yet",
+			Description: "Create a project to see it here.",
+			Icon:        bellIcon(),
+			Actions: []templ.Component{
+				ui.Button(ui.ButtonProps{Label: "New project", Variant: ui.VariantFilled, Color: ui.ColorPrimary}),
+			},
+		})
+	</div>
+}

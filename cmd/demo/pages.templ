@@ -88,6 +88,9 @@ templ demoHead() {
 			display: grid;
 			gap: var(--size-4);
 		}
+		.gallery .ui-block-auth {
+			min-block-size: 0;
+		}
 	</style>
 	@ui.Alpine(ui.AlpineOptions{})
 	@ui.HTMX("")
@@ -110,6 +113,7 @@ templ demoHeader() {
 				@ui.Chip(ui.ChipProps{Label: "Open Props tokens", Variant: ui.VariantTonal})
 				@ui.Chip(ui.ChipProps{Label: "htmx 4 ready", Variant: ui.VariantOutlined})
 				@ui.Chip(ui.ChipProps{Label: "Alpine optional", Variant: ui.VariantOutlined})
+				@ui.Chip(ui.ChipProps{Label: "Blocks demo", Href: "/blocks", Variant: ui.VariantOutlined})
 			</div>
 		</div>
 	</header>

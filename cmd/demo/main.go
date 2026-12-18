@@ -27,6 +27,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.Handle("GET /ui/", http.StripPrefix("/ui/", ui.Handler()))
 	mux.HandleFunc("GET /{$}", galleryHandler)
+	mux.HandleFunc("GET /blocks", blocksHandler)
 	mux.HandleFunc("POST /demo/counter", counterHandler)
 	mux.HandleFunc("POST /demo/validate", validateHandler)
 	mux.HandleFunc("POST /demo/items", itemsHandler)
@@ -39,6 +40,10 @@ func main() {
 
 func galleryHandler(w http.ResponseWriter, r *http.Request) {
 	render(w, r, http.StatusOK, galleryPage(feedItems, ui.ThemeFromCookie(r)))
+}
+
+func blocksHandler(w http.ResponseWriter, r *http.Request) {
+	render(w, r, http.StatusOK, blocksPage(ui.ThemeFromCookie(r)))
 }
 
 func counterHandler(w http.ResponseWriter, r *http.Request) {
