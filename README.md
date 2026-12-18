@@ -53,7 +53,7 @@ import (
 func main() {
 	mux := http.NewServeMux()
 
-	// Serve opui.css, ui.css and ui.js from the binary.
+	// Serve opui.css, ui.css, blocks.css and ui.js from the binary.
 	mux.Handle("GET /ui/", http.StripPrefix("/ui/", ui.Handler()))
 
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
@@ -94,11 +94,13 @@ func main() {
 | `ui.Handler()`                | `http.Handler` serving the embedded CSS and JS                |
 | `ui.Assets()`                 | `fs.FS` with the same files, for your own router or a CDN     |
 | `ui.Links(opts)`              | `<link>` and `<script>` tags                                  |
-| `ui.AssetOptions`             | `Path`, per-file URL overrides, `NoOPUI` / `NoCSS` / `NoJS`   |
+| `ui.AssetOptions`             | `Path`, URL overrides, `NoOPUI` / `NoCSS` / `NoBlocksCSS` / `NoJS` |
 
-`Links` emits `opui.css`, `ui.css`, and a module script for each of
-`opui-checkbox.js`, `opui-toast.js` and `ui.js`. `ui.js` imports the two OPUI
+`Links` emits `opui.css`, `ui.css`, `blocks.css`, and a module script for each
+of `opui-checkbox.js`, `opui-toast.js` and `ui.js`. `ui.js` imports the two OPUI
 modules, so the script tags name the dependencies without loading them twice.
+Set `NoBlocksCSS` to omit the blocks stylesheet, or `BlocksCSSURL` to serve it
+from a CDN.
 
 `Links` defaults to the `/ui/` prefix, matching the `http.StripPrefix` above.
 If you mount the handler somewhere else, set `Path` to match:
@@ -112,9 +114,10 @@ computed from the file content. The browser revalidates on each load, so an
 upgraded library reaches visitors on a plain reload and an unchanged file costs
 a `304 Not Modified`. No version query string or cache clear is needed.
 
-To serve the stylesheet from a CDN instead, copy `ui.Assets()` to your bucket
-and set `OPUIURL`, `CSSURL` and `JSURL`. Set a revalidating cache policy on the
-bucket too, because a CDN does not use `ui.Handler`.
+To serve the stylesheets and script from a CDN instead, copy `ui.Assets()` to
+your bucket and set `OPUIURL`, `CSSURL`, `BlocksCSSURL` and `JSURL`. Set a
+revalidating cache policy on the bucket too, because a CDN does not use
+`ui.Handler`.
 
 ## Components
 
@@ -253,6 +256,15 @@ An explicit `Position` on `Tooltip` or `Anchor` is kept exactly: OPUI's
 automatic flip is off, so the placement cannot silently change. Leave
 `Position` empty to keep OPUI's default area and its flip fallbacks.
 
+## Blocks
+
+The separate `blocks` package builds larger page compositions on top of the
+components. Phase 0 ships the shared primitives `AuthLayout`, `AuthCard`,
+`PageHeader`, `StatCard` and `EmptyState`. Blocks use native CSS in
+`blocks.css`, with `ui-block-*` classes and OPUI tokens instead of Tailwind
+utilities. See [`docs/blocks.md`](docs/blocks.md) for the conversion rules,
+token map and component reference.
+
 ## htmx 4
 
 `HX` builds attributes; `Attrs()` feeds any component:
@@ -369,8 +381,9 @@ Override Open Props tokens; do not fight the classes:
 
 `opui.css` declares the layer order
 `openprops, theme, normalize, components.root, components.extended, utils`.
-`ui.css` adds an `ui` layer after those, and your application's unlayered CSS
-beats every layer. Motion follows OPUI: `--motion`, `.ui-motion-off`,
+`ui.css` adds an `ui` layer after those, and `blocks.css` adds block rules to
+the same `ui` layer after `ui.css`. Your application's unlayered CSS beats
+every layer. Motion follows OPUI: `--motion`, `.ui-motion-off`,
 `.ui-motion-on`.
 
 `ThemeToggle` switches OPUI between light and dark. OPUI does this with the
@@ -398,6 +411,8 @@ From the repository root:
 go run ./cmd/demo                        # gallery on http://127.0.0.1:8099
 go run ./cmd/demo -addr 127.0.0.1:9123   # same gallery on another address
 ```
+
+The blocks demo is at `/blocks`. The gallery header links to it.
 
 The demo embeds `assets/` in the binary and serves it at `/ui/`, so there is no
 build or copy step; rebuild the binary after changing anything under `assets/`.
