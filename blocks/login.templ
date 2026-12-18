@@ -1,0 +1,107 @@
+package blocks
+
+import ui "github.com/roborobs1023/ui-library"
+
+templ loginView(p loginViewData) {
+	switch p.variant {
+		case LoginCover:
+			@AuthLayout(AuthLayoutProps{Image: p.props.Image, ImageAlt: p.props.ImageAlt, Media: p.props.Image == "", Attrs: p.props.Attrs}) {
+				<div class="ui-block-auth-cover">
+					@authBrand(p.brand, p.props.BrandHref)
+					@AuthCard(AuthCardProps{Title: p.title, Description: p.description, Plain: true, Centered: true, Footer: authFooter("Don't have an account?", "Sign up", p.props.SignupHref)}) {
+						<div class="ui-block-auth-form">
+							@authError(p.props.Error, p.errorID)
+							@ui.Form(ui.FormProps{Action: p.props.Action, Method: p.props.Method, Attrs: p.props.FormAttrs}) {
+								@authEmailField(p.props.EmailValue, "", p.errorID, p.props.Error != "")
+								<div class="ui-block-auth-password">
+									@authPasswordField("password", "Password", "current-password", "", p.errorID, p.props.Error != "")
+									@authForgotLink(p.props.ForgotHref)
+								</div>
+								@authSubmit("Login")
+								@authDivider("Or continue with")
+								@authProviders(p.providers, false, false, loginProviderPrefix(p.variant))
+							}
+						</div>
+					}
+				</div>
+			}
+		case LoginMuted:
+			@AuthLayout(AuthLayoutProps{Muted: true, Attrs: p.props.Attrs}) {
+				<div class="ui-block-auth-stack">
+					@authBrand(p.brand, p.props.BrandHref)
+					@AuthCard(AuthCardProps{Title: p.title, Description: p.description, Centered: true, Footer: authFooter("Don't have an account?", "Sign up", p.props.SignupHref)}) {
+						<div class="ui-block-auth-form">
+							@authError(p.props.Error, p.errorID)
+							@ui.Form(ui.FormProps{Action: p.props.Action, Method: p.props.Method, Attrs: p.props.FormAttrs}) {
+								@authProviders(p.providers, false, false, loginProviderPrefix(p.variant))
+								@authDivider("Or continue with")
+								@authEmailField(p.props.EmailValue, "", p.errorID, p.props.Error != "")
+								<div class="ui-block-auth-password">
+									@authPasswordField("password", "Password", "current-password", "", p.errorID, p.props.Error != "")
+									@authForgotLink(p.props.ForgotHref)
+								</div>
+								@authSubmit("Login")
+							}
+						</div>
+					}
+					@authTerms(p.props.TermsHref, p.props.PrivacyHref)
+				</div>
+			}
+		case LoginSplit:
+			@AuthLayout(AuthLayoutProps{Muted: true, Image: p.props.Image, ImageAlt: p.props.ImageAlt, Media: p.props.Image == "", Attrs: p.props.Attrs}) {
+				<div class="ui-block-auth-stack">
+					@AuthCard(AuthCardProps{Title: p.title, Description: p.description, Centered: true, Footer: authFooter("Don't have an account?", "Sign up", p.props.SignupHref)}) {
+						<div class="ui-block-auth-form">
+							@authError(p.props.Error, p.errorID)
+							@ui.Form(ui.FormProps{Action: p.props.Action, Method: p.props.Method, Attrs: p.props.FormAttrs}) {
+								@authEmailField(p.props.EmailValue, "", p.errorID, p.props.Error != "")
+								<div class="ui-block-auth-password">
+									@authPasswordField("password", "Password", "current-password", "", p.errorID, p.props.Error != "")
+									@authForgotLink(p.props.ForgotHref)
+								</div>
+								@authSubmit("Login")
+								@authDivider("Or continue with")
+								@authProviders(p.providers, true, false, loginProviderPrefix(p.variant))
+							}
+						</div>
+					}
+					@authTerms(p.props.TermsHref, p.props.PrivacyHref)
+				</div>
+			}
+		case LoginEmailOnly:
+			@AuthLayout(AuthLayoutProps{Attrs: p.props.Attrs}) {
+				<div class="ui-block-auth-stack">
+					@authBrand(p.brand, p.props.BrandHref)
+					@AuthCard(AuthCardProps{Title: p.title, Description: p.description, Plain: true, Centered: true, Footer: authFooter("Don't have an account?", "Sign up", p.props.SignupHref)}) {
+						<div class="ui-block-auth-form">
+							@authError(p.props.Error, p.errorID)
+							@ui.Form(ui.FormProps{Action: p.props.Action, Method: p.props.Method, Attrs: p.props.FormAttrs}) {
+								@authEmailField(p.props.EmailValue, "", p.errorID, p.props.Error != "")
+								@authSubmit("Login")
+								@authDivider("Or")
+								@authProviders(p.providers, false, true, loginProviderPrefix(p.variant))
+							}
+						</div>
+					}
+					@authTerms(p.props.TermsHref, p.props.PrivacyHref)
+				</div>
+			}
+		default:
+			@AuthLayout(AuthLayoutProps{Attrs: p.props.Attrs}) {
+				@AuthCard(AuthCardProps{Title: p.title, Description: p.description, Footer: authFooter("Don't have an account?", "Sign up", p.props.SignupHref)}) {
+					<div class="ui-block-auth-form">
+						@authError(p.props.Error, p.errorID)
+						@ui.Form(ui.FormProps{Action: p.props.Action, Method: p.props.Method, Attrs: p.props.FormAttrs}) {
+							@authEmailField(p.props.EmailValue, "", p.errorID, p.props.Error != "")
+							<div class="ui-block-auth-password">
+								@authPasswordField("password", "Password", "current-password", "", p.errorID, p.props.Error != "")
+								@authForgotLink(p.props.ForgotHref)
+							</div>
+							@authSubmit("Login")
+							@authProviders(p.providers, false, false, loginProviderPrefix(p.variant))
+						}
+					</div>
+				}
+			}
+	}
+}

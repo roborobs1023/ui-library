@@ -1,0 +1,112 @@
+package blocks
+
+import ui "github.com/roborobs1023/ui-library"
+
+templ authBrand(name, href string) {
+	<a class="ui-block-auth-brand" href={ authHref(href) }>
+		<span class="ui-block-auth-brand-mark" aria-hidden="true">@brandIcon()</span>
+		<span>{ name }</span>
+	</a>
+}
+
+templ authFooter(prefix, label, href string) {
+	{ prefix } <a class="ui-link" href={ authHref(href) }>{ label }</a>
+}
+
+templ authTerms(termsHref, privacyHref string) {
+	<p class="ui-block-auth-terms">
+		By clicking continue, you agree to our <a class="ui-link" href={ authHref(termsHref) }>Terms of Service</a> and <a class="ui-link" href={ authHref(privacyHref) }>Privacy Policy</a>.
+	</p>
+}
+
+templ authDivider(text string) {
+	<div class="ui-block-auth-divider"><span>{ text }</span></div>
+}
+
+templ authError(err, errorID string) {
+	if err != "" {
+		@ui.Callout(ui.CalloutProps{
+			Title:    "There was a problem",
+			Severity: ui.ColorCritical,
+			Attrs:    templ.Attributes{"id": errorID, "aria-live": "assertive"},
+		}) {
+			@ui.Paragraph(ui.ParagraphProps{Text: err})
+		}
+	}
+}
+
+templ authNameField(value, errorID string, invalid bool) {
+	@ui.TextField(ui.TextFieldProps{
+		Label:       "Full Name",
+		Name:        "name",
+		Type:        "text",
+		Value:       value,
+		Placeholder: "John Doe",
+		Required:    true,
+		InputAttrs:  authInputAttrs("name", errorID, invalid),
+	})
+}
+
+templ authEmailField(value, hint, errorID string, invalid bool) {
+	@ui.TextField(ui.TextFieldProps{
+		Label:       "Email",
+		Name:        "email",
+		Type:        "email",
+		Value:       value,
+		Placeholder: "you@example.com",
+		Required:    true,
+		EndText:     hint,
+		InputAttrs:  authInputAttrs("email", errorID, invalid),
+	})
+}
+
+templ authPasswordField(name, label, autocomplete, hint, errorID string, invalid bool) {
+	@ui.TextField(ui.TextFieldProps{
+		Label:      label,
+		Name:       name,
+		Type:       "password",
+		Required:   true,
+		EndText:    hint,
+		InputAttrs: authInputAttrs(autocomplete, errorID, invalid),
+	})
+}
+
+templ authForgotLink(href string) {
+	<div class="ui-block-auth-forgot">
+		<a class="ui-link" href={ authHref(href) }>Forgot your password?</a>
+	</div>
+}
+
+templ authPasswordHint(text string) {
+	<p class="ui-block-auth-hint">{ text }</p>
+}
+
+templ authSubmit(label string) {
+	@ui.Button(ui.ButtonProps{Label: label, Type: "submit", Variant: ui.VariantFilled, Color: ui.ColorPrimary})
+}
+
+templ authProviders(providers []AuthProvider, iconOnly, pair bool, labelPrefix string) {
+	if len(providers) > 0 {
+		<div class={ ui.Class("ui-block-auth-providers", on(iconOnly && authProvidersHaveIcons(providers), "ui-block-auth-providers-icons"), on(pair, "ui-block-auth-providers-pair")) }>
+			for _, provider := range providers {
+				if iconOnly && authProvidersHaveIcons(providers) {
+					@ui.IconButton(ui.IconButtonProps{
+						Label:    labelPrefix + provider.Name,
+						Icon:     provider.Icon,
+						Variant:  ui.VariantOutlined,
+						Type:     "submit",
+						Attrs:    authProviderAttrs(provider.Name),
+					})
+				} else {
+					@ui.Button(ui.ButtonProps{
+						Label:    labelPrefix + provider.Name,
+						Icon:     provider.Icon,
+						Variant:  ui.VariantOutlined,
+						Type:     "submit",
+						Attrs:    authProviderAttrs(provider.Name),
+					})
+				}
+			}
+		</div>
+	}
+}

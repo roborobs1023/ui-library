@@ -65,6 +65,51 @@
     }
   }
 
+  :where(.ui-block-auth-stack) {
+    display: grid;
+    gap: var(--size-4);
+    inline-size: 100%;
+    justify-items: center;
+  }
+
+  :where(.ui-block-auth-cover) {
+    align-self: stretch;
+    display: grid;
+    gap: var(--size-4);
+    grid-template-rows: auto 1fr;
+    inline-size: 100%;
+  }
+
+  :where(.ui-block-auth-cover .ui-block-auth-card) {
+    align-self: center;
+    justify-self: center;
+    max-inline-size: 20rem;
+  }
+
+  :where(.ui-block-auth-brand) {
+    align-items: center;
+    color: var(--ui-block-text);
+    display: inline-flex;
+    font-weight: var(--font-weight-6);
+    gap: var(--size-2);
+    text-decoration: none;
+  }
+
+  :where(.ui-block-auth-brand-mark) {
+    align-items: center;
+    background: var(--primary);
+    border-radius: var(--radius-2);
+    color: var(--primary-contrast);
+    display: inline-flex;
+    padding: var(--size-1);
+  }
+
+  :where(.ui-block-auth-brand-mark svg) {
+    block-size: var(--size-4);
+    flex: none;
+    inline-size: var(--size-4);
+  }
+
   :where(.ui-block-auth-card) {
     background: var(--ui-block-surface-raised);
     border: 1px solid var(--ui-block-border);
@@ -77,9 +122,28 @@
     padding: var(--ui-block-padding);
   }
 
+  :where(.ui-block-auth-card-plain) {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    max-inline-size: 24rem;
+    padding: 0;
+  }
+
   :where(.ui-block-auth-card-header) {
     display: grid;
     gap: var(--size-2);
+  }
+
+  :where(.ui-block-auth-card-centered .ui-block-auth-card-header) {
+    justify-items: center;
+    text-align: center;
+  }
+
+  :where(.ui-block-auth-card-header .ui-h1) {
+    font-size: var(--font-size-4);
+    letter-spacing: normal;
+    line-height: var(--font-lineheight-1);
   }
 
   :where(.ui-block-auth-card-header .ui-p) {
@@ -91,9 +155,103 @@
     gap: var(--ui-block-gap);
   }
 
+  :where(.ui-block-auth-form) {
+    display: grid;
+    gap: var(--ui-block-gap);
+    inline-size: 100%;
+  }
+
+  :where(.ui-block-auth-form .ui-form) {
+    gap: var(--ui-block-gap);
+  }
+
+  :where(.ui-block-auth-form .ui-button) {
+    inline-size: 100%;
+  }
+
+  :where(.ui-block-auth-password) {
+    display: grid;
+    gap: var(--size-1);
+  }
+
+  :where(.ui-block-auth-forgot) {
+    font-size: var(--font-size-0);
+    text-align: end;
+  }
+
+  :where(.ui-block-auth-password-row) {
+    display: grid;
+    gap: var(--size-3);
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  }
+
+  :where(.ui-block-auth-hint) {
+    color: var(--ui-block-text-muted);
+    font-size: var(--font-size-0);
+    margin: 0;
+  }
+
+  :where(.ui-block-auth-divider) {
+    align-items: center;
+    color: var(--ui-block-text-muted);
+    display: flex;
+    font-size: var(--font-size-0);
+    gap: var(--size-3);
+  }
+
+  :where(.ui-block-auth-divider)::before,
+  :where(.ui-block-auth-divider)::after {
+    background: var(--ui-block-border);
+    block-size: 1px;
+    content: "";
+    flex: 1;
+  }
+
+  :where(.ui-block-auth-providers) {
+    display: grid;
+    gap: var(--size-3);
+    inline-size: 100%;
+  }
+
+  :where(.ui-block-auth-providers-pair) {
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  }
+
+  :where(.ui-block-auth-providers-icons) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  :where(.ui-block-auth-providers-icons .ui-icon-button) {
+    aspect-ratio: auto;
+    block-size: var(--button-size);
+    border-radius: var(--radius-2);
+    inline-size: 100%;
+  }
+
+  :where(.ui-block-auth-providers .ui-button) {
+    font-size: var(--font-size-05);
+    font-weight: var(--font-weight-5);
+    gap: var(--size-2);
+    padding-inline: var(--size-2);
+  }
+
+  :where(.ui-block-auth-providers .ui-button svg) {
+    block-size: var(--size-3);
+    inline-size: var(--size-3);
+    max-block-size: var(--size-3);
+  }
+
   :where(.ui-block-auth-footer) {
     color: var(--ui-block-text-muted);
     font-size: var(--font-size-0);
+    text-align: center;
+  }
+
+  :where(.ui-block-auth-terms) {
+    color: var(--ui-block-text-muted);
+    font-size: var(--font-size-0);
+    margin: 0;
+    max-inline-size: 26rem;
     text-align: center;
   }
 

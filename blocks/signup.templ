@@ -1,0 +1,110 @@
+package blocks
+
+import ui "github.com/roborobs1023/ui-library"
+
+templ signupView(p signupViewData) {
+	switch p.variant {
+		case SignupCover:
+			@AuthLayout(AuthLayoutProps{Image: p.props.Image, ImageAlt: p.props.ImageAlt, Media: p.props.Image == "", Attrs: p.props.Attrs}) {
+				<div class="ui-block-auth-cover">
+					@authBrand(p.brand, p.props.BrandHref)
+					@AuthCard(AuthCardProps{Title: p.title, Description: p.description, Plain: true, Centered: true, Footer: authFooter("Already have an account?", "Sign in", p.props.SigninHref)}) {
+						<div class="ui-block-auth-form">
+							@authError(p.props.Error, p.errorID)
+							@ui.Form(ui.FormProps{Action: p.props.Action, Method: p.props.Method, Attrs: p.props.FormAttrs}) {
+								@authNameField(p.props.NameValue, p.errorID, p.props.Error != "")
+								@authEmailField(p.props.EmailValue, "We'll use this to contact you. We will not share your email with anyone else.", p.errorID, p.props.Error != "")
+								@authPasswordField("password", "Password", "new-password", "Must be at least 8 characters long.", p.errorID, p.props.Error != "")
+								@authPasswordField("confirm_password", "Confirm Password", "new-password", "Please confirm your password.", p.errorID, p.props.Error != "")
+								@authSubmit("Create Account")
+								@authDivider("Or continue with")
+								@authProviders(p.providers, false, false, signupProviderPrefix(p.variant))
+							}
+						</div>
+					}
+				</div>
+			}
+		case SignupMuted:
+			@AuthLayout(AuthLayoutProps{Muted: true, Attrs: p.props.Attrs}) {
+				<div class="ui-block-auth-stack">
+					@authBrand(p.brand, p.props.BrandHref)
+					@AuthCard(AuthCardProps{Title: p.title, Description: p.description, Centered: true, Footer: authFooter("Already have an account?", "Sign in", p.props.SigninHref)}) {
+						<div class="ui-block-auth-form">
+							@authError(p.props.Error, p.errorID)
+							@ui.Form(ui.FormProps{Action: p.props.Action, Method: p.props.Method, Attrs: p.props.FormAttrs}) {
+								@authNameField(p.props.NameValue, p.errorID, p.props.Error != "")
+								@authEmailField(p.props.EmailValue, "", p.errorID, p.props.Error != "")
+								<div class="ui-block-auth-password-row">
+									@authPasswordField("password", "Password", "new-password", "", p.errorID, p.props.Error != "")
+									@authPasswordField("confirm_password", "Confirm Password", "new-password", "", p.errorID, p.props.Error != "")
+								</div>
+								@authPasswordHint("Must be at least 8 characters long.")
+								@authSubmit("Create Account")
+								if len(p.providers) > 0 {
+									@authDivider("Or continue with")
+									@authProviders(p.providers, false, false, signupProviderPrefix(p.variant))
+								}
+							}
+						</div>
+					}
+					@authTerms(p.props.TermsHref, p.props.PrivacyHref)
+				</div>
+			}
+		case SignupSplit:
+			@AuthLayout(AuthLayoutProps{Muted: true, Image: p.props.Image, ImageAlt: p.props.ImageAlt, Media: p.props.Image == "", Attrs: p.props.Attrs}) {
+				<div class="ui-block-auth-stack">
+					@AuthCard(AuthCardProps{Title: p.title, Description: p.description, Centered: true, Footer: authFooter("Already have an account?", "Sign in", p.props.SigninHref)}) {
+						<div class="ui-block-auth-form">
+							@authError(p.props.Error, p.errorID)
+							@ui.Form(ui.FormProps{Action: p.props.Action, Method: p.props.Method, Attrs: p.props.FormAttrs}) {
+								@authEmailField(p.props.EmailValue, "We'll use this to contact you. We will not share your email with anyone else.", p.errorID, p.props.Error != "")
+								<div class="ui-block-auth-password-row">
+									@authPasswordField("password", "Password", "new-password", "", p.errorID, p.props.Error != "")
+									@authPasswordField("confirm_password", "Confirm Password", "new-password", "", p.errorID, p.props.Error != "")
+								</div>
+								@authPasswordHint("Must be at least 8 characters long.")
+								@authSubmit("Create Account")
+								@authDivider("Or continue with")
+								@authProviders(p.providers, true, false, signupProviderPrefix(p.variant))
+							}
+						</div>
+					}
+					@authTerms(p.props.TermsHref, p.props.PrivacyHref)
+				</div>
+			}
+		case SignupSocial:
+			@AuthLayout(AuthLayoutProps{Attrs: p.props.Attrs}) {
+				<div class="ui-block-auth-stack">
+					@authBrand(p.brand, p.props.BrandHref)
+					@AuthCard(AuthCardProps{Title: p.title, Description: p.description, Plain: true, Centered: true, Footer: authFooter("Already have an account?", "Sign in", p.props.SigninHref)}) {
+						<div class="ui-block-auth-form">
+							@authError(p.props.Error, p.errorID)
+							@ui.Form(ui.FormProps{Action: p.props.Action, Method: p.props.Method, Attrs: p.props.FormAttrs}) {
+								@authEmailField(p.props.EmailValue, "", p.errorID, p.props.Error != "")
+								@authSubmit("Create Account")
+								@authDivider("Or")
+								@authProviders(p.providers, false, true, signupProviderPrefix(p.variant))
+							}
+						</div>
+					}
+					@authTerms(p.props.TermsHref, p.props.PrivacyHref)
+				</div>
+			}
+		default:
+			@AuthLayout(AuthLayoutProps{Attrs: p.props.Attrs}) {
+				@AuthCard(AuthCardProps{Title: p.title, Description: p.description, Footer: authFooter("Already have an account?", "Sign in", p.props.SigninHref)}) {
+					<div class="ui-block-auth-form">
+						@authError(p.props.Error, p.errorID)
+						@ui.Form(ui.FormProps{Action: p.props.Action, Method: p.props.Method, Attrs: p.props.FormAttrs}) {
+							@authNameField(p.props.NameValue, p.errorID, p.props.Error != "")
+							@authEmailField(p.props.EmailValue, "We'll use this to contact you. We will not share your email with anyone else.", p.errorID, p.props.Error != "")
+							@authPasswordField("password", "Password", "new-password", "Must be at least 8 characters long.", p.errorID, p.props.Error != "")
+							@authPasswordField("confirm_password", "Confirm Password", "new-password", "Please confirm your password.", p.errorID, p.props.Error != "")
+							@authSubmit("Create Account")
+							@authProviders(p.providers, false, false, signupProviderPrefix(p.variant))
+						}
+					</div>
+				}
+			}
+	}
+}

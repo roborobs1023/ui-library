@@ -26,7 +26,7 @@ templ AuthLayout(p AuthLayoutProps, children ...templ.Component) {
 }
 
 templ AuthCard(p AuthCardProps, children ...templ.Component) {
-	<section class="ui-block-auth-card" { p.Attrs... }>
+	<section class={ ui.Class("ui-block-auth-card", on(p.Plain, "ui-block-auth-card-plain"), on(p.Centered, "ui-block-auth-card-centered")) } { p.Attrs... }>
 		if p.Title != "" || p.Description != "" {
 			<header class="ui-block-auth-card-header">
 				if p.Title != "" {
