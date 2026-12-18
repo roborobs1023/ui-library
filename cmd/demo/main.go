@@ -28,6 +28,7 @@ func main() {
 	mux.Handle("GET /ui/", http.StripPrefix("/ui/", ui.Handler()))
 	mux.HandleFunc("GET /{$}", galleryHandler)
 	mux.HandleFunc("GET /blocks", blocksHandler)
+	mux.HandleFunc("POST /blocks", blocksSubmitHandler)
 	mux.HandleFunc("POST /demo/counter", counterHandler)
 	mux.HandleFunc("POST /demo/validate", validateHandler)
 	mux.HandleFunc("POST /demo/items", itemsHandler)
@@ -44,6 +45,12 @@ func galleryHandler(w http.ResponseWriter, r *http.Request) {
 
 func blocksHandler(w http.ResponseWriter, r *http.Request) {
 	render(w, r, http.StatusOK, blocksPage(ui.ThemeFromCookie(r)))
+}
+
+// blocksSubmitHandler keeps demo credentials out of the URL and returns to the
+// blocks page after a form or provider submit.
+func blocksSubmitHandler(w http.ResponseWriter, r *http.Request) {
+	http.Redirect(w, r, "/blocks", http.StatusSeeOther)
 }
 
 func counterHandler(w http.ResponseWriter, r *http.Request) {

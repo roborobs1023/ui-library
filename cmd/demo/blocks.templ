@@ -15,11 +15,11 @@ templ blocksPage(theme string) {
 		<header class="ui-card ui-elevated gallery-header">
 			<div class="ui-content gallery-stack">
 				<div>
-					@ui.Overline("Phase 0 primitives")
+					@ui.Overline("Phase 0 and 1 blocks")
 					@ui.Heading(ui.HeadingProps{Level: 1, Text: "Blocks"})
 					@ui.Paragraph(ui.ParagraphProps{
 						Size: ui.SizeLarge,
-						Text: "Shared auth and layout primitives built from ui components. Resize the window to check the narrow layout and use the theme switch to check light and dark.",
+						Text: "Auth and layout blocks built from ui components. This page shows the shared primitives and all login-01 to login-05 and signup-01 to signup-05 variants. Resize the window to check the narrow layout and use the theme switch to check light and dark.",
 					})
 				</div>
 				<div class="gallery-row">
@@ -29,7 +29,11 @@ templ blocksPage(theme string) {
 			</div>
 		</header>
 		<main class="gallery">
-			@demoSection("blocks-auth", "Auth primitives", "AuthLayout and AuthCard compose a centered sign-in panel, a muted page background, and an optional media panel with an image or placeholder.",
+			@demoSection("blocks-login", "Login blocks", "Login, LoginCover, LoginMuted, LoginSplit and LoginEmailOnly render login-01 to login-05. Forms post to this page; provider buttons submit a provider field without field validation.",
+				sectionBlocksLogin())
+			@demoSection("blocks-signup", "Signup blocks", "SignupSimple, SignupCover, SignupMuted, SignupSplit and SignupSocial render signup-01 to signup-05 with their own fields and provider layouts.",
+				sectionBlocksSignup())
+			@demoSection("blocks-auth", "Auth primitives", "AuthLayout and AuthCard compose a centered panel, a muted page background, and an optional media panel with an image or placeholder.",
 				sectionBlocksAuth())
 			@demoSection("blocks-layout", "Layout primitives", "PageHeader, StatCard and EmptyState cover common page sections and use OPUI tokens for surfaces, borders, spacing and type.",
 				sectionBlocksLayout())
@@ -38,33 +42,58 @@ templ blocksPage(theme string) {
 	}
 }
 
-templ sectionBlocksAuth() {
+templ demoVariant(name string, note string, content templ.Component) {
+	<section class="gallery-section">
+		@ui.Overline(name)
+		@ui.Heading(ui.HeadingProps{Level: 3, Text: note})
+		@content
+	</section>
+}
+
+templ sectionBlocksLogin() {
 	<div class="gallery-stack">
-		@blocks.AuthLayout(blocks.AuthLayoutProps{Muted: true}) {
-			@blocks.AuthCard(blocks.AuthCardProps{
-				Title:       "Sign in",
-				Description: "Use your email and password.",
-				Footer:      ui.Text("Need an account? Sign up."),
-			}) {
-				@ui.Form(ui.FormProps{Action: "#", Method: "get"}) {
-					@ui.TextField(ui.TextFieldProps{Label: "Email", Name: "email", Type: "email", Required: true, Placeholder: "you@example.com"})
-					@ui.TextField(ui.TextFieldProps{Label: "Password", Name: "password", Type: "password", Required: true})
-					@ui.Button(ui.ButtonProps{Label: "Sign in", Type: "submit", Variant: ui.VariantFilled, Color: ui.ColorPrimary})
-				}
-			}
-		}
-		@blocks.AuthLayout(blocks.AuthLayoutProps{Media: true}) {
-			@blocks.AuthCard(blocks.AuthCardProps{
-				Title:       "Create account",
-				Description: "Start with your email.",
-			}) {
-				@ui.Form(ui.FormProps{Action: "#", Method: "get"}) {
-					@ui.TextField(ui.TextFieldProps{Label: "Email", Name: "signup-email", Type: "email", Required: true, Placeholder: "you@example.com"})
-					@ui.Button(ui.ButtonProps{Label: "Create account", Type: "submit", Variant: ui.VariantFilled, Color: ui.ColorPrimary})
-				}
-			}
-		}
+		@demoVariant("login-01", "Simple login card",
+			blocks.Login(blocks.LoginProps{Variant: blocks.LoginSimple, Action: "#", Method: "post", SignupHref: "#blocks-signup"}))
+		@demoVariant("login-02", "Two-column cover image",
+			blocks.Login(blocks.LoginProps{Variant: blocks.LoginCover, Action: "#", Method: "post", SignupHref: "#blocks-signup"}))
+		@demoVariant("login-03", "Muted background with brand",
+			blocks.Login(blocks.LoginProps{Variant: blocks.LoginMuted, Action: "#", Method: "post", SignupHref: "#blocks-signup"}))
+		@demoVariant("login-04", "Card with form and image",
+			blocks.Login(blocks.LoginProps{Variant: blocks.LoginSplit, Action: "#", Method: "post", SignupHref: "#blocks-signup"}))
+		@demoVariant("login-05", "Email-only login with providers",
+			blocks.Login(blocks.LoginProps{Variant: blocks.LoginEmailOnly, Action: "#", Method: "post", SignupHref: "#blocks-signup"}))
 	</div>
+}
+
+templ sectionBlocksSignup() {
+	<div class="gallery-stack">
+		@demoVariant("signup-01", "Simple signup card",
+			blocks.Signup(blocks.SignupProps{Variant: blocks.SignupSimple, Action: "#", Method: "post", SigninHref: "#blocks-login"}))
+		@demoVariant("signup-02", "Two-column cover image",
+			blocks.Signup(blocks.SignupProps{Variant: blocks.SignupCover, Action: "#", Method: "post", SigninHref: "#blocks-login"}))
+		@demoVariant("signup-03", "Muted background with brand",
+			blocks.Signup(blocks.SignupProps{Variant: blocks.SignupMuted, Action: "#", Method: "post", SigninHref: "#blocks-login"}))
+		@demoVariant("signup-04", "Card with form and image",
+			blocks.Signup(blocks.SignupProps{Variant: blocks.SignupSplit, Action: "#", Method: "post", SigninHref: "#blocks-login"}))
+		@demoVariant("signup-05", "Email-only signup with social providers",
+			blocks.Signup(blocks.SignupProps{Variant: blocks.SignupSocial, Action: "#", Method: "post", SigninHref: "#blocks-login"}))
+	</div>
+}
+
+templ sectionBlocksAuth() {
+	@blocks.AuthLayout(blocks.AuthLayoutProps{Muted: true, Media: true}) {
+		@blocks.AuthCard(blocks.AuthCardProps{
+			Title:       "Sign in",
+			Description: "Use your email and password.",
+			Footer:      ui.Text("Need an account? Sign up."),
+		}) {
+			@ui.Form(ui.FormProps{Action: "#", Method: "post"}) {
+				@ui.TextField(ui.TextFieldProps{Label: "Email", Name: "email", Type: "email", Required: true, Placeholder: "you@example.com"})
+				@ui.TextField(ui.TextFieldProps{Label: "Password", Name: "password", Type: "password", Required: true})
+				@ui.Button(ui.ButtonProps{Label: "Sign in", Type: "submit", Variant: ui.VariantFilled, Color: ui.ColorPrimary})
+			}
+		}
+	}
 }
 
 templ sectionBlocksLayout() {

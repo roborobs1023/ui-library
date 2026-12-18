@@ -259,11 +259,13 @@ automatic flip is off, so the placement cannot silently change. Leave
 ## Blocks
 
 The separate `blocks` package builds larger page compositions on top of the
-components. Phase 0 ships the shared primitives `AuthLayout`, `AuthCard`,
-`PageHeader`, `StatCard` and `EmptyState`. Blocks use native CSS in
-`blocks.css`, with `ui-block-*` classes and OPUI tokens instead of Tailwind
-utilities. See [`docs/blocks.md`](docs/blocks.md) for the conversion rules,
-token map and component reference.
+components. It ships the shared primitives `AuthLayout`, `AuthCard`,
+`PageHeader`, `StatCard` and `EmptyState`, plus `Login` and `Signup` with
+variants for the official `login-01` to `login-05` and `signup-01` to
+`signup-05` blocks. Blocks use native CSS in `blocks.css`, with `ui-block-*`
+classes and OPUI tokens instead of Tailwind utilities. See
+[`docs/blocks.md`](docs/blocks.md) for the variant map, conversion rules, token
+map and component reference.
 
 ## htmx 4
 

@@ -45,6 +45,13 @@ URL argument of `ui.HTMX` to point at your own copy.
 - **Alpine.js** — MIT, (c) Caleb Porzio and contributors.
 - **htmx** — BSD 2-Clause, (c) Carson Gross and contributors.
 
+## Brand marks
+
+`blocks/icons.templ` inlines the social provider marks used by the auth blocks.
+The GitHub, Apple and Meta paths come from
+[Simple Icons](https://simpleicons.org/) under CC0 1.0. The Google G uses the
+official four-color mark. These marks remain trademarks of their owners.
+
 ## Upgrading
 
 1. Download the new files from the URLs above.
