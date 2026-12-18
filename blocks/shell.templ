@@ -1,0 +1,105 @@
+package blocks
+
+import ui "github.com/roborobs1023/ui-library"
+
+templ appShellView(p AppShellProps, drawerID string, rightDrawerID string, children ...templ.Component) {
+	<div
+		class={ ui.Class(
+			"ui-block-shell",
+			on(p.Inset, "ui-block-shell-inset"),
+			on(p.StickyHeader, "ui-block-shell-sticky"),
+			on(p.SidebarRight != nil, "ui-block-shell-split"),
+			on(p.SiteHeader, "ui-block-shell-site-header"),
+		) }
+		{ p.Attrs... }
+	>
+		if p.SiteHeader {
+			@shellHeader(p, drawerID, rightDrawerID)
+		}
+		if p.Sidebar != nil {
+			<aside class="ui-block-shell-sidebar">
+				@p.Sidebar
+			</aside>
+		}
+		<div class="ui-block-shell-body">
+			if !p.SiteHeader {
+				@shellHeader(p, drawerID, rightDrawerID)
+			}
+			<main class="ui-block-shell-main">
+				if len(children) > 0 {
+					for _, child := range children {
+						@child
+					}
+				} else {
+					{ children... }
+				}
+			</main>
+		</div>
+		if p.SidebarRight != nil {
+			<aside class="ui-block-shell-sidebar-right">
+				@p.SidebarRight
+			</aside>
+		}
+		if p.Sidebar != nil {
+			@ui.Drawer(ui.DrawerProps{ID: drawerID, Title: "Navigation"}) {
+				@p.Sidebar
+			}
+		}
+		if p.SidebarRight != nil && p.SidebarRightDrawer {
+			@ui.Drawer(ui.DrawerProps{ID: rightDrawerID, Title: "Right navigation", Side: ui.DrawerInlineEnd}) {
+				@p.SidebarRight
+			}
+		}
+	</div>
+}
+
+templ shellBreadcrumb(items []BreadcrumbItem) {
+	<nav class="ui-block-shell-breadcrumb" aria-label="Breadcrumb">
+		<ol class="ui-block-shell-breadcrumb-list">
+			for _, item := range items {
+				<li class="ui-block-shell-breadcrumb-item">
+					if item.Href != "" {
+						<a class="ui-block-shell-breadcrumb-link" href={ item.Href }>{ item.Title }</a>
+					} else {
+						<span class="ui-block-shell-breadcrumb-current" aria-current="page">{ item.Title }</span>
+					}
+				</li>
+			}
+		</ol>
+	</nav>
+}
+
+templ shellHeader(p AppShellProps, drawerID string, rightDrawerID string) {
+	<header class="ui-block-shell-header">
+		if p.Sidebar != nil {
+			<span class="ui-block-shell-trigger">
+				@ui.IconButton(ui.IconButtonProps{
+					Label:   "Open navigation",
+					Icon:    sidebarMenuIcon(),
+					Variant: ui.VariantTransparent,
+					Size:    ui.SizeSmall,
+					Attrs:   shellTriggerAttrs(drawerID),
+				})
+			</span>
+		}
+		if len(p.Breadcrumbs) > 0 {
+			@shellBreadcrumb(p.Breadcrumbs)
+		}
+		if p.HeaderActions != nil {
+			<div class="ui-block-shell-header-actions">
+				@p.HeaderActions
+			</div>
+		}
+		if p.SidebarRight != nil && p.SidebarRightDrawer {
+			<span class="ui-block-shell-trigger ui-block-shell-trigger-right">
+				@ui.IconButton(ui.IconButtonProps{
+					Label:   "Open right navigation",
+					Icon:    sidebarPanelRightIcon(),
+					Variant: ui.VariantTransparent,
+					Size:    ui.SizeSmall,
+					Attrs:   shellTriggerAttrs(rightDrawerID),
+				})
+			</span>
+		}
+	</header>
+}

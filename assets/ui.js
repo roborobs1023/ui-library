@@ -2,7 +2,7 @@
  * ui.js — the library's only script.
  *
  * It is an ES module loaded by ui.Links (or your own <script type="module">).
- * It does five small things that CSS cannot:
+ * It does seven small things that CSS cannot:
  *
  * 1. Initialises the Open Props UI toast manager and indeterminate checkboxes
  *    (both need JavaScript-only DOM APIs), and re-applies indeterminate
@@ -17,6 +17,11 @@
  * 5. Handles tooltip click-to-pin and WCAG 1.4.13 dismissal: a click keeps
  *    a hint open, a second click or Escape closes it, and it stays hidden
  *    until hover and focus leave the tooltip.
+ * 6. Remembers the collapsed state of the block sidebar icon rail across
+ *    page loads and htmx swaps. Without this script the checkbox still works
+ *    for the current page.
+ * 7. Keeps block sidebar popovers inside the viewport and places them next to
+ *    their trigger when CSS anchor positioning is not supported.
  *
  * `ToastManager` renders #toast-manager without OPUI's `popover` attribute, so
  * there is no popover to open here; ui.css keeps the container displayed. See
@@ -318,6 +323,126 @@ function initTooltipAccessibility() {
   )
 }
 
+const SIDEBAR_RAIL_KEY = "ui-sidebar-rail-collapsed"
+
+function sidebarRailInputs() {
+  return document.querySelectorAll(".ui-block-sidebar-rail-input")
+}
+
+function applySidebarRail() {
+  let collapsed = false
+  try {
+    collapsed = window.localStorage.getItem(SIDEBAR_RAIL_KEY) === "true"
+  } catch {
+    return
+  }
+  if (!collapsed) return
+  sidebarRailInputs().forEach((input) => {
+    if (input instanceof HTMLInputElement) input.checked = true
+  })
+}
+
+function initSidebarRail() {
+  applySidebarRail()
+  document.addEventListener("change", (event) => {
+    const input = event.target
+    if (!(input instanceof HTMLInputElement) || !input.matches(".ui-block-sidebar-rail-input")) return
+    sidebarRailInputs().forEach((other) => {
+      if (other instanceof HTMLInputElement) other.checked = input.checked
+    })
+    try {
+      window.localStorage.setItem(SIDEBAR_RAIL_KEY, String(input.checked))
+    } catch {
+      // Storage can be blocked; the checkbox still works for this page.
+    }
+  })
+  document.addEventListener("htmx:after:swap", applySidebarRail)
+  document.addEventListener("htmx:after:process", applySidebarRail)
+}
+
+const SIDEBAR_POPOVER_SELECTOR = ".ui-block-sidebar-popover"
+const SIDEBAR_POPOVER_MARGIN = 8
+
+function sidebarPopoverTrigger(popover) {
+  const anchor = popover.closest(".ui-block-sidebar-popover-anchor")
+  const trigger = anchor?.querySelector(":scope > [commandfor]")
+  return trigger instanceof HTMLElement ? trigger : null
+}
+
+function openSidebarPopovers() {
+  try {
+    return document.querySelectorAll(SIDEBAR_POPOVER_SELECTOR + ":popover-open")
+  } catch {
+    return []
+  }
+}
+
+function positionSidebarPopover(popover) {
+  if (!(popover instanceof HTMLElement) || !popover.matches(SIDEBAR_POPOVER_SELECTOR)) return
+  const trigger = sidebarPopoverTrigger(popover)
+  if (!trigger) return
+  const margin = SIDEBAR_POPOVER_MARGIN
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth
+  const viewportHeight = document.documentElement.clientHeight || window.innerHeight
+  const rect = trigger.getBoundingClientRect()
+  const maxWidth = Math.max(0, viewportWidth - margin * 2)
+  popover.style.maxInlineSize = Math.round(maxWidth) + "px"
+  const width = Math.min(popover.offsetWidth, maxWidth)
+  const height = popover.scrollHeight
+  const belowTop = rect.bottom + margin
+  const belowSpace = viewportHeight - belowTop - margin
+  const aboveSpace = rect.top - margin * 2
+  let top = belowTop
+  let space = belowSpace
+  if (height > belowSpace) {
+    if (height <= aboveSpace) {
+      space = aboveSpace
+      top = rect.top - margin - height
+    } else if (aboveSpace > belowSpace) {
+      space = aboveSpace
+      top = margin
+    }
+  }
+  if (space < 0) space = 0
+  const left = Math.max(margin, Math.min(rect.right - width, viewportWidth - margin - width))
+  popover.style.position = "fixed"
+  popover.style.inset = "auto"
+  popover.style.top = Math.round(top) + "px"
+  popover.style.left = Math.round(left) + "px"
+  popover.style.maxBlockSize = Math.round(space) + "px"
+}
+
+let sidebarPopoverFrame = 0
+
+function positionOpenSidebarPopovers() {
+  if (sidebarPopoverFrame) return
+  sidebarPopoverFrame = window.requestAnimationFrame(() => {
+    sidebarPopoverFrame = 0
+    openSidebarPopovers().forEach(positionSidebarPopover)
+  })
+}
+
+function initSidebarPopovers() {
+  document.addEventListener(
+    "toggle",
+    (event) => {
+      const popover = event.target
+      if (!(popover instanceof HTMLElement) || !popover.matches(SIDEBAR_POPOVER_SELECTOR)) return
+      if (event.newState === "open") positionSidebarPopover(popover)
+    },
+    true,
+  )
+  window.addEventListener("resize", positionOpenSidebarPopovers, { passive: true })
+  window.addEventListener(
+    "scroll",
+    (event) => {
+      if (event.target instanceof Element && event.target.matches(SIDEBAR_POPOVER_SELECTOR)) return
+      positionOpenSidebarPopovers()
+    },
+    { capture: true, passive: true },
+  )
+}
+
 initToasts()
 initCheckbox()
 initRangeOutput()
@@ -325,3 +450,5 @@ initSwapHooks()
 initInvokerFallback()
 initBusy()
 initTooltipAccessibility()
+initSidebarRail()
+initSidebarPopovers()

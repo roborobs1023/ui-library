@@ -23,3 +23,22 @@ const (
 	SignupSplit  SignupVariant = "signup-04"
 	SignupSocial SignupVariant = "signup-05"
 )
+
+// SidebarVariant selects one official shadcn/ui sidebar block. The value is
+// the official block name.
+type SidebarVariant string
+
+const (
+	SidebarSimple              SidebarVariant = "sidebar-01"
+	SidebarCollapsible         SidebarVariant = "sidebar-02"
+	SidebarSubmenus            SidebarVariant = "sidebar-03"
+	SidebarFloating            SidebarVariant = "sidebar-04"
+	SidebarCollapsibleSubmenus SidebarVariant = "sidebar-05"
+	SidebarIconRail            SidebarVariant = "sidebar-07"
+	SidebarInset               SidebarVariant = "sidebar-08"
+	SidebarPopover             SidebarVariant = "sidebar-10"
+	SidebarDialog              SidebarVariant = "sidebar-13"
+	SidebarRight               SidebarVariant = "sidebar-14"
+	SidebarSplit               SidebarVariant = "sidebar-15"
+	SidebarStickyHeader        SidebarVariant = "sidebar-16"
+)

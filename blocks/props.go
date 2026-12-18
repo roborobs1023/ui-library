@@ -92,6 +92,94 @@ type SignupProps struct {
 	Attrs       templ.Attributes
 }
 
+// BreadcrumbItem configures one breadcrumb trail entry. An empty Href marks the
+// current page and renders with aria-current="page".
+type BreadcrumbItem struct {
+	Title string
+	Href  string
+}
+
+// NavItem configures one sidebar link or submenu parent. Icon is decorative and
+// hidden from assistive technology. Active marks the current page. Set Open on
+// a parent with Children to open its collapsible submenu in variants that use
+// collapsible submenus.
+type NavItem struct {
+	Title    string
+	Href     string
+	Icon     templ.Component
+	Badge    string
+	Active   bool
+	Open     bool
+	Children []NavItem
+}
+
+// NavGroup configures one sidebar navigation section. Collapsible renders the
+// group title as a summary that opens and closes the group; Open sets its
+// initial state. A group with an empty Title renders its items without a
+// heading. Bottom pins the group to the end of the navigation area, and
+// HideWhenCollapsed hides it in the collapsed SidebarIconRail.
+type NavGroup struct {
+	Title             string
+	Items             []NavItem
+	Collapsible       bool
+	Open              bool
+	Bottom            bool
+	HideWhenCollapsed bool
+}
+
+// SidebarProps configures a Sidebar block. Variant selects one of the official
+// sidebar blocks; the zero value renders sidebar-01. Brand, BrandMeta and
+// BrandHref override the header defaults. NoSearch hides the variant search
+// form, while a non-empty SearchPlaceholder shows it and changes the
+// placeholder; in SidebarStickyHeader it changes the site header search placeholder.
+// A nil Groups slice uses the variant defaults; an empty, non-nil
+// slice hides the navigation. In SidebarRight, Groups configures the right
+// sidebar. A nil Breadcrumbs slice uses the default trail; an empty, non-nil
+// slice hides it. Content replaces the default placeholder panels in the main
+// area. Footer replaces the footer of the single or left sidebar; right-side
+// footers are part of the right panel. Right replaces the default date picker
+// and calendar lists panel in SidebarSplit. SidebarPopover adds page actions in
+// the header that open a native popover menu. SidebarDialog renders a centered
+// trigger and a native settings dialog; Groups configures its sidebar,
+// Breadcrumbs its header trail and Content its main area. Attrs is spread on
+// the shell root, or on the dialog wrapper for SidebarDialog.
+type SidebarProps struct {
+	Variant           SidebarVariant
+	Brand             string
+	BrandMeta         string
+	BrandHref         string
+	SearchPlaceholder string
+	NoSearch          bool
+	Groups            []NavGroup
+	Breadcrumbs       []BreadcrumbItem
+	Content           templ.Component
+	Footer            templ.Component
+	Right             templ.Component
+	Attrs             templ.Attributes
+}
+
+// AppShellProps configures the shared sidebar page shell. Sidebar renders in
+// the desktop column and inside the mobile navigation drawer, so avoid fixed
+// element IDs inside it; the shell renders it twice. SidebarRight adds a second
+// sidebar column from 64rem up. Set SidebarRightDrawer to show SidebarRight in
+// a right-aligned drawer below 64rem with a header trigger and the title "Right
+// navigation". Breadcrumbs render in the header before HeaderActions. Inset
+// puts the main area in a rounded card on a muted background, and StickyHeader
+// keeps the header at the top while the main area scrolls. SiteHeader moves
+// the header above the sidebar and main area as a full-width sticky site
+// header. Children render in the main area, after the header.
+type AppShellProps struct {
+	Sidebar            templ.Component
+	SidebarRight       templ.Component
+	SidebarRightDrawer bool
+	Breadcrumbs        []BreadcrumbItem
+	HeaderActions      templ.Component
+	Inset              bool
+	StickyHeader       bool
+	SiteHeader         bool
+	Attrs              templ.Attributes
+}
+
 // PageHeaderProps configures a page title block. Actions are aligned to the end
 // on wide screens and wrap below the text on narrow screens.
 type PageHeaderProps struct {

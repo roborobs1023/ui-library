@@ -15,11 +15,11 @@ templ blocksPage(theme string) {
 		<header class="ui-card ui-elevated gallery-header">
 			<div class="ui-content gallery-stack">
 				<div>
-					@ui.Overline("Phase 0 and 1 blocks")
+					@ui.Overline("Phase 0, 1 and 2 blocks")
 					@ui.Heading(ui.HeadingProps{Level: 1, Text: "Blocks"})
 					@ui.Paragraph(ui.ParagraphProps{
 						Size: ui.SizeLarge,
-						Text: "Auth and layout blocks built from ui components. This page shows the shared primitives and all login-01 to login-05 and signup-01 to signup-05 variants. Resize the window to check the narrow layout and use the theme switch to check light and dark.",
+						Text: "Auth, sidebar and layout blocks built from ui components. This page shows the shared primitives, login-01 to login-05, signup-01 to signup-05, sidebar-01 to sidebar-05, sidebar-07, sidebar-08, sidebar-10, sidebar-13, sidebar-14, sidebar-15 and sidebar-16. Resize the window to check the narrow layout and mobile sidebar drawer, and use the theme switch to check light and dark.",
 					})
 				</div>
 				<div class="gallery-row">
@@ -29,6 +29,10 @@ templ blocksPage(theme string) {
 			</div>
 		</header>
 		<main class="gallery">
+			@demoSection("blocks-sidebar", "Sidebar blocks", "SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating and SidebarCollapsibleSubmenus render sidebar-01 to sidebar-05. SidebarIconRail renders sidebar-07 with a collapsible icon rail, SidebarInset renders sidebar-08 with an inset content area and secondary navigation, SidebarPopover renders sidebar-10 with workspace navigation and page actions in a popover, SidebarDialog renders sidebar-13 with a centered trigger and a native settings dialog, SidebarRight renders sidebar-14 with a right sidebar, SidebarSplit renders sidebar-15 with left and right sidebars, and SidebarStickyHeader renders sidebar-16 with a full-width sticky site header and search form.",
+				sectionBlocksSidebar())
+			@demoSection("blocks-shell", "Sidebar and AppShell primitives", "AppShell composes a sidebar slot, optional right sidebar, breadcrumbs, sticky header, inset content and mobile drawers. Sidebar accepts custom brand text, search placeholder, navigation groups, breadcrumbs and main content.",
+				sectionBlocksShell())
 			@demoSection("blocks-login", "Login blocks", "Login, LoginCover, LoginMuted, LoginSplit and LoginEmailOnly render login-01 to login-05. Forms post to this page; provider buttons submit a provider field without field validation.",
 				sectionBlocksLogin())
 			@demoSection("blocks-signup", "Signup blocks", "SignupSimple, SignupCover, SignupMuted, SignupSplit and SignupSocial render signup-01 to signup-05 with their own fields and provider layouts.",
@@ -48,6 +52,103 @@ templ demoVariant(name string, note string, content templ.Component) {
 		@ui.Heading(ui.HeadingProps{Level: 3, Text: note})
 		@content
 	</section>
+}
+
+templ sectionBlocksSidebar() {
+	<div class="gallery-stack">
+		@demoVariant("sidebar-01", "Simple sidebar with grouped navigation",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarSimple, BrandHref: "#blocks-sidebar"}))
+		@demoVariant("sidebar-02", "Sidebar with collapsible sections",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarCollapsible, BrandHref: "#blocks-sidebar"}))
+		@demoVariant("sidebar-03", "Sidebar with submenus",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarSubmenus, BrandHref: "#blocks-sidebar"}))
+		@demoVariant("sidebar-04", "Floating sidebar with submenus",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarFloating, BrandHref: "#blocks-sidebar"}))
+		@demoVariant("sidebar-05", "Sidebar with collapsible submenus",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarCollapsibleSubmenus, BrandHref: "#blocks-sidebar"}))
+		@demoVariant("sidebar-07", "Sidebar that collapses to an icon rail",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarIconRail, BrandHref: "#blocks-sidebar"}))
+		@demoVariant("sidebar-08", "Inset sidebar with secondary navigation",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarInset, BrandHref: "#blocks-sidebar"}))
+		@demoVariant("sidebar-10", "Workspace sidebar with popover page actions",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarPopover, BrandHref: "#blocks-sidebar"}))
+		@demoVariant("sidebar-13", "Settings dialog with sidebar navigation",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarDialog}))
+		@demoVariant("sidebar-14", "Sidebar on the right",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarRight, BrandHref: "#blocks-sidebar"}))
+		@demoVariant("sidebar-15", "Left and right sidebars",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarSplit, BrandHref: "#blocks-sidebar"}))
+		@demoVariant("sidebar-16", "Sidebar with a sticky site header",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarStickyHeader, BrandHref: "#blocks-sidebar"}))
+	</div>
+}
+
+templ sectionBlocksShell() {
+	<div class="gallery-stack">
+		@blocks.Sidebar(blocks.SidebarProps{
+			Variant:           blocks.SidebarSimple,
+			Brand:             "Acme Inc.",
+			BrandMeta:         "Workspace",
+			BrandHref:         "#blocks-shell",
+			SearchPlaceholder: "Search projects...",
+			Groups: []blocks.NavGroup{
+				{Title: "Workspace", Items: []blocks.NavItem{
+					{Title: "Overview", Href: "#blocks-shell", Active: true},
+					{Title: "Projects", Href: "#blocks-shell"},
+					{Title: "Settings", Href: "#blocks-shell"},
+				}},
+			},
+			Breadcrumbs: []blocks.BreadcrumbItem{
+				{Title: "Workspace", Href: "#blocks-shell"},
+				{Title: "Overview"},
+			},
+			Content: shellDemoContent(),
+			Attrs:   templ.Attributes{"id": "shell-sidebar-custom"},
+		})
+		@blocks.AppShell(blocks.AppShellProps{
+			Sidebar:      shellDemoSidebar(),
+			Inset:        true,
+			StickyHeader: true,
+			Breadcrumbs: []blocks.BreadcrumbItem{
+				{Title: "Workspace", Href: "#blocks-shell"},
+				{Title: "AppShell"},
+			},
+			HeaderActions: ui.Button(ui.ButtonProps{
+				Label:   "New project",
+				Variant: ui.VariantFilled,
+				Color:   ui.ColorPrimary,
+				Size:    ui.SizeSmall,
+			}),
+			Attrs: templ.Attributes{"id": "shell-primitive"},
+		}) {
+			@shellDemoContent()
+		}
+	</div>
+}
+
+templ shellDemoSidebar() {
+	<div class="ui-content gallery-stack">
+		@ui.Overline("Custom sidebar")
+		@ui.Paragraph(ui.ParagraphProps{Text: "Any templ component can fill the Sidebar slot."})
+		@ui.List(ui.ListProps{}) {
+			@ui.ListItem(ui.ListItemProps{Headline: "Overview"})
+			@ui.ListItem(ui.ListItemProps{Headline: "Projects"})
+			@ui.ListItem(ui.ListItemProps{Headline: "Settings"})
+		}
+	</div>
+}
+
+templ shellDemoContent() {
+	<div class="gallery-stack">
+		@blocks.PageHeader(blocks.PageHeaderProps{
+			Title:       "Workspace overview",
+			Description: "Custom content inside the shared shell.",
+		})
+		<div class="gallery-grid">
+			@blocks.StatCard(blocks.StatCardProps{Label: "Projects", Value: "12", Trend: "+2 this month", Icon: checkIcon()})
+			@blocks.StatCard(blocks.StatCardProps{Label: "Members", Value: "48", Trend: "+4 this month", Icon: bellIcon()})
+		</div>
+	</div>
 }
 
 templ sectionBlocksLogin() {

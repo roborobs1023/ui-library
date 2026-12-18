@@ -91,6 +91,28 @@ templ demoHead() {
 		.gallery .ui-block-auth {
 			min-block-size: 0;
 		}
+		.gallery .ui-block-shell,
+		.gallery .ui-block-sidebar-dialog {
+			block-size: 36rem;
+			border: 1px solid var(--border-color);
+			border-radius: var(--radius-3);
+			min-block-size: 0;
+		}
+		.gallery .ui-block-shell {
+			overflow: hidden;
+		}
+		.gallery .ui-block-shell .ui-block-shell-sidebar,
+		.gallery .ui-block-shell .ui-block-shell-sidebar-right {
+			block-size: 100%;
+			min-block-size: 0;
+		}
+		.gallery .ui-block-shell .ui-block-sidebar {
+			block-size: 100%;
+			position: static;
+		}
+		.gallery .ui-block-shell .ui-block-sidebar-floating {
+			block-size: calc(100% - var(--size-4));
+		}
 	</style>
 	@ui.Alpine(ui.AlpineOptions{})
 	@ui.HTMX("")

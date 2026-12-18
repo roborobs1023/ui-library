@@ -3,8 +3,10 @@
 The `blocks` package builds larger page compositions from the root `ui`
 components. Phase 0 adds the shared auth and layout primitives. Phase 1 adds
 the `Login` and `Signup` blocks for the official `login-01` to `login-05` and
-`signup-01` to `signup-05` variants. Later phases add the remaining shadcn/ui
-blocks.
+`signup-01` to `signup-05` variants. Phase 2 adds the `AppShell` and `Sidebar`
+primitives and the `sidebar-01` to `sidebar-05`, `sidebar-07`, `sidebar-08`,
+`sidebar-10`, `sidebar-13`, `sidebar-14`, `sidebar-15` and `sidebar-16`
+variants. Later phases add the remaining shadcn/ui blocks.
 
 ```go
 import blocks "github.com/roborobs1023/ui-library/blocks"
@@ -28,6 +30,8 @@ import blocks "github.com/roborobs1023/ui-library/blocks"
 | --- | --- | --- |
 | `AuthLayout` | `<div class="ui-block-auth">` | Centers an auth panel and adds an optional image or placeholder panel on wide screens |
 | `AuthCard` | `<section class="ui-block-auth-card">` | Card with a page heading, description, body and footer slot; `Plain` removes the card surface and `Centered` centers the header |
+| `AppShell` | `<div class="ui-block-shell">` | Shared page shell with a sidebar slot, optional right sidebar, breadcrumbs, header actions, sticky header, sticky site header, inset content and mobile drawer |
+| `Sidebar` | `<div class="ui-block-shell">` or `<div class="ui-block-sidebar-dialog">` | Sidebar block with the shared navigation panel, optional icon rail, inset shell, right sidebar, popover actions or settings dialog, footer and right-panel slots, `AppShell` and default placeholder content |
 | `PageHeader` | `<header class="ui-block-page-header">` | Page title, description and wrapping actions |
 | `StatCard` | `<article class="ui-block-stat">` | Label, value, trend and decorative icon |
 | `EmptyState` | `<section class="ui-block-empty">` | Decorative icon, title, description and action buttons |
@@ -138,6 +142,147 @@ Each field sets `autocomplete` (`name`, `email`, `current-password` for login
 and `new-password` for signup) and `required`. Signup variants with password
 fields show the hint "Must be at least 8 characters long."
 
+## Sidebar and app shell blocks
+
+`Sidebar` renders one official sidebar block. Most variants use the shared
+`AppShell`; `SidebarDialog` renders a trigger and a native settings dialog.
+Each variant uses grouped or nested navigation and has its own default brand,
+active item, search form, breadcrumbs and placeholder content. The layouts
+cover a left sidebar, inset card, icon rail, popover actions, settings dialog,
+right sidebar, split sidebars and sticky site header. For `AppShell` variants,
+the mobile header trigger opens the same navigation panel in a native
+`ui.Drawer`; `SidebarRight` opens a right-aligned drawer with a panel icon.
+
+```go
+@blocks.Sidebar(blocks.SidebarProps{
+	Variant:   blocks.SidebarCollapsible,
+	BrandHref: "/docs",
+})
+```
+
+`AppShell` is the layout primitive behind the blocks. Use it directly when the
+sidebar content is custom:
+
+```go
+@blocks.AppShell(blocks.AppShellProps{
+	Sidebar:      customSidebar(),
+	Inset:        true,
+	StickyHeader: true,
+	Breadcrumbs: []blocks.BreadcrumbItem{
+		{Title: "Workspace", Href: "/workspace"},
+		{Title: "Overview"},
+	},
+}) {
+	@blocks.PageHeader(blocks.PageHeaderProps{Title: "Overview"})
+}
+```
+
+### Sidebar variants
+
+| Constant | Block | Navigation | Search |
+| --- | --- | --- | --- |
+| `SidebarSimple` | `sidebar-01` | Grouped sections with plain links | Yes |
+| `SidebarCollapsible` | `sidebar-02` | Collapsible groups using `<details>` and `<summary>` | Yes |
+| `SidebarSubmenus` | `sidebar-03` | Top-level items with visible submenus | No |
+| `SidebarFloating` | `sidebar-04` | Floating card sidebar with visible submenus | No |
+| `SidebarCollapsibleSubmenus` | `sidebar-05` | Collapsible submenus using `<details>` and `<summary>` | Yes |
+| `SidebarIconRail` | `sidebar-07` | Icon rail that collapses to icons with a toggle, icon navigation and a user footer | No |
+| `SidebarInset` | `sidebar-08` | Inset shell with icons, collapsible submenus and bottom-pinned secondary navigation | No |
+| `SidebarPopover` | `sidebar-10` | Workspace sidebar with collapsible workspaces, bottom secondary navigation and header page actions in a popover | No |
+| `SidebarDialog` | `sidebar-13` | Centered trigger and native settings dialog with icon navigation, breadcrumb header and scrollable content | No |
+| `SidebarRight` | `sidebar-14` | Right sidebar with a table of contents and a right-aligned mobile drawer trigger | No |
+| `SidebarSplit` | `sidebar-15` | Left workspace sidebar and right date picker with calendar lists in a three-column shell | No |
+| `SidebarStickyHeader` | `sidebar-16` | Full-width sticky site header with search, collapsible sections, projects and a user footer | Yes (site header) |
+
+Variant constants use the official block names as values. The zero value
+renders `sidebar-01`. The active item sets `aria-current="page"`. Collapsible
+groups work in every variant when `NavGroup.Collapsible` is set. Items with
+`Children` use `<details>` in `SidebarCollapsibleSubmenus`, `SidebarInset`,
+`SidebarPopover` and `SidebarStickyHeader`, and a visible submenu in the other
+variants. `SidebarIconRail` collapses to a
+`4.5rem` icon rail with a native checkbox toggle and a CSS container query.
+`ui.js` remembers the rail state across page loads and htmx swaps; without the
+script, the checkbox still works for the current page. `SidebarRight` puts the
+sidebar in the right column from `64rem` up and uses a right-aligned drawer
+below that width. `SidebarSplit` shows the right sidebar from `64rem` up; below
+that width, the left sidebar keeps its normal mobile drawer. The default right
+panel in `SidebarSplit` contains a labeled native date input with the initial
+value `2026-12-18` and calendar lists. The browser supplies the date picker,
+keyboard controls, and focus style. Set `Right` to replace the panel with other
+content. `SidebarStickyHeader` moves the breadcrumbs and search form into a
+sticky site header above the sidebar and main area. `SearchPlaceholder`
+changes the site search placeholder, and `NoSearch` hides it. `SidebarPopover`
+uses the shared brand header instead of the official team switcher and omits
+the row action menus, because dropdown menus come in a later phase. It adds
+`Edit Oct 08`, a star button and a `Page actions` button to the header. The
+button opens a native popover menu with grouped action buttons. The menu closes
+on outside click, Escape or an action button. CSS anchor positioning places the
+menu under the button when supported. With `ui.js`, the menu stays inside the
+viewport and is placed next to its trigger without anchor positioning.
+`SidebarDialog` renders a centered `Open settings` button and a native modal
+dialog. The dialog starts closed. It has a visually hidden title and
+description, a close button, a `16rem` icon sidebar from `48rem` up, a
+breadcrumb header and a scrollable main area with ten placeholder panels.
+Below `48rem`, the sidebar hides and the main area fills the dialog. `Content`
+replaces the placeholder panels, `Groups` replaces the sidebar items, and
+`Breadcrumbs` replaces the header trail. The official preview opens on load
+with an `Open Dialog` trigger; this block starts closed with an `Open settings`
+trigger.
+
+### Sidebar props
+
+| Field | Effect |
+| --- | --- |
+| `Variant` | Selects the sidebar block; the zero value renders `sidebar-01` |
+| `Brand`, `BrandMeta`, `BrandHref` | Brand name, secondary line and link. The defaults are `Documentation` and `v1.0.0` for `sidebar-01` to `sidebar-05`, and `Acme Inc` and `Enterprise` for `sidebar-07`, `sidebar-08`, `sidebar-10`, `sidebar-15` and `sidebar-16`; `sidebar-13` and `sidebar-14` have no default brand header. `BrandHref` defaults to `#`. Setting `Brand` replaces both default text values unless `BrandMeta` is also set |
+| `SearchPlaceholder` | Changes the search placeholder. A non-empty value shows the search form on variants that hide it by default; on `SidebarStickyHeader` it changes the site header search |
+| `NoSearch` | Hides the search form and wins over `SearchPlaceholder` |
+| `Groups` | Navigation data. `nil` uses the variant defaults; an empty, non-nil slice hides the navigation. In `SidebarRight`, this configures the right sidebar |
+| `Breadcrumbs` | Header trail. `nil` uses "Build Your Application" then "Data Fetching"; `SidebarSplit` and `SidebarPopover` use one current-page item, "Project Management & Task Tracking"; `SidebarDialog` uses "Settings" then "Messages & media". An empty, non-nil slice hides the trail |
+| `Content` | Replaces the default placeholder panels in the main area |
+| `Footer` | Replaces the footer slot of the single or left sidebar. `SidebarIconRail`, `SidebarInset` and `SidebarStickyHeader` show a default user footer; the default `SidebarSplit` right panel includes its own `New Calendar` footer |
+| `Right` | Replaces the default date picker and calendar lists panel in `SidebarSplit`; other variants ignore it |
+| `Attrs` | Spread on the shell root, or on the dialog wrapper for `SidebarDialog` |
+
+`NavGroup` takes `Title`, `Items`, `Collapsible`, `Open`, `Bottom` and
+`HideWhenCollapsed`. A group with an empty `Title` renders its items without a
+heading. `Bottom` pins the group to the end of the navigation area, and
+`HideWhenCollapsed` hides it in the collapsed icon rail. `NavItem` takes
+`Title`, `Href`, `Icon`, `Badge`, `Active`, `Open` and `Children`. `Icon` is
+decorative and hidden from assistive technology. `Open` sets the initial state
+of a collapsible group or an item in a variant that uses collapsible submenus.
+
+### AppShell props
+
+| Field | Effect |
+| --- | --- |
+| `Sidebar` | Renders in the desktop sidebar column and inside the mobile navigation drawer. The shell renders it twice, so avoid fixed element IDs inside it |
+| `SidebarRight` | Adds a right sidebar column from `64rem` up |
+| `SidebarRightDrawer` | Shows `SidebarRight` in a right-aligned drawer below `64rem`, with a trigger at the end of the header. The shell renders `SidebarRight` twice, so avoid fixed element IDs inside it |
+| `Breadcrumbs` | Renders a breadcrumb trail in the header; an empty `Href` marks the current page |
+| `HeaderActions` | Renders actions at the end of the header |
+| `Inset` | Puts the main area in a rounded card on a muted background |
+| `StickyHeader` | Keeps the header at the top while the main area scrolls |
+| `SiteHeader` | Moves the header above the sidebar and main area as a full-width sticky site header |
+| `Attrs` | Spread on the shell root |
+
+Main content is passed as children. The search field is a real form control
+with a label and `autocomplete="off"`; it submits normally. In `AppShell`
+variants, the sidebar is hidden below `48rem` and replaced by the header
+trigger and drawer. With
+`SidebarRightDrawer`, the right sidebar is hidden below `64rem` and replaced by
+
+a right-aligned trigger and an end-side drawer. Drawers are native `dialog`
+elements with a close button. The left drawer is named "Navigation"; the right
+drawer is named "Right navigation". A closed drawer in a shell is hidden from
+focus and assistive technology, including drawers that hold custom `Sidebar`
+content. With `SiteHeader`, the header spans the shell above the sidebar and
+main area. Below `48rem`, its breadcrumb hides and the site search fills the
+available space. Breadcrumb links, the drawer triggers and the navigation links
+are keyboard accessible and use OPUI focus styles. The icon rail state and the
+`SidebarPopover` viewport placement use `ui.js`; the other sidebar layouts need
+no JavaScript.
+
 ## Conversion rules
 
 Blocks use native CSS and OPUI tokens. They do not use Tailwind utility
@@ -194,12 +339,19 @@ changes follow the tokens automatically.
 
 ## Tests
 
-The `blocks` package tests check rendered markup, every login and signup
-variant, form options and providers, provider submit attributes, brand-logo
-pairing, error and field linking, the CSS class contract (parity, one
-`@layer ui` block, no raw CSS colors) and the no-Tailwind guard. The root
-package tests check that `blocks.css` is embedded and that `Links` emits it
-after `ui.css`, omits it or overrides it.
+The `blocks` package tests check rendered markup, every login, signup and
+sidebar variant including the icon rail, inset, popover, dialog, right, split
+and sticky header layouts, sidebar options and custom navigation, search
+overrides, popover trigger and action targets, dialog trigger, close and
+content overrides, footer and right-panel replacement, the active item, the
+mobile drawer trigger and target,
+`AppShell` slots and children, site header and right-aligned drawer support,
+form options
+and providers, provider submit attributes, brand-logo pairing, error and field
+linking, the CSS class contract (parity, one `@layer ui` block, no raw CSS
+colors) and the no-Tailwind guard. The root package tests check that
+`blocks.css` is embedded and that `Links` emits it after `ui.css`, omits it or
+overrides it.
 
 ```sh
 go tool templ generate
@@ -208,12 +360,22 @@ go test ./...
 git diff --check
 ```
 
-Run `go run ./cmd/demo` and open `/blocks` to check the primitives and all auth
-variants in light and dark themes and at a narrow viewport.
+Run `go run ./cmd/demo` and open `/blocks` to check the primitives, all auth
+variants and `sidebar-01` to `sidebar-05`, `sidebar-07`, `sidebar-08`,
+`sidebar-10`, `sidebar-13`, `sidebar-14`, `sidebar-15` and `sidebar-16` in
+light and dark themes and at a narrow viewport.
+Use the mobile navigation trigger to open the sidebar drawer, the rail toggle to
+collapse `sidebar-07`, the `Page actions` button to open the `sidebar-10`
+popover, the `Open settings` button to open the `sidebar-13` dialog, and the
+header trigger at the end of the header to open the `sidebar-14` drawer.
 
 ## Current scope
 
 Phase 0 includes the assets, primitives, `/blocks` demo route, tests and this
 guide. Phase 1 adds the `login-01` to `login-05` and `signup-01` to
-`signup-05` variants, their demos and tests. Phase 2 adds the sidebar and app
-shell blocks.
+`signup-05` variants, their demos and tests. Phase 2 adds the `AppShell` and
+`Sidebar` primitives and the `sidebar-01` to `sidebar-05`, `sidebar-07`,
+`sidebar-08`, `sidebar-10`, `sidebar-13`, `sidebar-14`, `sidebar-15` and
+`sidebar-16` variants, with demos and tests. The remaining sidebar variants
+(dropdown submenus, nested sidebars, file tree and calendar sidebar) come
+later.

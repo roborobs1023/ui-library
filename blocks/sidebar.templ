@@ -1,0 +1,360 @@
+package blocks
+
+import ui "github.com/roborobs1023/ui-library"
+
+templ sidebarBlock(d sidebarViewData) {
+	if d.dialogID != "" {
+		@sidebarDialog(d)
+	} else {
+		@AppShell(sidebarShellProps(d)) {
+			@d.content
+		}
+	}
+}
+
+templ sidebarDialog(d sidebarViewData) {
+	<div class="ui-block-sidebar-dialog" { d.attrs... }>
+		@ui.Button(ui.ButtonProps{
+			Label:   "Open settings",
+			Variant: ui.VariantFilled,
+			Color:   ui.ColorPrimary,
+			Size:    ui.SizeSmall,
+			Attrs:   shellTriggerAttrs(d.dialogID),
+		})
+		@ui.Dialog(ui.DialogProps{
+			ID:          d.dialogID,
+			Title:       "Settings",
+			Description: "Customize your settings here.",
+			ClosedBy:    "any",
+			Card:        true,
+			Variant:     ui.VariantElevated,
+		}) {
+			<span class="ui-block-sidebar-dialog-close">
+				@ui.IconButton(ui.IconButtonProps{
+					Label:   "Close",
+					Icon:    sidebarCloseIcon(),
+					Variant: ui.VariantTransparent,
+					Size:    ui.SizeSmall,
+					Attrs:   ui.DialogClose(d.dialogID),
+				})
+			</span>
+			@sidebarPanel(d)
+			<main class="ui-block-sidebar-dialog-main">
+				<header class="ui-block-sidebar-dialog-header">
+					if len(d.breadcrumbs) > 0 {
+						@shellBreadcrumb(d.breadcrumbs)
+					}
+				</header>
+				<div class="ui-block-sidebar-dialog-content">
+					@d.content
+				</div>
+			</main>
+		}
+	</div>
+}
+
+templ sidebarPanel(d sidebarViewData) {
+	<div class={ ui.Class("ui-block-sidebar", on(d.floating, "ui-block-sidebar-floating"), on(d.rail, "ui-block-sidebar-rail")) }>
+		if d.brand != "" || d.rail || d.search {
+			<div class="ui-block-sidebar-header">
+				if d.brand != "" || d.rail {
+					<div class="ui-block-sidebar-header-row">
+						if d.brand != "" {
+							<a class="ui-block-sidebar-brand" href={ d.brandHref }>
+								<span class="ui-block-sidebar-brand-mark" aria-hidden="true">@brandIcon()</span>
+								<span class="ui-block-sidebar-brand-text">
+									<span class="ui-block-sidebar-brand-name">{ d.brand }</span>
+									if d.brandMeta != "" {
+										<span class="ui-block-sidebar-brand-meta">{ d.brandMeta }</span>
+									}
+								</span>
+							</a>
+						}
+						if d.rail {
+							<label class="ui-block-sidebar-rail-toggle" title="Toggle sidebar rail">
+								<input class="ui-block-sidebar-rail-input" type="checkbox"/>
+								<span class="ui-block-sidebar-rail-icon" aria-hidden="true">@sidebarPanelLeftIcon()</span>
+								<span class="ui-block-sidebar-rail-label">Collapse sidebar</span>
+							</label>
+						}
+					</div>
+				}
+				if d.search {
+					<form class="ui-block-sidebar-search" role="search">
+						<label class="ui-block-sidebar-search-field">
+							<span class="ui-block-sidebar-search-label">Search</span>
+							<span class="ui-block-sidebar-search-icon" aria-hidden="true">@sidebarSearchIcon()</span>
+							<input class="ui-block-sidebar-search-input" type="search" name="search" placeholder={ d.searchPlaceholder } autocomplete="off"/>
+						</label>
+					</form>
+				}
+			</div>
+		}
+		<nav class="ui-block-sidebar-nav" aria-label="Sidebar">
+			if len(d.groups) > 0 {
+				for _, group := range d.groups {
+					@sidebarGroup(group, d.collapsibleSubmenus)
+				}
+			}
+		</nav>
+		if d.footer != nil {
+			<div class="ui-block-sidebar-footer">
+				@d.footer
+			</div>
+		}
+	</div>
+}
+
+templ sidebarGroup(g NavGroup, collapsibleSubmenus bool) {
+	if g.Collapsible && g.Title != "" {
+		<details class={ ui.Class("ui-block-sidebar-group", on(g.Bottom, "ui-block-sidebar-group-bottom"), on(g.HideWhenCollapsed, "ui-block-sidebar-group-rail-hidden")) } open?={ g.Open }>
+			<summary class="ui-block-sidebar-group-label">
+				<span class="ui-block-sidebar-label">{ g.Title }</span>
+				<span class="ui-block-sidebar-chevron" aria-hidden="true">@sidebarChevronIcon()</span>
+			</summary>
+			@sidebarList(g.Items, collapsibleSubmenus)
+		</details>
+	} else {
+		<section class={ ui.Class("ui-block-sidebar-group", on(g.Bottom, "ui-block-sidebar-group-bottom"), on(g.HideWhenCollapsed, "ui-block-sidebar-group-rail-hidden")) }>
+			if g.Title != "" {
+				<p class="ui-block-sidebar-group-label">{ g.Title }</p>
+			}
+			@sidebarList(g.Items, collapsibleSubmenus)
+		</section>
+	}
+}
+
+templ sidebarList(items []NavItem, collapsibleSubmenus bool) {
+	<ul class="ui-block-sidebar-list">
+		for _, item := range items {
+			@sidebarItem(item, collapsibleSubmenus)
+		}
+	</ul>
+}
+
+templ sidebarItem(item NavItem, collapsibleSubmenus bool) {
+	if len(item.Children) > 0 && collapsibleSubmenus {
+		<li class="ui-block-sidebar-item">
+			<details class="ui-block-sidebar-collapsible" open?={ item.Open }>
+				<summary class={ ui.Class("ui-block-sidebar-link", "ui-block-sidebar-summary", on(item.Active, "ui-block-sidebar-link-active")) }>
+					@sidebarItemContent(item)
+					<span class="ui-block-sidebar-toggle" aria-hidden="true">
+						<span class="ui-block-sidebar-plus">@sidebarPlusIcon()</span>
+						<span class="ui-block-sidebar-minus">@sidebarMinusIcon()</span>
+					</span>
+				</summary>
+				@sidebarSubmenu(item.Children)
+			</details>
+		</li>
+	} else {
+		<li class="ui-block-sidebar-item">
+			<a
+				class={ ui.Class("ui-block-sidebar-link", on(item.Active, "ui-block-sidebar-link-active")) }
+				href={ sidebarHref(item.Href) }
+				if item.Active {
+					aria-current="page"
+				}
+			>
+				@sidebarItemContent(item)
+			</a>
+			if len(item.Children) > 0 {
+				@sidebarSubmenu(item.Children)
+			}
+		</li>
+	}
+}
+
+templ sidebarSubmenu(items []NavItem) {
+	<ul class="ui-block-sidebar-submenu">
+		for _, item := range items {
+			<li class="ui-block-sidebar-item">
+				<a
+					class={ ui.Class("ui-block-sidebar-sublink", on(item.Active, "ui-block-sidebar-sublink-active")) }
+					href={ sidebarHref(item.Href) }
+					if item.Active {
+						aria-current="page"
+					}
+				>
+					@sidebarItemContent(item)
+				</a>
+			</li>
+		}
+	</ul>
+}
+
+templ sidebarItemContent(item NavItem) {
+	if item.Icon != nil {
+		<span class="ui-block-sidebar-icon" aria-hidden="true">@item.Icon</span>
+	}
+	<span class="ui-block-sidebar-label">{ item.Title }</span>
+	if item.Badge != "" {
+		<span class="ui-block-sidebar-badge">{ item.Badge }</span>
+	}
+}
+
+templ sidebarUserFooter() {
+	<a class="ui-block-sidebar-user" href="#">
+		<span class="ui-block-sidebar-user-avatar" aria-hidden="true">
+			@ui.Avatar(ui.AvatarProps{Squared: true, Alt: "CN"})
+		</span>
+		<span class="ui-block-sidebar-user-text">
+			<span class="ui-block-sidebar-user-name">shadcn</span>
+			<span class="ui-block-sidebar-user-meta">m@example.com</span>
+		</span>
+		<span class="ui-block-sidebar-user-toggle" aria-hidden="true">@sidebarChevronsUpDownIcon()</span>
+	</a>
+}
+
+templ sidebarSiteSearch(d sidebarViewData) {
+	<form class="ui-block-sidebar-search ui-block-shell-site-search" role="search">
+		<label class="ui-block-sidebar-search-field">
+			<span class="ui-block-sidebar-search-label">Search</span>
+			<span class="ui-block-sidebar-search-icon" aria-hidden="true">@sidebarSearchIcon()</span>
+			<input class="ui-block-sidebar-search-input" type="search" name="search" placeholder={ d.searchPlaceholder } autocomplete="off"/>
+		</label>
+	</form>
+}
+
+type sidebarPopoverAction struct {
+	Label string
+	Icon  templ.Component
+}
+
+func sidebarPopoverActionGroups() [][]sidebarPopoverAction {
+	return [][]sidebarPopoverAction{
+		{
+			{Label: "Customize Page", Icon: sidebarSettingsIcon()},
+			{Label: "Turn into wiki", Icon: sidebarBookIcon()},
+		},
+		{
+			{Label: "Copy Link", Icon: sidebarLinkIcon()},
+			{Label: "Duplicate", Icon: sidebarCopyIcon()},
+			{Label: "Move to", Icon: sidebarMoveIcon()},
+			{Label: "Move to Trash", Icon: sidebarTrashIcon()},
+		},
+		{
+			{Label: "Undo", Icon: sidebarUndoIcon()},
+			{Label: "View analytics", Icon: sidebarChartIcon()},
+			{Label: "Version History", Icon: sidebarHistoryIcon()},
+			{Label: "Show delete pages", Icon: sidebarTrashIcon()},
+			{Label: "Notifications", Icon: sidebarBellIcon()},
+		},
+		{
+			{Label: "Import", Icon: sidebarImportIcon()},
+			{Label: "Export", Icon: sidebarExportIcon()},
+		},
+	}
+}
+
+templ sidebarPopoverActions(d sidebarViewData) {
+	<div class="ui-block-sidebar-actions">
+		<span class="ui-block-sidebar-edit">Edit Oct 08</span>
+		@ui.IconButton(ui.IconButtonProps{
+			Label:   "Star page",
+			Icon:    sidebarStarIcon(),
+			Variant: ui.VariantTransparent,
+			Size:    ui.SizeSmall,
+		})
+		<span class="ui-block-sidebar-popover-anchor" style={ "--ui-block-sidebar-popover-anchor: --" + d.actionsID }>
+			@ui.IconButton(ui.IconButtonProps{
+				Label:   "Page actions",
+				Icon:    sidebarMoreIcon(),
+				Variant: ui.VariantTransparent,
+				Size:    ui.SizeSmall,
+				Attrs: templ.Attributes{
+					"commandfor":    d.actionsID,
+					"command":       "toggle-popover",
+					"aria-haspopup": "dialog",
+					"aria-controls": d.actionsID,
+				},
+			})
+			<div id={ d.actionsID } class="ui-block-sidebar-popover" popover="auto" role="dialog" aria-label="Page actions">
+				for _, group := range sidebarPopoverActionGroups() {
+					<div class="ui-block-sidebar-popover-group">
+						for _, action := range group {
+							<button type="button" class="ui-block-sidebar-popover-item" commandfor={ d.actionsID } command="hide-popover">
+								<span class="ui-block-sidebar-popover-icon" aria-hidden="true">@action.Icon</span>
+								<span>{ action.Label }</span>
+							</button>
+						}
+					</div>
+				}
+			</div>
+		</span>
+	</div>
+}
+
+templ sidebarDialogContent() {
+	for i := 0; i < 10; i++ {
+		<div class="ui-block-shell-placeholder"></div>
+	}
+}
+
+templ sidebarDefaultContent() {
+	<div class="ui-block-shell-placeholder-grid">
+		<div class="ui-block-shell-placeholder"></div>
+		<div class="ui-block-shell-placeholder"></div>
+		<div class="ui-block-shell-placeholder"></div>
+	</div>
+	<div class="ui-block-shell-placeholder ui-block-shell-placeholder-large"></div>
+}
+
+templ sidebarSplitContent() {
+	<div class="ui-block-shell-placeholder-stack">
+		<div class="ui-block-shell-placeholder ui-block-shell-placeholder-short"></div>
+		<div class="ui-block-shell-placeholder ui-block-shell-placeholder-large"></div>
+	</div>
+}
+
+templ sidebarSplitRight() {
+	<div class="ui-block-sidebar">
+		<div class="ui-block-sidebar-header ui-block-sidebar-header-user">
+			@sidebarUserFooter()
+		</div>
+		<nav class="ui-block-sidebar-nav" aria-label="Calendar">
+			@sidebarDatePicker()
+			<hr class="ui-block-sidebar-separator"/>
+			for _, cal := range sidebarDefaultCalendars() {
+				<details class="ui-block-sidebar-group" open?={ cal.Open }>
+					<summary class="ui-block-sidebar-group-label">
+						<span class="ui-block-sidebar-label">{ cal.Title }</span>
+						<span class="ui-block-sidebar-chevron" aria-hidden="true">@sidebarChevronIcon()</span>
+					</summary>
+					<ul class="ui-block-sidebar-list">
+						for _, item := range cal.Items {
+							<li class="ui-block-sidebar-item">
+								<a class="ui-block-sidebar-link" href="#">
+									<span class={ ui.Class("ui-block-sidebar-calendar-box", on(item.Active, "ui-block-sidebar-calendar-box-active")) } aria-hidden="true">
+										if item.Active {
+											@sidebarCheckIcon()
+										}
+									</span>
+									<span class="ui-block-sidebar-label">{ item.Title }</span>
+								</a>
+							</li>
+						}
+					</ul>
+				</details>
+				<hr class="ui-block-sidebar-separator"/>
+			}
+		</nav>
+		<div class="ui-block-sidebar-footer">
+			<a class="ui-block-sidebar-link" href="#">
+				<span class="ui-block-sidebar-icon" aria-hidden="true">@sidebarPlusIcon()</span>
+				<span class="ui-block-sidebar-label">New Calendar</span>
+			</a>
+		</div>
+	</div>
+}
+
+templ sidebarDatePicker() {
+	<div class="ui-block-sidebar-date">
+		@ui.TextField(ui.TextFieldProps{
+			Label:      "Date",
+			Name:       "date",
+			Type:       "date",
+			Value:      "2026-12-18",
+			InputAttrs: templ.Attributes{"autocomplete": "off"},
+		})
+	</div>
+}

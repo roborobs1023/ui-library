@@ -652,6 +652,843 @@ func TestEmptyState(t *testing.T) {
 	}
 }
 
+func TestSidebarVariantsMapToOfficialBlocks(t *testing.T) {
+	variants := map[SidebarVariant]string{
+		SidebarSimple:              "sidebar-01",
+		SidebarCollapsible:         "sidebar-02",
+		SidebarSubmenus:            "sidebar-03",
+		SidebarFloating:            "sidebar-04",
+		SidebarCollapsibleSubmenus: "sidebar-05",
+		SidebarIconRail:            "sidebar-07",
+		SidebarInset:               "sidebar-08",
+		SidebarPopover:             "sidebar-10",
+		SidebarDialog:              "sidebar-13",
+		SidebarRight:               "sidebar-14",
+		SidebarSplit:               "sidebar-15",
+		SidebarStickyHeader:        "sidebar-16",
+	}
+	for variant, want := range variants {
+		if string(variant) != want {
+			t.Errorf("sidebar variant = %q, want %q", variant, want)
+		}
+	}
+
+	ids := regexp.MustCompile(`sidebar-[0-9]+`)
+	zero := ids.ReplaceAllString(render(t, Sidebar(SidebarProps{})), "sidebar-ID")
+	simple := ids.ReplaceAllString(render(t, Sidebar(SidebarProps{Variant: SidebarSimple})), "sidebar-ID")
+	if zero != simple {
+		t.Error("zero Sidebar variant should render sidebar-01")
+	}
+}
+
+func TestSidebarVariants(t *testing.T) {
+	tests := []struct {
+		name    string
+		props   SidebarProps
+		want    []string
+		notWant []string
+	}{
+		{
+			name:  "sidebar-01 simple",
+			props: SidebarProps{Variant: SidebarSimple},
+			want: []string{
+				`ui-block-shell`,
+				`ui-block-sidebar`,
+				`Documentation`,
+				`v1.0.0`,
+				`ui-block-sidebar-search`,
+				`placeholder="Search the docs..."`,
+				`autocomplete="off"`,
+				`class="ui-block-sidebar-group-label">Getting Started</p>`,
+				`ui-block-sidebar-link-active`,
+				`aria-current="page"`,
+				`Data Fetching`,
+				`ui-block-shell-breadcrumb`,
+				`ui-drawer`,
+				`ui-block-shell-trigger`,
+				`aria-label="Open navigation"`,
+				`aria-haspopup="dialog"`,
+				`command="show-modal"`,
+			},
+			notWant: []string{
+				`ui-block-sidebar-submenu`, `ui-block-sidebar-summary`,
+				`ui-block-sidebar-floating`, `<details`, `ui-block-sidebar-plus`,
+			},
+		},
+		{
+			name:  "sidebar-02 collapsible",
+			props: SidebarProps{Variant: SidebarCollapsible},
+			want: []string{
+				`ui-block-sidebar-search`,
+				`<details class="ui-block-sidebar-group" open>`,
+				`summary class="ui-block-sidebar-group-label"`,
+				`ui-block-sidebar-chevron`,
+				`Getting Started`,
+				`aria-current="page"`,
+			},
+			notWant: []string{
+				`ui-block-sidebar-submenu`, `ui-block-sidebar-summary`,
+				`ui-block-sidebar-floating`, `ui-block-sidebar-plus`,
+			},
+		},
+		{
+			name:  "sidebar-03 submenus",
+			props: SidebarProps{Variant: SidebarSubmenus},
+			want: []string{
+				`ui-block-sidebar-submenu`,
+				`ui-block-sidebar-sublink`,
+				`ui-block-sidebar-sublink-active`,
+				`aria-current="page"`,
+				`Data Fetching`,
+				`Getting Started`,
+			},
+			notWant: []string{
+				`ui-block-sidebar-search`, `Search the docs...`,
+				`ui-block-sidebar-summary`, `ui-block-sidebar-group-label`,
+				`ui-block-sidebar-floating`,
+			},
+		},
+		{
+			name:  "sidebar-04 floating",
+			props: SidebarProps{Variant: SidebarFloating},
+			want: []string{
+				`ui-block-sidebar-floating`,
+				`ui-block-sidebar-submenu`,
+				`ui-block-sidebar-sublink-active`,
+				`aria-current="page"`,
+			},
+			notWant: []string{
+				`ui-block-sidebar-search`, `ui-block-sidebar-summary`,
+				`ui-block-sidebar-group-label`,
+			},
+		},
+		{
+			name:  "sidebar-05 collapsible submenus",
+			props: SidebarProps{Variant: SidebarCollapsibleSubmenus},
+			want: []string{
+				`ui-block-sidebar-search`,
+				`ui-block-sidebar-collapsible`,
+				`<details class="ui-block-sidebar-collapsible" open>`,
+				`ui-block-sidebar-summary`,
+				`ui-block-sidebar-plus`,
+				`ui-block-sidebar-minus`,
+				`ui-block-sidebar-submenu`,
+				`aria-current="page"`,
+				`Data Fetching`,
+			},
+			notWant: []string{
+				`ui-block-sidebar-floating`, `ui-block-sidebar-group-label`,
+			},
+		},
+		{
+			name:  "sidebar-07 icon rail",
+			props: SidebarProps{Variant: SidebarIconRail},
+			want: []string{
+				`ui-block-sidebar-rail`,
+				`ui-block-sidebar-rail-toggle`,
+				`ui-block-sidebar-rail-input`,
+				`ui-block-sidebar-rail-icon`,
+				`ui-block-sidebar-rail-label">Collapse sidebar</span>`,
+				`type="checkbox"`,
+				`Acme Inc`,
+				`Enterprise`,
+				`Platform`,
+				`Playground`,
+				`Models`,
+				`Documentation`,
+				`History`,
+				`Genesis`,
+				`ui-block-sidebar-icon`,
+				`ui-block-sidebar-link-active`,
+				`aria-current="page"`,
+				`ui-block-sidebar-group-rail-hidden`,
+				`Projects`,
+				`Design Engineering`,
+				`ui-block-sidebar-footer`,
+				`ui-block-sidebar-user`,
+				`shadcn`,
+				`m@example.com`,
+				`CN`,
+				`ui-block-sidebar-user-toggle`,
+			},
+			notWant: []string{
+				`ui-block-sidebar-search`, `ui-block-sidebar-floating`,
+				`ui-block-shell-inset`, `ui-block-sidebar-group-bottom`,
+			},
+		},
+		{
+			name:  "sidebar-08 inset",
+			props: SidebarProps{Variant: SidebarInset},
+			want: []string{
+				`ui-block-shell-inset`,
+				`Acme Inc`,
+				`Enterprise`,
+				`Platform`,
+				`Playground`,
+				`ui-block-sidebar-collapsible`,
+				`ui-block-sidebar-summary`,
+				`ui-block-sidebar-link-active`,
+				`ui-block-sidebar-icon`,
+				`Projects`,
+				`Sales &amp; Marketing`,
+				`ui-block-sidebar-group-bottom`,
+				`Support`,
+				`Feedback`,
+				`ui-block-sidebar-footer`,
+				`shadcn`,
+				`m@example.com`,
+			},
+			notWant: []string{
+				`ui-block-sidebar-search`, `ui-block-sidebar-rail`,
+				`ui-block-sidebar-group-rail-hidden`, `ui-block-sidebar-floating`,
+			},
+		},
+		{
+			name:  "sidebar-10 popover",
+			props: SidebarProps{Variant: SidebarPopover},
+			want: []string{
+				`ui-block-shell`,
+				`<aside class="ui-block-shell-sidebar">`,
+				`ui-block-shell-placeholder-stack`,
+				`ui-block-shell-placeholder-short`,
+				`Acme Inc`,
+				`Enterprise`,
+				`Search`,
+				`Ask AI`,
+				`Home`,
+				`Inbox`,
+				`>10</span>`,
+				`Favorites`,
+				`Workspaces`,
+				`<details class="ui-block-sidebar-collapsible">`,
+				`Personal Life Management`,
+				`<span class="ui-block-shell-breadcrumb-current" aria-current="page">Project Management &amp; Task Tracking</span>`,
+				`ui-block-sidebar-group-bottom`,
+				`Templates`,
+				`Trash`,
+				`Help`,
+				`ui-block-sidebar-actions`,
+				`ui-block-sidebar-edit">Edit Oct 08</span>`,
+				`aria-label="Star page"`,
+				`aria-label="Page actions"`,
+				`command="toggle-popover"`,
+				`aria-haspopup="dialog"`,
+				`ui-block-sidebar-popover-anchor`,
+				`--ui-block-sidebar-popover-anchor: --sidebar-popover-`,
+				`class="ui-block-sidebar-popover" popover="auto" role="dialog" aria-label="Page actions"`,
+				`ui-block-sidebar-popover-group`,
+				`ui-block-sidebar-popover-item`,
+				`command="hide-popover"`,
+				`Customize Page`,
+				`Turn into wiki`,
+				`Copy Link`,
+				`Duplicate`,
+				`Move to`,
+				`Move to Trash`,
+				`Undo`,
+				`View analytics`,
+				`Version History`,
+				`Show delete pages`,
+				`Notifications`,
+				`Import`,
+				`Export`,
+			},
+			notWant: []string{
+				`ui-block-sidebar-search`, `ui-block-sidebar-rail`,
+				`ui-block-sidebar-floating`, `ui-block-shell-inset`,
+				`ui-block-sidebar-footer`, `ui-block-shell-trigger-right`,
+				`ui-block-shell-sticky`, `ui-block-shell-site-header`,
+				`Build Your Application`, `ui-block-sidebar-date`,
+				`type="date"`,
+			},
+		},
+		{
+			name:  "sidebar-13 dialog",
+			props: SidebarProps{Variant: SidebarDialog},
+			want: []string{
+				`ui-block-sidebar-dialog`,
+				`ui-block-sidebar-dialog-close`,
+				`ui-dialog ui-card ui-elevated`,
+				`closedby="any"`,
+				`Open settings`,
+				`command="show-modal"`,
+				`aria-haspopup="dialog"`,
+				`aria-controls="sidebar-dialog-`,
+				`aria-labelledby="sidebar-dialog-`,
+				`>Settings</h2>`,
+				`Customize your settings here.`,
+				`ui-block-sidebar`,
+				`Notifications`,
+				`Navigation`,
+				`Home`,
+				`Appearance`,
+				`Messages &amp; media`,
+				`Language &amp; region`,
+				`Accessibility`,
+				`Mark as read`,
+				`Audio &amp; video`,
+				`Connected accounts`,
+				`Privacy &amp; visibility`,
+				`Advanced`,
+				`ui-block-sidebar-link-active`,
+				`aria-current="page"`,
+				`ui-block-sidebar-dialog-main`,
+				`ui-block-sidebar-dialog-header`,
+				`ui-block-sidebar-dialog-content`,
+				`ui-block-shell-breadcrumb`,
+				`Settings`,
+				`ui-block-shell-placeholder`,
+				`aria-label="Close"`,
+				`command="close"`,
+			},
+			notWant: []string{
+				`ui-block-shell-sidebar`, `ui-block-shell-trigger`,
+				`ui-block-shell-header`, `ui-block-shell-main`,
+				`ui-drawer`, `ui-block-sidebar-search`,
+				`ui-block-sidebar-brand`, `ui-block-sidebar-footer`,
+				`ui-block-sidebar-rail`, `ui-block-sidebar-floating`,
+				`ui-block-sidebar-popover`, `ui-block-shell-placeholder-grid`,
+				`Build Your Application`, `Data Fetching`,
+			},
+		},
+		{
+			name:  "sidebar-14 right",
+			props: SidebarProps{Variant: SidebarRight},
+			want: []string{
+				`ui-block-shell-split`,
+				`<aside class="ui-block-shell-sidebar-right">`,
+				`ui-block-sidebar`,
+				`ui-block-shell-trigger-right`,
+				`Table of Contents`,
+				`Getting Started`,
+				`Installation`,
+				`Build Your Application`,
+				`Data Fetching`,
+				`ui-block-sidebar-sublink-active`,
+				`aria-current="page"`,
+				`Edge Runtime`,
+				`Contribution Guide`,
+				`ui-drawer ui-inline-end`,
+				`ui-block-shell-placeholder`,
+			},
+			notWant: []string{
+				`<aside class="ui-block-shell-sidebar">`,
+				`ui-block-sidebar-brand`, `ui-block-sidebar-header`,
+				`ui-block-sidebar-search`, `ui-block-sidebar-footer`,
+				`ui-block-sidebar-rail`, `ui-block-sidebar-floating`,
+				`ui-block-shell-inset`,
+			},
+		},
+		{
+			name:  "sidebar-15 split",
+			props: SidebarProps{Variant: SidebarSplit},
+			want: []string{
+				`ui-block-shell-split`,
+				`ui-block-shell-sticky`,
+				`<aside class="ui-block-shell-sidebar">`,
+				`<aside class="ui-block-shell-sidebar-right">`,
+				`ui-block-shell-placeholder-stack`,
+				`ui-block-shell-placeholder-short`,
+				`Acme Inc`,
+				`Enterprise`,
+				`Search`,
+				`Ask AI`,
+				`Home`,
+				`Inbox`,
+				`>10</span>`,
+				`Favorites`,
+				`<span class="ui-block-shell-breadcrumb-current" aria-current="page">Project Management &amp; Task Tracking</span>`,
+				`Workspaces`,
+				`Personal Life Management`,
+				`Daily Journal &amp; Reflection`,
+				`ui-block-sidebar-group-bottom`,
+				`Templates`,
+				`Trash`,
+				`Help`,
+				`ui-block-sidebar-header-user`,
+				`shadcn`,
+				`m@example.com`,
+				`CN`,
+				`ui-block-sidebar-date`,
+				`<span class="ui-label">Date</span>`,
+				`type="date"`,
+				`name="date"`,
+				`value="2026-12-18"`,
+				`autocomplete="off"`,
+				`ui-block-sidebar-calendar-box-active`,
+				`ui-block-sidebar-separator`,
+				`My Calendars`,
+				`Personal`,
+				`Favorites`,
+				`Holidays`,
+				`Other`,
+				`Deadlines`,
+				`New Calendar`,
+			},
+			notWant: []string{
+				`ui-block-sidebar-search`, `ui-block-sidebar-rail`,
+				`ui-block-sidebar-floating`, `ui-block-shell-inset`,
+				`ui-block-shell-trigger-right`, `Build Your Application`,
+				`December 2026`, `ui-block-sidebar-calendar-grid`,
+				`ui-block-sidebar-calendar-day`, `<table`,
+			},
+		},
+		{
+			name:  "sidebar-16 sticky header",
+			props: SidebarProps{Variant: SidebarStickyHeader},
+			want: []string{
+				`ui-block-shell-site-header`,
+				`<header class="ui-block-shell-header">`,
+				`Build Your Application`,
+				`Data Fetching`,
+				`ui-block-shell-site-search`,
+				`role="search"`,
+				`type="search"`,
+				`name="search"`,
+				`placeholder="Type to search..."`,
+				`autocomplete="off"`,
+				`ui-block-sidebar-search-label">Search</span>`,
+				`Acme Inc`,
+				`Enterprise`,
+				`Platform`,
+				`Playground`,
+				`<details class="ui-block-sidebar-collapsible" open>`,
+				`ui-block-sidebar-link-active`,
+				`History`,
+				`Models`,
+				`Projects`,
+				`Design Engineering`,
+				`Support`,
+				`Feedback`,
+				`ui-block-sidebar-group-bottom`,
+				`ui-block-sidebar-footer`,
+				`shadcn`,
+				`m@example.com`,
+				`CN`,
+			},
+			notWant: []string{
+				`ui-block-shell-inset`, `ui-block-shell-split`,
+				`ui-block-sidebar-rail`, `ui-block-sidebar-floating`,
+				`ui-block-shell-trigger-right`, `ui-block-shell-sticky`,
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			html := render(t, Sidebar(tt.props))
+			for _, want := range tt.want {
+				if !strings.Contains(html, want) {
+					t.Errorf("Sidebar output missing %q:\n%s", want, html)
+				}
+			}
+			for _, no := range tt.notWant {
+				if strings.Contains(html, no) {
+					t.Errorf("Sidebar output should not contain %q:\n%s", no, html)
+				}
+			}
+			if tt.props.Variant == SidebarDialog {
+				return
+			}
+			trigger := regexp.MustCompile(`(?s)<button\b[^>]*aria-label="(Open navigation|Open right navigation)"[^>]*>`).FindString(html)
+			if trigger == "" {
+				t.Fatalf("mobile navigation trigger missing:\n%s", html)
+			}
+			match := regexp.MustCompile(`commandfor="(sidebar-[0-9]+)"`).FindStringSubmatch(trigger)
+			if len(match) != 2 {
+				t.Fatalf("mobile navigation trigger has no drawer target: %s", trigger)
+			}
+			drawerID := match[1]
+			drawerTitle := "Navigation"
+			if strings.Contains(trigger, `aria-label="Open right navigation"`) {
+				drawerTitle = "Right navigation"
+			}
+			for _, want := range []string{`id="` + drawerID + `"`, `aria-labelledby="` + drawerID + `-title"`, `>` + drawerTitle + `</h2>`} {
+				if !strings.Contains(html, want) {
+					t.Errorf("mobile drawer missing %q:\n%s", want, html)
+				}
+			}
+			if !strings.Contains(trigger, `aria-controls="`+drawerID+`"`) {
+				t.Errorf("mobile navigation trigger missing aria-controls for %q: %s", drawerID, trigger)
+			}
+		})
+	}
+}
+
+func TestSidebarOptions(t *testing.T) {
+	html := render(t, Sidebar(SidebarProps{
+		Variant:           SidebarSimple,
+		Brand:             "Acme Inc.",
+		BrandMeta:         "Workspace",
+		BrandHref:         "/docs",
+		SearchPlaceholder: "Search projects...",
+		Groups: []NavGroup{
+			{Title: "Workspace", Collapsible: true, Open: true, Items: []NavItem{
+				{Title: "Overview", Href: "/overview", Active: true, Badge: "3"},
+				{Title: "Projects", Href: "/projects", Icon: ui.Text("icon")},
+			}},
+			{Title: "Hidden", Items: []NavItem{{Title: "Secret", Href: "/secret"}}},
+		},
+		Breadcrumbs: []BreadcrumbItem{
+			{Title: "Workspace", Href: "/workspace"},
+			{Title: "Overview"},
+		},
+		Content: ui.Text("Custom workspace content"),
+		Footer:  ui.Text("Custom footer content"),
+		Attrs:   templ.Attributes{"id": "custom-sidebar"},
+	}))
+	for _, want := range []string{
+		`id="custom-sidebar"`,
+		`href="/docs"`,
+		`Acme Inc.`,
+		`Workspace`,
+		`placeholder="Search projects..."`,
+		`<details class="ui-block-sidebar-group" open>`,
+		`href="/overview"`,
+		`ui-block-sidebar-link-active`,
+		`>3</span>`,
+		`href="/projects"`,
+		`icon`,
+		`href="/secret"`,
+		`href="/workspace"`,
+		`aria-current="page"`,
+		`Custom workspace content`,
+		`ui-block-sidebar-footer`,
+		`Custom footer content`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("Sidebar options output missing %q:\n%s", want, html)
+		}
+	}
+	for _, no := range []string{
+		`Getting Started`, `Data Fetching`, `Build Your Application`,
+		`Search the docs...`, `ui-block-shell-placeholder`,
+	} {
+		if strings.Contains(html, no) {
+			t.Errorf("Sidebar options output should not contain %q:\n%s", no, html)
+		}
+	}
+
+	noSearch := render(t, Sidebar(SidebarProps{Variant: SidebarSimple, NoSearch: true}))
+	if strings.Contains(noSearch, `ui-block-sidebar-search`) ||
+		strings.Contains(noSearch, `Search the docs...`) {
+		t.Errorf("NoSearch should hide the search form:\n%s", noSearch)
+	}
+
+	empty := render(t, Sidebar(SidebarProps{
+		Variant:     SidebarSimple,
+		Groups:      []NavGroup{},
+		Breadcrumbs: []BreadcrumbItem{},
+	}))
+	for _, no := range []string{`ui-block-sidebar-group`, `ui-block-sidebar-list`, `ui-block-shell-breadcrumb`} {
+		if strings.Contains(empty, no) {
+			t.Errorf("Empty groups and breadcrumbs should hide %q:\n%s", no, empty)
+		}
+	}
+
+	customFooter := render(t, Sidebar(SidebarProps{
+		Variant: SidebarIconRail,
+		Footer:  ui.Text("Custom rail footer"),
+	}))
+	if !strings.Contains(customFooter, `Custom rail footer`) ||
+		strings.Contains(customFooter, `m@example.com`) {
+		t.Errorf("Custom Footer should replace the default user footer:\n%s", customFooter)
+	}
+
+	customRight := render(t, Sidebar(SidebarProps{
+		Variant: SidebarSplit,
+		Right:   ui.Text("Custom split right"),
+	}))
+	if !strings.Contains(customRight, `Custom split right`) ||
+		!strings.Contains(customRight, `<aside class="ui-block-shell-sidebar-right">`) ||
+		strings.Contains(customRight, `ui-block-sidebar-date`) ||
+		strings.Contains(customRight, `type="date"`) {
+		t.Errorf("Right should replace the default split right panel:\n%s", customRight)
+	}
+
+	stickySearch := render(t, Sidebar(SidebarProps{
+		Variant:           SidebarStickyHeader,
+		SearchPlaceholder: "Search API...",
+	}))
+	if !strings.Contains(stickySearch, `placeholder="Search API..."`) ||
+		strings.Contains(stickySearch, `Type to search...`) {
+		t.Errorf("SearchPlaceholder should change the sticky site header search:\n%s", stickySearch)
+	}
+	stickyNoSearch := render(t, Sidebar(SidebarProps{Variant: SidebarStickyHeader, NoSearch: true}))
+	if strings.Contains(stickyNoSearch, `ui-block-shell-site-search`) ||
+		strings.Contains(stickyNoSearch, `Type to search...`) ||
+		strings.Contains(stickyNoSearch, `role="search"`) {
+		t.Errorf("NoSearch should hide the sticky site header search:\n%s", stickyNoSearch)
+	}
+}
+
+func TestSidebarPopoverActions(t *testing.T) {
+	html := render(t, Sidebar(SidebarProps{Variant: SidebarPopover}))
+	trigger := regexp.MustCompile(`(?s)<button\b[^>]*aria-label="Page actions"[^>]*>`).FindString(html)
+	if trigger == "" {
+		t.Fatalf("popover trigger missing:\n%s", html)
+	}
+	match := regexp.MustCompile(`commandfor="([^"]+)"`).FindStringSubmatch(trigger)
+	if len(match) != 2 {
+		t.Fatalf("popover trigger has no target: %s", trigger)
+	}
+	id := match[1]
+	if !strings.HasPrefix(id, "sidebar-popover-") {
+		t.Errorf("popover target id = %q, want sidebar-popover-*", id)
+	}
+	for _, want := range []string{
+		`id="` + id + `"`,
+		`aria-controls="` + id + `"`,
+		`--ui-block-sidebar-popover-anchor: --` + id,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("popover output missing %q:\n%s", want, html)
+		}
+	}
+	if got := strings.Count(html, `command="hide-popover"`); got != 13 {
+		t.Errorf("popover action buttons = %d, want 13", got)
+	}
+	if got := strings.Count(html, `commandfor="`+id+`"`); got != 14 {
+		t.Errorf("controls targeting %q = %d, want 14 (trigger plus 13 actions)", id, got)
+	}
+
+	second := render(t, Sidebar(SidebarProps{Variant: SidebarPopover}))
+	secondTrigger := regexp.MustCompile(`(?s)<button\b[^>]*aria-label="Page actions"[^>]*>`).FindString(second)
+	secondMatch := regexp.MustCompile(`commandfor="([^"]+)"`).FindStringSubmatch(secondTrigger)
+	if len(secondMatch) != 2 {
+		t.Fatalf("second popover trigger has no target: %s", secondTrigger)
+	}
+	if secondMatch[1] == id {
+		t.Fatalf("two popover sidebars should use distinct target ids, both got %q", id)
+	}
+	if !strings.Contains(second, `--ui-block-sidebar-popover-anchor: --`+secondMatch[1]) ||
+		!strings.Contains(second, `id="`+secondMatch[1]+`"`) {
+		t.Errorf("second popover should use its own anchor and id:\n%s", second)
+	}
+}
+
+func TestSidebarDialog(t *testing.T) {
+	html := render(t, Sidebar(SidebarProps{Variant: SidebarDialog}))
+	trigger := regexp.MustCompile(`(?s)<button\b[^>]*>Open settings</button>`).FindString(html)
+	if trigger == "" {
+		t.Fatalf("dialog trigger missing:\n%s", html)
+	}
+	match := regexp.MustCompile(`commandfor="([^"]+)"`).FindStringSubmatch(trigger)
+	if len(match) != 2 || !strings.HasPrefix(match[1], "sidebar-dialog-") {
+		t.Fatalf("dialog trigger has no dialog target: %s", trigger)
+	}
+	id := match[1]
+	for _, want := range []string{
+		`id="` + id + `"`,
+		`aria-controls="` + id + `"`,
+		`aria-labelledby="` + id + `-title"`,
+		`aria-describedby="` + id + `-description"`,
+		`id="` + id + `-title"`,
+		`id="` + id + `-description"`,
+		`closedby="any"`,
+		`command="show-modal"`,
+		`command="close"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("dialog output missing %q:\n%s", want, html)
+		}
+	}
+	if got := strings.Count(html, `commandfor="`+id+`"`); got != 2 {
+		t.Errorf("controls targeting %q = %d, want 2 (open and close)", id, got)
+	}
+	if got := strings.Count(html, `class="ui-block-shell-placeholder"`); got != 10 {
+		t.Errorf("dialog default placeholder panels = %d, want 10", got)
+	}
+	active := regexp.MustCompile(`(?s)<a\b[^>]*ui-block-sidebar-link-active[^>]*>.*?</a>`).FindString(html)
+	if !strings.Contains(active, "Messages &amp; media") {
+		t.Errorf("dialog active link should be Messages & media: %s", active)
+	}
+
+	second := render(t, Sidebar(SidebarProps{Variant: SidebarDialog}))
+	secondTrigger := regexp.MustCompile(`(?s)<button\b[^>]*>Open settings</button>`).FindString(second)
+	secondMatch := regexp.MustCompile(`commandfor="([^"]+)"`).FindStringSubmatch(secondTrigger)
+	if len(secondMatch) != 2 {
+		t.Fatalf("second dialog trigger has no target: %s", secondTrigger)
+	}
+	if secondMatch[1] == id {
+		t.Fatalf("two dialogs should use distinct ids, both got %q", id)
+	}
+
+	custom := render(t, Sidebar(SidebarProps{
+		Variant:     SidebarDialog,
+		Breadcrumbs: []BreadcrumbItem{{Title: "Preferences"}},
+		Groups: []NavGroup{{Items: []NavItem{
+			{Title: "Profile", Href: "#", Active: true},
+		}}},
+		Content: ui.Text("Custom settings content"),
+		Attrs:   templ.Attributes{"data-dialog": "settings"},
+	}))
+	for _, want := range []string{
+		`Custom settings content`, `Preferences`, `Profile`,
+		`ui-block-sidebar-link-active`, `aria-current="page"`,
+		`data-dialog="settings"`,
+	} {
+		if !strings.Contains(custom, want) {
+			t.Errorf("custom dialog output missing %q:\n%s", want, custom)
+		}
+	}
+	for _, no := range []string{`Notifications`, `Messages &amp; media`, `ui-block-shell-placeholder`} {
+		if strings.Contains(custom, no) {
+			t.Errorf("custom dialog output should not contain %q:\n%s", no, custom)
+		}
+	}
+}
+
+func TestAppShellPrimitive(t *testing.T) {
+	html := render(t, AppShell(AppShellProps{
+		Sidebar:      ui.Text("Left navigation"),
+		SidebarRight: ui.Text("Right panel"),
+		Breadcrumbs: []BreadcrumbItem{
+			{Title: "Workspace", Href: "/workspace"},
+			{Title: "Overview"},
+		},
+		HeaderActions: ui.Button(ui.ButtonProps{Label: "New project"}),
+		Inset:         true,
+		StickyHeader:  true,
+		Attrs:         templ.Attributes{"id": "app-shell"},
+	}, ui.Text("Main content")))
+
+	for _, want := range []string{
+		`ui-block-shell-inset`,
+		`ui-block-shell-sticky`,
+		`ui-block-shell-split`,
+		`id="app-shell"`,
+		`<aside class="ui-block-shell-sidebar">`,
+		`<aside class="ui-block-shell-sidebar-right">`,
+		`class="ui-block-shell-breadcrumb"`,
+		`href="/workspace"`,
+		`aria-current="page"`,
+		`>Overview</span>`,
+		`ui-block-shell-header-actions`,
+		`>New project</button>`,
+		`Main content`,
+		`Right panel`,
+		`ui-drawer`,
+		`>Navigation</h2>`,
+		`ui-block-shell-trigger`,
+		`aria-label="Open navigation"`,
+		`aria-haspopup="dialog"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("AppShell output missing %q:\n%s", want, html)
+		}
+	}
+	if got := strings.Count(html, "Left navigation"); got != 2 {
+		t.Errorf("sidebar slot rendered %d times, want 2 (desktop and drawer):\n%s", got, html)
+	}
+	trigger := regexp.MustCompile(`(?s)<button\b[^>]*aria-label="Open navigation"[^>]*>`).FindString(html)
+	match := regexp.MustCompile(`commandfor="(sidebar-[0-9]+)"`).FindStringSubmatch(trigger)
+	if len(match) != 2 || !strings.Contains(html, `id="`+match[1]+`"`) ||
+		!strings.Contains(trigger, `aria-controls="`+match[1]+`"`) {
+		t.Errorf("AppShell drawer trigger does not target its drawer: %s", trigger)
+	}
+
+	plain := render(t, AppShell(AppShellProps{}, ui.Text("Plain body")))
+	for _, want := range []string{`ui-block-shell-main`, `Plain body`} {
+		if !strings.Contains(plain, want) {
+			t.Errorf("Plain AppShell output missing %q:\n%s", want, plain)
+		}
+	}
+	for _, no := range []string{`Open navigation`, `ui-drawer`, `ui-block-shell-sidebar`, `ui-block-shell-split`} {
+		if strings.Contains(plain, no) {
+			t.Errorf("Plain AppShell output should not contain %q:\n%s", no, plain)
+		}
+	}
+}
+
+func TestBlockShellDrawerCSS(t *testing.T) {
+	css := readFile(t, filepath.Join("..", "assets", "blocks.css"))
+	if !strings.Contains(css, ".ui-block-shell dialog.ui-drawer:not([open])") {
+		t.Error("blocks.css must hide closed drawers for every block shell, including custom Sidebar content")
+	}
+}
+
+func TestAppShellSiteHeader(t *testing.T) {
+	html := render(t, AppShell(AppShellProps{
+		Sidebar:       ui.Text("Left navigation"),
+		SiteHeader:    true,
+		Breadcrumbs:   []BreadcrumbItem{{Title: "Workspace", Href: "/workspace"}, {Title: "Overview"}},
+		HeaderActions: ui.Text("Header action"),
+	}, ui.Text("Main content")))
+
+	for _, want := range []string{
+		`ui-block-shell-site-header`,
+		`<header class="ui-block-shell-header">`,
+		`ui-block-shell-header-actions`,
+		`Header action`,
+		`Main content`,
+		`ui-block-shell-trigger`,
+		`aria-label="Open navigation"`,
+		`ui-drawer`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("AppShell site header output missing %q:\n%s", want, html)
+		}
+	}
+	if got := strings.Count(html, `<header class="ui-block-shell-header">`); got != 1 {
+		t.Errorf("site header rendered %d times, want 1:\n%s", got, html)
+	}
+	headerAt := strings.Index(html, `<header class="ui-block-shell-header">`)
+	asideAt := strings.Index(html, `<aside class="ui-block-shell-sidebar">`)
+	if headerAt < 0 || asideAt < 0 || headerAt > asideAt {
+		t.Errorf("site header should render before the sidebar:\n%s", html)
+	}
+}
+
+func TestAppShellRightDrawer(t *testing.T) {
+	html := render(t, AppShell(AppShellProps{
+		SidebarRight:       ui.Text("Right sidebar content"),
+		SidebarRightDrawer: true,
+		Breadcrumbs:        []BreadcrumbItem{{Title: "Workspace"}},
+	}, ui.Text("Main content")))
+
+	for _, want := range []string{
+		`ui-block-shell-split`,
+		`<aside class="ui-block-shell-sidebar-right">`,
+		`ui-block-shell-trigger-right`,
+		`ui-drawer ui-inline-end`,
+		`aria-label="Open right navigation"`,
+		`>Right navigation</h2>`,
+		`Main content`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("AppShell right drawer output missing %q:\n%s", want, html)
+		}
+	}
+	if got := strings.Count(html, "Right sidebar content"); got != 2 {
+		t.Errorf("right sidebar slot rendered %d times, want 2 (desktop and drawer):\n%s", got, html)
+	}
+	if strings.Contains(html, `<aside class="ui-block-shell-sidebar">`) {
+		t.Errorf("right-only AppShell should not render a left sidebar:\n%s", html)
+	}
+	trigger := regexp.MustCompile(`(?s)<button\b[^>]*aria-label="Open right navigation"[^>]*>`).FindString(html)
+	match := regexp.MustCompile(`commandfor="(sidebar-[0-9]+)"`).FindStringSubmatch(trigger)
+	if len(match) != 2 || !strings.Contains(html, `id="`+match[1]+`"`) ||
+		!strings.Contains(trigger, `aria-controls="`+match[1]+`"`) {
+		t.Errorf("right drawer trigger does not target its drawer: %s", trigger)
+	}
+
+	both := render(t, AppShell(AppShellProps{
+		Sidebar:            ui.Text("Left sidebar content"),
+		SidebarRight:       ui.Text("Right sidebar content"),
+		SidebarRightDrawer: true,
+	}, ui.Text("Main content")))
+	for _, want := range []string{
+		`aria-label="Open navigation"`,
+		`aria-label="Open right navigation"`,
+		`>Navigation</h2>`,
+		`>Right navigation</h2>`,
+	} {
+		if !strings.Contains(both, want) {
+			t.Errorf("AppShell with both drawers missing %q:\n%s", want, both)
+		}
+	}
+}
+
 var (
 	cssClassRe      = regexp.MustCompile(`\.ui-block-[a-z0-9-]+`)
 	templateClassRe = regexp.MustCompile(`ui-block-[a-z0-9-]+`)

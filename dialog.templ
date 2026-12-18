@@ -7,6 +7,9 @@ templ Dialog(p DialogProps, children ...templ.Component) {
 		class={ Class("ui-dialog", on(p.Card, "ui-card"), p.Variant.Class()) }
 		closedby={ p.ClosedBy }
 		aria-labelledby={ p.ID + "-title" }
+		if p.Description != "" {
+			aria-describedby={ p.ID + "-description" }
+		}
 		if p.Alert {
 			role="alertdialog"
 			aria-modal="true"
@@ -16,7 +19,7 @@ templ Dialog(p DialogProps, children ...templ.Component) {
 		<hgroup>
 			<h2 id={ p.ID + "-title" } class="ui-h4">{ p.Title }</h2>
 			if p.Description != "" {
-				<p>{ p.Description }</p>
+				<p id={ p.ID + "-description" }>{ p.Description }</p>
 			}
 		</hgroup>
 		<div class="ui-content">
