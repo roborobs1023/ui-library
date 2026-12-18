@@ -19,7 +19,7 @@ templ blocksPage(theme string) {
 					@ui.Heading(ui.HeadingProps{Level: 1, Text: "Blocks"})
 					@ui.Paragraph(ui.ParagraphProps{
 						Size: ui.SizeLarge,
-						Text: "Auth, sidebar and layout blocks built from ui components. This page shows the shared primitives, login-01 to login-05, signup-01 to signup-05, sidebar-01 to sidebar-05, sidebar-07, sidebar-08, sidebar-10, sidebar-13, sidebar-14, sidebar-15 and sidebar-16. Resize the window to check the narrow layout and mobile sidebar drawer, and use the theme switch to check light and dark.",
+						Text: "Auth, sidebar and layout blocks built from ui components. This page shows the shared primitives, login-01 to login-05, signup-01 to signup-05, sidebar-01 to sidebar-05, sidebar-07, sidebar-08, sidebar-10, sidebar-11, sidebar-13, sidebar-14, sidebar-15 and sidebar-16. Resize the window to check the narrow layout and mobile sidebar drawer, and use the theme switch to check light and dark.",
 					})
 				</div>
 				<div class="gallery-row">
@@ -29,7 +29,7 @@ templ blocksPage(theme string) {
 			</div>
 		</header>
 		<main class="gallery">
-			@demoSection("blocks-sidebar", "Sidebar blocks", "SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating and SidebarCollapsibleSubmenus render sidebar-01 to sidebar-05. SidebarIconRail renders sidebar-07 with a collapsible icon rail, SidebarInset renders sidebar-08 with an inset content area and secondary navigation, SidebarPopover renders sidebar-10 with workspace navigation and page actions in a popover, SidebarDialog renders sidebar-13 with a centered trigger and a native settings dialog, SidebarRight renders sidebar-14 with a right sidebar, SidebarSplit renders sidebar-15 with left and right sidebars, and SidebarStickyHeader renders sidebar-16 with a full-width sticky site header and search form.",
+			@demoSection("blocks-sidebar", "Sidebar blocks", "SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating and SidebarCollapsibleSubmenus render sidebar-01 to sidebar-05. SidebarIconRail renders sidebar-07 with a collapsible icon rail, SidebarInset renders sidebar-08 with an inset content area and secondary navigation, SidebarPopover renders sidebar-10 with workspace navigation and page actions in a popover, SidebarFileTree renders sidebar-11 with a changes list and a collapsible file tree, SidebarDialog renders sidebar-13 with a centered trigger and a native settings dialog, SidebarRight renders sidebar-14 with a right sidebar, SidebarSplit renders sidebar-15 with left and right sidebars, and SidebarStickyHeader renders sidebar-16 with a full-width sticky site header and search form.",
 				sectionBlocksSidebar())
 			@demoSection("blocks-shell", "Sidebar and AppShell primitives", "AppShell composes a sidebar slot, optional right sidebar, breadcrumbs, sticky header, inset content and mobile drawers. Sidebar accepts custom brand text, search placeholder, navigation groups, breadcrumbs and main content.",
 				sectionBlocksShell())
@@ -72,6 +72,8 @@ templ sectionBlocksSidebar() {
 			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarInset, BrandHref: "#blocks-sidebar"}))
 		@demoVariant("sidebar-10", "Workspace sidebar with popover page actions",
 			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarPopover, BrandHref: "#blocks-sidebar"}))
+		@demoVariant("sidebar-11", "Sidebar with a collapsible file tree",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarFileTree}))
 		@demoVariant("sidebar-13", "Settings dialog with sidebar navigation",
 			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarDialog}))
 		@demoVariant("sidebar-14", "Sidebar on the right",

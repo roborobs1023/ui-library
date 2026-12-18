@@ -12,6 +12,7 @@ func Sidebar(p SidebarProps) templ.Component {
 	v := normalizeSidebarVariant(p.Variant)
 	popover := v == SidebarPopover
 	dialog := v == SidebarDialog
+	fileTree := v == SidebarFileTree
 	splitLayout := v == SidebarSplit || popover
 	brand, meta := sidebarBrandDefaults(v)
 	if p.Brand != "" {
@@ -45,7 +46,13 @@ func Sidebar(p SidebarProps) templ.Component {
 	}
 	crumbs := p.Breadcrumbs
 	if crumbs == nil {
-		if dialog {
+		if fileTree {
+			crumbs = []BreadcrumbItem{
+				{Title: "components", Href: "#"},
+				{Title: "ui", Href: "#"},
+				{Title: "button.tsx"},
+			}
+		} else if dialog {
 			crumbs = []BreadcrumbItem{
 				{Title: "Settings", Href: "#"},
 				{Title: "Messages & media"},
@@ -97,7 +104,8 @@ func Sidebar(p SidebarProps) templ.Component {
 		breadcrumbs:         crumbs,
 		floating:            v == SidebarFloating,
 		rail:                v == SidebarIconRail,
-		inset:               v == SidebarInset,
+		inset:               v == SidebarInset || fileTree,
+		fileTree:            fileTree,
 		rightOnly:           v == SidebarRight,
 		sticky:              v == SidebarSplit,
 		siteHeader:          v == SidebarStickyHeader,
@@ -154,6 +162,7 @@ type sidebarViewData struct {
 	actionsID           string
 	dialogID            string
 	collapsibleSubmenus bool
+	fileTree            bool
 	content             templ.Component
 	footer              templ.Component
 	right               templ.Component
@@ -162,7 +171,7 @@ type sidebarViewData struct {
 
 func normalizeSidebarVariant(v SidebarVariant) SidebarVariant {
 	switch v {
-	case SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating, SidebarCollapsibleSubmenus, SidebarIconRail, SidebarInset, SidebarPopover, SidebarDialog, SidebarRight, SidebarSplit, SidebarStickyHeader:
+	case SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating, SidebarCollapsibleSubmenus, SidebarIconRail, SidebarInset, SidebarPopover, SidebarFileTree, SidebarDialog, SidebarRight, SidebarSplit, SidebarStickyHeader:
 		return v
 	default:
 		return SidebarSimple
@@ -173,7 +182,7 @@ func sidebarBrandDefaults(v SidebarVariant) (string, string) {
 	switch v {
 	case SidebarIconRail, SidebarInset, SidebarPopover, SidebarSplit, SidebarStickyHeader:
 		return "Acme Inc", "Enterprise"
-	case SidebarDialog, SidebarRight:
+	case SidebarDialog, SidebarRight, SidebarFileTree:
 		return "", ""
 	default:
 		return "Documentation", "v1.0.0"
@@ -332,6 +341,8 @@ func sidebarDefaultGroups(v SidebarVariant) []NavGroup {
 				{Title: "Feedback", Href: "#", Icon: sidebarSendIcon()},
 			}, Bottom: true},
 		}
+	case SidebarFileTree:
+		return sidebarFileTreeGroups()
 	case SidebarDialog:
 		return []NavGroup{{
 			Items: []NavItem{
@@ -360,6 +371,46 @@ func sidebarDefaultGroups(v SidebarVariant) []NavGroup {
 				{Title: "Community", Href: "#", Children: community},
 			},
 		}}
+	}
+}
+
+func sidebarFileTreeGroups() []NavGroup {
+	file := func(title string) NavItem { return NavItem{Title: title} }
+	folder := func(title string, open bool, children ...NavItem) NavItem {
+		return NavItem{Title: title, Open: open, Children: children}
+	}
+	return []NavGroup{
+		{Title: "Changes", Items: []NavItem{
+			{Title: "README.md", Badge: "M", BadgeLabel: "Modified"},
+			{Title: "api/hello/route.ts", Badge: "U", BadgeLabel: "Untracked"},
+			{Title: "app/layout.tsx", Badge: "M", BadgeLabel: "Modified"},
+		}},
+		{Title: "Files", Items: []NavItem{
+			folder("app", false,
+				folder("api", false,
+					folder("hello", false, file("route.ts")),
+				),
+				file("page.tsx"),
+				file("layout.tsx"),
+				folder("blog", false, file("page.tsx")),
+			),
+			folder("components", true,
+				folder("ui", true,
+					NavItem{Title: "button.tsx", Active: true},
+					file("card.tsx"),
+				),
+				file("header.tsx"),
+				file("footer.tsx"),
+			),
+			folder("lib", false, file("util.ts")),
+			folder("public", false, file("favicon.ico"), file("vercel.svg")),
+			file(".eslintrc.json"),
+			file(".gitignore"),
+			file("next.config.js"),
+			file("tailwind.config.js"),
+			file("package.json"),
+			file("README.md"),
+		}},
 	}
 }
 

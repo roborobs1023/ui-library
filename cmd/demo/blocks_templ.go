@@ -57,7 +57,7 @@ func blocksPage(theme string) templ.Component {
 			}
 			templ_7745c5c3_Err = ui.Paragraph(ui.ParagraphProps{
 				Size: ui.SizeLarge,
-				Text: "Auth, sidebar and layout blocks built from ui components. This page shows the shared primitives, login-01 to login-05, signup-01 to signup-05, sidebar-01 to sidebar-05, sidebar-07, sidebar-08, sidebar-10, sidebar-13, sidebar-14, sidebar-15 and sidebar-16. Resize the window to check the narrow layout and mobile sidebar drawer, and use the theme switch to check light and dark.",
+				Text: "Auth, sidebar and layout blocks built from ui components. This page shows the shared primitives, login-01 to login-05, signup-01 to signup-05, sidebar-01 to sidebar-05, sidebar-07, sidebar-08, sidebar-10, sidebar-11, sidebar-13, sidebar-14, sidebar-15 and sidebar-16. Resize the window to check the narrow layout and mobile sidebar drawer, and use the theme switch to check light and dark.",
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -78,7 +78,7 @@ func blocksPage(theme string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = demoSection("blocks-sidebar", "Sidebar blocks", "SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating and SidebarCollapsibleSubmenus render sidebar-01 to sidebar-05. SidebarIconRail renders sidebar-07 with a collapsible icon rail, SidebarInset renders sidebar-08 with an inset content area and secondary navigation, SidebarPopover renders sidebar-10 with workspace navigation and page actions in a popover, SidebarDialog renders sidebar-13 with a centered trigger and a native settings dialog, SidebarRight renders sidebar-14 with a right sidebar, SidebarSplit renders sidebar-15 with left and right sidebars, and SidebarStickyHeader renders sidebar-16 with a full-width sticky site header and search form.",
+			templ_7745c5c3_Err = demoSection("blocks-sidebar", "Sidebar blocks", "SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating and SidebarCollapsibleSubmenus render sidebar-01 to sidebar-05. SidebarIconRail renders sidebar-07 with a collapsible icon rail, SidebarInset renders sidebar-08 with an inset content area and secondary navigation, SidebarPopover renders sidebar-10 with workspace navigation and page actions in a popover, SidebarFileTree renders sidebar-11 with a changes list and a collapsible file tree, SidebarDialog renders sidebar-13 with a centered trigger and a native settings dialog, SidebarRight renders sidebar-14 with a right sidebar, SidebarSplit renders sidebar-15 with left and right sidebars, and SidebarStickyHeader renders sidebar-16 with a full-width sticky site header and search form.",
 				sectionBlocksSidebar()).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -230,6 +230,11 @@ func sectionBlocksSidebar() templ.Component {
 		}
 		templ_7745c5c3_Err = demoVariant("sidebar-10", "Workspace sidebar with popover page actions",
 			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarPopover, BrandHref: "#blocks-sidebar"})).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = demoVariant("sidebar-11", "Sidebar with a collapsible file tree",
+			blocks.Sidebar(blocks.SidebarProps{Variant: blocks.SidebarFileTree})).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

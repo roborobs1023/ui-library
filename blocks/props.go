@@ -101,16 +101,17 @@ type BreadcrumbItem struct {
 
 // NavItem configures one sidebar link or submenu parent. Icon is decorative and
 // hidden from assistive technology. Active marks the current page. Set Open on
-// a parent with Children to open its collapsible submenu in variants that use
-// collapsible submenus.
+// a parent with Children to open its collapsible submenu or file tree folder.
+// BadgeLabel is the accessible text for an item's Badge in SidebarFileTree.
 type NavItem struct {
-	Title    string
-	Href     string
-	Icon     templ.Component
-	Badge    string
-	Active   bool
-	Open     bool
-	Children []NavItem
+	Title      string
+	Href       string
+	Icon       templ.Component
+	Badge      string
+	BadgeLabel string
+	Active     bool
+	Open       bool
+	Children   []NavItem
 }
 
 // NavGroup configures one sidebar navigation section. Collapsible renders the
@@ -141,8 +142,12 @@ type NavGroup struct {
 // and calendar lists panel in SidebarSplit. SidebarPopover adds page actions in
 // the header that open a native popover menu. SidebarDialog renders a centered
 // trigger and a native settings dialog; Groups configures its sidebar,
-// Breadcrumbs its header trail and Content its main area. Attrs is spread on
-// the shell root, or on the dialog wrapper for SidebarDialog.
+// Breadcrumbs its header trail and Content its main area. SidebarFileTree
+// renders a Changes group and a collapsible file tree; items with Children
+// become folders, Open sets the initial folder state, Active marks the current
+// file, and Badge and BadgeLabel show a change marker and its accessible text.
+// Attrs is spread on the shell root, or
+// on the dialog wrapper for SidebarDialog.
 type SidebarProps struct {
 	Variant           SidebarVariant
 	Brand             string

@@ -809,7 +809,7 @@
     position: relative;
   }
 
-  :where(.ui-block-sidebar-search-label, .ui-block-sidebar-rail-label, .ui-block-sidebar-dialog .ui-dialog > hgroup) {
+  :where(.ui-block-sidebar-search-label, .ui-block-sidebar-rail-label, .ui-block-sidebar-sr-label, .ui-block-sidebar-dialog .ui-dialog > hgroup) {
     block-size: 1px;
     clip: rect(0 0 0 0);
     clip-path: inset(50%);
@@ -932,7 +932,8 @@
     display: none;
   }
 
-  :where(.ui-block-sidebar-group[open] > .ui-block-sidebar-group-label .ui-block-sidebar-chevron) {
+  :where(.ui-block-sidebar-group[open] > .ui-block-sidebar-group-label .ui-block-sidebar-chevron),
+  :where(.ui-block-sidebar-collapsible[open] > summary .ui-block-sidebar-chevron) {
     transform: rotate(90deg);
   }
 
@@ -997,6 +998,21 @@
     background: var(--ui-block-surface-muted);
     color: var(--ui-block-text);
     font-weight: var(--font-weight-6);
+  }
+
+  /* The official file tree marks the active file without a filled row. */
+  :where(.ui-block-sidebar-tree-link.ui-block-sidebar-link-active) {
+    background: transparent;
+  }
+
+  :where(.ui-block-sidebar-tree-link.ui-block-sidebar-link-active:hover) {
+    background: var(--ui-block-surface-muted);
+  }
+
+  :where(.ui-block-sidebar-tree-link .ui-block-sidebar-label, .ui-block-sidebar-tree-summary .ui-block-sidebar-label) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   :where(.ui-block-sidebar-summary) {

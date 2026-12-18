@@ -662,6 +662,7 @@ func TestSidebarVariantsMapToOfficialBlocks(t *testing.T) {
 		SidebarIconRail:            "sidebar-07",
 		SidebarInset:               "sidebar-08",
 		SidebarPopover:             "sidebar-10",
+		SidebarFileTree:            "sidebar-11",
 		SidebarDialog:              "sidebar-13",
 		SidebarRight:               "sidebar-14",
 		SidebarSplit:               "sidebar-15",
@@ -900,6 +901,24 @@ func TestSidebarVariants(t *testing.T) {
 				`ui-block-shell-sticky`, `ui-block-shell-site-header`,
 				`Build Your Application`, `ui-block-sidebar-date`,
 				`type="date"`,
+			},
+		},
+		{
+			name:  "sidebar-11 file tree",
+			props: SidebarProps{Variant: SidebarFileTree},
+			want: []string{
+				`ui-block-shell-inset`,
+				`ui-block-sidebar-tree-link`,
+				`ui-block-sidebar-tree-summary`,
+				`button.tsx`,
+				`README.md`,
+				`ui-block-shell-breadcrumb`,
+			},
+			notWant: []string{
+				`ui-block-sidebar-brand`, `ui-block-sidebar-search`,
+				`ui-block-sidebar-footer`, `ui-block-sidebar-rail`,
+				`ui-block-sidebar-floating`, `Build Your Application`,
+				`Data Fetching`, `Messages &amp; media`,
 			},
 		},
 		{
@@ -1263,6 +1282,113 @@ func TestSidebarPopoverActions(t *testing.T) {
 	if !strings.Contains(second, `--ui-block-sidebar-popover-anchor: --`+secondMatch[1]) ||
 		!strings.Contains(second, `id="`+secondMatch[1]+`"`) {
 		t.Errorf("second popover should use its own anchor and id:\n%s", second)
+	}
+}
+
+func TestSidebarFileTree(t *testing.T) {
+	html := render(t, Sidebar(SidebarProps{
+		Variant: SidebarFileTree,
+		Attrs:   templ.Attributes{"id": "file-tree-sidebar"},
+	}))
+	for _, want := range []string{
+		`id="file-tree-sidebar"`,
+		`<p class="ui-block-sidebar-group-label">Changes</p>`,
+		`<p class="ui-block-sidebar-group-label">Files</p>`,
+		`<details class="ui-block-sidebar-collapsible" open>`,
+		`<details class="ui-block-sidebar-collapsible">`,
+		`ui-block-sidebar-tree-summary`,
+		`ui-block-sidebar-tree-link`,
+		`href="#"`,
+		`<span class="ui-block-sidebar-badge" aria-hidden="true">M</span>`,
+		`<span class="ui-block-sidebar-sr-label">Modified</span>`,
+		`<span class="ui-block-sidebar-badge" aria-hidden="true">U</span>`,
+		`<span class="ui-block-sidebar-sr-label">Untracked</span>`,
+		`<a class="ui-block-shell-breadcrumb-link" href="#">components</a>`,
+		`<a class="ui-block-shell-breadcrumb-link" href="#">ui</a>`,
+		`<span class="ui-block-shell-breadcrumb-current" aria-current="page">button.tsx</span>`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("file tree output missing %q:\n%s", want, html)
+		}
+	}
+	for _, no := range []string{
+		`ui-block-sidebar-brand`, `ui-block-sidebar-header`,
+		`ui-block-sidebar-search`, `ui-block-sidebar-footer`,
+		`ui-block-sidebar-rail`, `ui-block-sidebar-floating`,
+		`ui-block-sidebar-popover`, `Build Your Application`,
+		`Data Fetching`, `Messages &amp; media`,
+	} {
+		if strings.Contains(html, no) {
+			t.Errorf("file tree output should not contain %q:\n%s", no, html)
+		}
+	}
+
+	aside := regexp.MustCompile(`(?s)<aside class="ui-block-shell-sidebar">.*?</aside>`).FindString(html)
+	if aside == "" {
+		t.Fatalf("file tree desktop sidebar missing:\n%s", html)
+	}
+	if got := strings.Count(aside, `<summary class="ui-block-sidebar-link ui-block-sidebar-summary ui-block-sidebar-tree-summary">`); got != 8 {
+		t.Errorf("file tree folder summaries = %d, want 8", got)
+	}
+	if got := strings.Count(aside, `<details class="ui-block-sidebar-collapsible" open>`); got != 2 {
+		t.Errorf("file tree open folders = %d, want 2 (components and ui)", got)
+	}
+	folder := regexp.MustCompile(`(?s)<summary class="ui-block-sidebar-link ui-block-sidebar-summary ui-block-sidebar-tree-summary">.*?</summary>`).FindString(aside)
+	if !strings.Contains(folder, `M20 20a2`) || strings.Contains(folder, `M15 2H6`) {
+		t.Errorf("folder summary should use the folder icon only: %s", folder)
+	}
+	file := regexp.MustCompile(`(?s)<a\b[^>]*ui-block-sidebar-tree-link[^>]*>.*?</a>`).FindString(aside)
+	if !strings.Contains(file, `M15 2H6`) || strings.Contains(file, `M20 20a2`) {
+		t.Errorf("file link should use the file icon only: %s", file)
+	}
+	active := regexp.MustCompile(`(?s)<a\b[^>]*ui-block-sidebar-tree-link[^>]*ui-block-sidebar-link-active[^>]*>.*?</a>`).FindString(aside)
+	if !strings.Contains(active, "button.tsx") {
+		t.Errorf("file tree active link should be button.tsx: %s", active)
+	}
+
+	custom := render(t, Sidebar(SidebarProps{
+		Variant:     SidebarFileTree,
+		Breadcrumbs: []BreadcrumbItem{{Title: "Files"}},
+		Groups: []NavGroup{
+			{Title: "Changes", Collapsible: true, Open: true, Items: []NavItem{
+				{Title: "notes.txt", Badge: "A", BadgeLabel: "Added"},
+			}},
+			{Title: "Files", Bottom: true, Items: []NavItem{
+				{Title: "src", Open: true, Badge: "R", BadgeLabel: "Renamed", Children: []NavItem{
+					{Title: "main.go", Href: "/main.go", Active: true},
+				}},
+			}},
+		},
+		Content: ui.Text("Custom file content"),
+	}))
+	for _, want := range []string{
+		`Custom file content`,
+		`<details class="ui-block-sidebar-group" open>`,
+		`<summary class="ui-block-sidebar-group-label">`,
+		`<span class="ui-block-sidebar-label">Changes</span>`,
+		`<p class="ui-block-sidebar-group-label">Files</p>`,
+		`ui-block-sidebar-group-bottom`,
+		`<span class="ui-block-shell-breadcrumb-current" aria-current="page">Files</span>`,
+		`notes.txt`, `<span class="ui-block-sidebar-badge" aria-hidden="true">A</span>`,
+		`<span class="ui-block-sidebar-sr-label">Added</span>`,
+		`<span class="ui-block-sidebar-badge" aria-hidden="true">R</span>`,
+		`<span class="ui-block-sidebar-sr-label">Renamed</span>`,
+		`<details class="ui-block-sidebar-collapsible" open>`,
+		`href="/main.go"`, `ui-block-sidebar-link-active`,
+		`aria-current="page"`, `main.go`,
+	} {
+		if !strings.Contains(custom, want) {
+			t.Errorf("custom file tree output missing %q:\n%s", want, custom)
+		}
+	}
+	for _, no := range []string{
+		`README.md`, `button.tsx`, `api/hello/route.ts`,
+		`ui-block-shell-placeholder-grid`, `components`,
+		`<p class="ui-block-sidebar-group-label">Changes</p>`,
+	} {
+		if strings.Contains(custom, no) {
+			t.Errorf("custom file tree output should not contain %q:\n%s", no, custom)
+		}
 	}
 }
 

@@ -37,6 +37,7 @@ const (
 	SidebarIconRail            SidebarVariant = "sidebar-07"
 	SidebarInset               SidebarVariant = "sidebar-08"
 	SidebarPopover             SidebarVariant = "sidebar-10"
+	SidebarFileTree            SidebarVariant = "sidebar-11"
 	SidebarDialog              SidebarVariant = "sidebar-13"
 	SidebarRight               SidebarVariant = "sidebar-14"
 	SidebarSplit               SidebarVariant = "sidebar-15"
