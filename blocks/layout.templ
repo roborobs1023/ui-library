@@ -1,0 +1,63 @@
+package blocks
+
+import ui "github.com/roborobs1023/ui-library"
+
+templ PageHeader(p PageHeaderProps) {
+	<header class="ui-block-page-header" { p.Attrs... }>
+		<div class="ui-block-page-header-text">
+			if p.Title != "" {
+				@ui.Heading(ui.HeadingProps{Level: 1, Text: p.Title})
+			}
+			if p.Description != "" {
+				@ui.Paragraph(ui.ParagraphProps{Text: p.Description})
+			}
+		</div>
+		if len(p.Actions) > 0 {
+			<div class="ui-block-page-header-actions">
+				for _, action := range p.Actions {
+					@action
+				}
+			</div>
+		}
+	</header>
+}
+
+templ StatCard(p StatCardProps) {
+	<article class="ui-block-stat" { p.Attrs... }>
+		<div class="ui-block-stat-header">
+			<p class="ui-block-stat-label">{ p.Label }</p>
+			if p.Icon != nil {
+				<div class="ui-block-stat-icon" aria-hidden="true">
+					@p.Icon
+				</div>
+			}
+		</div>
+		<p class="ui-block-stat-value">{ p.Value }</p>
+		if p.Trend != "" {
+			<p class="ui-block-stat-trend">{ p.Trend }</p>
+		}
+	</article>
+}
+
+templ EmptyState(p EmptyStateProps) {
+	<section class="ui-block-empty" { p.Attrs... }>
+		if p.Icon != nil {
+			<div class="ui-block-empty-icon" aria-hidden="true">
+				@p.Icon
+			</div>
+		}
+		if p.Title != "" {
+			@ui.Heading(ui.HeadingProps{Level: 2, Text: p.Title})
+		}
+		if p.Description != "" {
+			@ui.Paragraph(ui.ParagraphProps{Text: p.Description})
+		}
+		if len(p.Actions) > 0 {
+			<div class="ui-block-empty-actions">
+				for _, action := range p.Actions {
+					@action
+				}
+			</div>
+		}
+	</section>
+}

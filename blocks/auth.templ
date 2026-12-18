@@ -1,0 +1,55 @@
+package blocks
+
+import ui "github.com/roborobs1023/ui-library"
+
+templ AuthLayout(p AuthLayoutProps, children ...templ.Component) {
+	<div class={ ui.Class("ui-block-auth", on(p.Muted, "ui-block-auth-muted")) } { p.Attrs... }>
+		<div class="ui-block-auth-panel">
+			if len(children) > 0 {
+				for _, child := range children {
+					@child
+				}
+			} else {
+				{ children... }
+			}
+		</div>
+		if p.Image != "" || p.Media {
+			<div class="ui-block-auth-media">
+				if p.Image != "" {
+					<img src={ p.Image } alt={ p.ImageAlt }/>
+				} else {
+					<div class="ui-block-auth-placeholder" aria-hidden="true"></div>
+				}
+			</div>
+		}
+	</div>
+}
+
+templ AuthCard(p AuthCardProps, children ...templ.Component) {
+	<section class="ui-block-auth-card" { p.Attrs... }>
+		if p.Title != "" || p.Description != "" {
+			<header class="ui-block-auth-card-header">
+				if p.Title != "" {
+					@ui.Heading(ui.HeadingProps{Level: 1, Text: p.Title})
+				}
+				if p.Description != "" {
+					@ui.Paragraph(ui.ParagraphProps{Text: p.Description})
+				}
+			</header>
+		}
+		<div class="ui-block-auth-card-body">
+			if len(children) > 0 {
+				for _, child := range children {
+					@child
+				}
+			} else {
+				{ children... }
+			}
+		</div>
+		if p.Footer != nil {
+			<footer class="ui-block-auth-footer">
+				@p.Footer
+			</footer>
+		}
+	</section>
+}
