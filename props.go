@@ -546,15 +546,18 @@ type AlpineOptions struct {
 	NoCloak bool
 }
 
-// AssetOptions locates the stylesheet and script tags emitted by Links and
+// AssetOptions locates the stylesheets and script tags emitted by Links and
 // Document. Path is the URL prefix the files are mounted at; the *URL fields
 // override individual files so assets can be self-hosted or served from a CDN.
+// BlocksCSSURL overrides blocks.css, and NoBlocksCSS omits its link tag.
 type AssetOptions struct {
-	Path    string
-	OPUIURL string
-	CSSURL  string
-	JSURL   string
-	NoOPUI  bool
-	NoCSS   bool
-	NoJS    bool
+	Path         string
+	OPUIURL      string
+	CSSURL       string
+	BlocksCSSURL string
+	JSURL        string
+	NoOPUI       bool
+	NoCSS        bool
+	NoBlocksCSS  bool
+	NoJS         bool
 }

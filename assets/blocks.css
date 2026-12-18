@@ -1,0 +1,195 @@
+/*
+ * blocks.css — native CSS for the blocks package.
+ *
+ * Every selector uses the ui-block- prefix and lives in the ui layer, after
+ * ui.css. Blocks use Open Props UI tokens instead of Tailwind utility
+ * classes, so application CSS still wins and themes follow OPUI.
+ */
+
+@layer ui {
+  /* Local aliases keep block rules short and easy to theme. */
+  :where(.ui-block-auth, .ui-block-page-header, .ui-block-stat, .ui-block-empty) {
+    --ui-block-surface: var(--surface-default);
+    --ui-block-surface-raised: var(--surface-elevated);
+    --ui-block-surface-muted: var(--surface-tonal);
+    --ui-block-text: var(--text-primary);
+    --ui-block-text-muted: var(--text-muted);
+    --ui-block-border: var(--border-color);
+    --ui-block-radius: var(--radius-3);
+    --ui-block-gap: var(--size-4);
+    --ui-block-padding: var(--size-5);
+    --ui-block-shadow: var(--shadow-2);
+    color: var(--ui-block-text);
+  }
+
+  :where(.ui-block-auth) {
+    background: var(--ui-block-surface);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 100dvh;
+  }
+
+  :where(.ui-block-auth-muted) {
+    background: var(--ui-block-surface-muted);
+  }
+
+  :where(.ui-block-auth-panel) {
+    align-items: center;
+    display: grid;
+    justify-items: center;
+    padding: var(--ui-block-padding);
+  }
+
+  :where(.ui-block-auth-media) {
+    display: none;
+  }
+
+  :where(.ui-block-auth-media img, .ui-block-auth-placeholder) {
+    block-size: 100%;
+    inline-size: 100%;
+    object-fit: cover;
+  }
+
+  :where(.ui-block-auth-placeholder) {
+    background: linear-gradient(135deg, var(--ui-block-surface-muted), var(--surface-filled));
+  }
+
+  @media (min-width: 48rem) {
+    :where(.ui-block-auth:has(.ui-block-auth-media)) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    :where(.ui-block-auth-media) {
+      display: block;
+      min-block-size: 100%;
+    }
+  }
+
+  :where(.ui-block-auth-card) {
+    background: var(--ui-block-surface-raised);
+    border: 1px solid var(--ui-block-border);
+    border-radius: var(--ui-block-radius);
+    box-shadow: var(--ui-block-shadow);
+    display: grid;
+    gap: var(--ui-block-gap);
+    inline-size: 100%;
+    max-inline-size: 26rem;
+    padding: var(--ui-block-padding);
+  }
+
+  :where(.ui-block-auth-card-header) {
+    display: grid;
+    gap: var(--size-2);
+  }
+
+  :where(.ui-block-auth-card-header .ui-p) {
+    color: var(--ui-block-text-muted);
+  }
+
+  :where(.ui-block-auth-card-body) {
+    display: grid;
+    gap: var(--ui-block-gap);
+  }
+
+  :where(.ui-block-auth-footer) {
+    color: var(--ui-block-text-muted);
+    font-size: var(--font-size-0);
+    text-align: center;
+  }
+
+  :where(.ui-block-page-header) {
+    align-items: start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-block-gap);
+    justify-content: space-between;
+  }
+
+  :where(.ui-block-page-header-text) {
+    display: grid;
+    gap: var(--size-2);
+    min-inline-size: 0;
+  }
+
+  :where(.ui-block-page-header-text .ui-p) {
+    color: var(--ui-block-text-muted);
+  }
+
+  :where(.ui-block-page-header-actions) {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-2);
+  }
+
+  :where(.ui-block-stat) {
+    background: var(--ui-block-surface-raised);
+    border: 1px solid var(--ui-block-border);
+    border-radius: var(--ui-block-radius);
+    display: grid;
+    gap: var(--size-2);
+    padding: var(--ui-block-padding);
+  }
+
+  :where(.ui-block-stat-header) {
+    align-items: start;
+    display: flex;
+    gap: var(--size-2);
+    justify-content: space-between;
+  }
+
+  :where(.ui-block-stat-label) {
+    color: var(--ui-block-text-muted);
+    font-size: var(--font-size-0);
+    margin: 0;
+  }
+
+  :where(.ui-block-stat-icon) {
+    color: var(--ui-block-text-muted);
+    display: inline-flex;
+    flex: none;
+  }
+
+  :where(.ui-block-stat-value) {
+    font-size: var(--font-size-5);
+    font-weight: var(--font-weight-7);
+    line-height: var(--font-lineheight-1);
+    margin: 0;
+  }
+
+  :where(.ui-block-stat-trend) {
+    color: var(--ui-block-text-muted);
+    font-size: var(--font-size-0);
+    margin: 0;
+  }
+
+  :where(.ui-block-empty) {
+    align-items: center;
+    background: var(--ui-block-surface-muted);
+    border: 1px dashed var(--ui-block-border);
+    border-radius: var(--ui-block-radius);
+    display: grid;
+    gap: var(--size-3);
+    justify-items: center;
+    padding: calc(var(--ui-block-padding) * 2) var(--ui-block-padding);
+    text-align: center;
+  }
+
+  :where(.ui-block-empty-icon) {
+    color: var(--ui-block-text-muted);
+    display: inline-flex;
+  }
+
+  :where(.ui-block-empty .ui-p) {
+    color: var(--ui-block-text-muted);
+    max-inline-size: 34rem;
+  }
+
+  :where(.ui-block-empty-actions) {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-2);
+    justify-content: center;
+  }
+}

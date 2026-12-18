@@ -8,6 +8,9 @@ templ Links(o AssetOptions) {
 	if !o.NoCSS {
 		<link rel="stylesheet" href={ o.cssURL() }/>
 	}
+	if !o.NoBlocksCSS {
+		<link rel="stylesheet" href={ o.blocksCSSURL() }/>
+	}
 	if !o.NoJS {
 		// The two OPUI modules are named here so the document shows its
 		// dependencies. ui.js imports the same URLs, so the browser evaluates

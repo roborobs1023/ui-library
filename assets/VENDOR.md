@@ -2,7 +2,7 @@
 
 These files are copied from upstream releases and are **not** modified. The
 only edits to this directory are additions of the library's own files
-(`ui.css`, `ui.js`) and this note.
+(`ui.css`, `blocks.css`, `ui.js`) and this note.
 
 | File               | Package      | Version | Source                                                                    |
 | ------------------ | ------------ | ------- | ------------------------------------------------------------------------- |

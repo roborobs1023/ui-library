@@ -16,9 +16,9 @@ import (
 // set Path to match.
 const DefaultAssetsPath = "/ui/"
 
-// Assets returns the library's embedded static files: opui.css, ui.css, ui.js
-// and the OPUI runtime modules. It is rooted at the assets directory, so
-// "opui.css" is a valid path.
+// Assets returns the library's embedded static files: opui.css, ui.css,
+// blocks.css, ui.js and the OPUI runtime modules. It is rooted at the assets
+// directory, so "opui.css" is a valid path.
 //
 // Most applications use Handler instead; Assets is for serving the files with
 // your own router, embedding them into another bundle, or copying them to a
@@ -97,6 +97,13 @@ func (o AssetOptions) cssURL() string {
 		return o.CSSURL
 	}
 	return o.AssetURL("ui.css")
+}
+
+func (o AssetOptions) blocksCSSURL() string {
+	if o.BlocksCSSURL != "" {
+		return o.BlocksCSSURL
+	}
+	return o.AssetURL("blocks.css")
 }
 
 func (o AssetOptions) jsURL() string {
