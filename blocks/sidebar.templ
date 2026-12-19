@@ -54,48 +54,81 @@ templ sidebarDialog(d sidebarViewData) {
 }
 
 templ sidebarPanel(d sidebarViewData) {
-	<div class={ ui.Class("ui-block-sidebar", on(d.floating, "ui-block-sidebar-floating"), on(d.rail, "ui-block-sidebar-rail")) }>
-		if d.brand != "" || d.rail || d.search {
-			<div class="ui-block-sidebar-header">
-				if d.brand != "" || d.rail {
-					<div class="ui-block-sidebar-header-row">
-						if d.brand != "" {
-							<a class="ui-block-sidebar-brand" href={ d.brandHref }>
-								<span class="ui-block-sidebar-brand-mark" aria-hidden="true">@brandIcon()</span>
-								<span class="ui-block-sidebar-brand-text">
-									<span class="ui-block-sidebar-brand-name">{ d.brand }</span>
-									if d.brandMeta != "" {
-										<span class="ui-block-sidebar-brand-meta">{ d.brandMeta }</span>
-									}
-								</span>
-							</a>
-						}
-						if d.rail {
-							<label class="ui-block-sidebar-rail-toggle" title="Toggle sidebar rail">
-								<input class="ui-block-sidebar-rail-input" type="checkbox"/>
-								<span class="ui-block-sidebar-rail-icon" aria-hidden="true">@sidebarPanelLeftIcon()</span>
-								<span class="ui-block-sidebar-rail-label">Collapse sidebar</span>
-							</label>
-						}
-					</div>
-				}
-				if d.search {
-					<form class="ui-block-sidebar-search" role="search">
-						<label class="ui-block-sidebar-search-field">
-							<span class="ui-block-sidebar-search-label">Search</span>
-							<span class="ui-block-sidebar-search-icon" aria-hidden="true">@sidebarSearchIcon()</span>
-							<input class="ui-block-sidebar-search-input" type="search" name="search" placeholder={ d.searchPlaceholder } autocomplete="off"/>
-						</label>
-					</form>
-				}
-			</div>
-		}
-		<nav class="ui-block-sidebar-nav" aria-label="Sidebar">
-			if len(d.groups) > 0 {
-				for _, group := range d.groups {
-					@sidebarGroup(group, d.collapsibleSubmenus, d.fileTree)
-				}
+	if d.calendar {
+		@sidebarCalendarPanel(sidebarCalendarData{
+			groups:            d.groups,
+			search:            d.search,
+			searchPlaceholder: d.searchPlaceholder,
+			footer:            d.footer,
+			navLabel:          "Sidebar",
+		})
+	} else {
+		<div class={ ui.Class("ui-block-sidebar", on(d.floating, "ui-block-sidebar-floating"), on(d.rail, "ui-block-sidebar-rail")) }>
+			if d.brand != "" || d.rail || d.search {
+				<div class="ui-block-sidebar-header">
+					if d.brand != "" || d.rail {
+						<div class="ui-block-sidebar-header-row">
+							if d.brand != "" {
+								<a class="ui-block-sidebar-brand" href={ d.brandHref }>
+									<span class="ui-block-sidebar-brand-mark" aria-hidden="true">@brandIcon()</span>
+									<span class="ui-block-sidebar-brand-text">
+										<span class="ui-block-sidebar-brand-name">{ d.brand }</span>
+										if d.brandMeta != "" {
+											<span class="ui-block-sidebar-brand-meta">{ d.brandMeta }</span>
+										}
+									</span>
+								</a>
+							}
+							if d.rail {
+								<label class="ui-block-sidebar-rail-toggle" title="Toggle sidebar rail">
+									<input class="ui-block-sidebar-rail-input" type="checkbox"/>
+									<span class="ui-block-sidebar-rail-icon" aria-hidden="true">@sidebarPanelLeftIcon()</span>
+									<span class="ui-block-sidebar-rail-label">Collapse sidebar</span>
+								</label>
+							}
+						</div>
+					}
+					if d.search {
+						@sidebarSearchForm(d.searchPlaceholder)
+					}
+				</div>
 			}
+			<nav class="ui-block-sidebar-nav" aria-label="Sidebar">
+				if len(d.groups) > 0 {
+					for _, group := range d.groups {
+						@sidebarGroup(group, d.collapsibleSubmenus, d.fileTree, false)
+					}
+				}
+			</nav>
+			if d.footer != nil {
+				<div class="ui-block-sidebar-footer">
+					@d.footer
+				</div>
+			}
+		</div>
+	}
+}
+
+templ sidebarSearchForm(placeholder string) {
+	<form class="ui-block-sidebar-search" role="search">
+		<label class="ui-block-sidebar-search-field">
+			<span class="ui-block-sidebar-search-label">Search</span>
+			<span class="ui-block-sidebar-search-icon" aria-hidden="true">@sidebarSearchIcon()</span>
+			<input class="ui-block-sidebar-search-input" type="search" name="search" placeholder={ placeholder } autocomplete="off"/>
+		</label>
+	</form>
+}
+
+templ sidebarCalendarPanel(d sidebarCalendarData) {
+	<div class="ui-block-sidebar">
+		<div class="ui-block-sidebar-header ui-block-sidebar-header-user">
+			@sidebarUserFooter()
+			if d.search {
+				@sidebarSearchForm(d.searchPlaceholder)
+			}
+		</div>
+		<nav class="ui-block-sidebar-nav" aria-label={ d.navLabel }>
+			@sidebarCalendarNav(d.groups)
 		</nav>
 		if d.footer != nil {
 			<div class="ui-block-sidebar-footer">
@@ -105,29 +138,56 @@ templ sidebarPanel(d sidebarViewData) {
 	</div>
 }
 
-templ sidebarGroup(g NavGroup, collapsibleSubmenus bool, fileTree bool) {
+templ sidebarCalendarNav(groups []NavGroup) {
+	@sidebarDatePicker()
+	<hr class="ui-block-sidebar-separator"/>
+	for _, group := range groups {
+		@sidebarGroup(group, false, false, true)
+		<hr class="ui-block-sidebar-separator"/>
+	}
+}
+
+templ sidebarCalendarItem(item NavItem) {
+	<li class="ui-block-sidebar-item">
+		<a class="ui-block-sidebar-link" href={ sidebarHref(item.Href) }>
+			<span class={ ui.Class("ui-block-sidebar-calendar-box", on(item.Active, "ui-block-sidebar-calendar-box-active")) } aria-hidden="true">
+				if item.Active {
+					@sidebarCheckIcon()
+				}
+			</span>
+			<span class="ui-block-sidebar-label">{ item.Title }</span>
+			if item.Active {
+				<span class="ui-block-sidebar-sr-label">Selected</span>
+			}
+		</a>
+	</li>
+}
+
+templ sidebarGroup(g NavGroup, collapsibleSubmenus bool, fileTree bool, calendar bool) {
 	if g.Collapsible && g.Title != "" {
-		<details class={ ui.Class("ui-block-sidebar-group", on(g.Bottom, "ui-block-sidebar-group-bottom"), on(g.HideWhenCollapsed, "ui-block-sidebar-group-rail-hidden")) } open?={ g.Open }>
+		<details class={ ui.Class("ui-block-sidebar-group", on(g.Bottom, "ui-block-sidebar-group-bottom"), on(g.HideWhenCollapsed && !calendar, "ui-block-sidebar-group-rail-hidden")) } open?={ g.Open }>
 			<summary class="ui-block-sidebar-group-label">
 				<span class="ui-block-sidebar-label">{ g.Title }</span>
 				<span class="ui-block-sidebar-chevron" aria-hidden="true">@sidebarChevronIcon()</span>
 			</summary>
-			@sidebarList(g.Items, collapsibleSubmenus, fileTree)
+			@sidebarList(g.Items, collapsibleSubmenus, fileTree, calendar)
 		</details>
 	} else {
-		<section class={ ui.Class("ui-block-sidebar-group", on(g.Bottom, "ui-block-sidebar-group-bottom"), on(g.HideWhenCollapsed, "ui-block-sidebar-group-rail-hidden")) }>
+		<section class={ ui.Class("ui-block-sidebar-group", on(g.Bottom, "ui-block-sidebar-group-bottom"), on(g.HideWhenCollapsed && !calendar, "ui-block-sidebar-group-rail-hidden")) }>
 			if g.Title != "" {
 				<p class="ui-block-sidebar-group-label">{ g.Title }</p>
 			}
-			@sidebarList(g.Items, collapsibleSubmenus, fileTree)
+			@sidebarList(g.Items, collapsibleSubmenus, fileTree, calendar)
 		</section>
 	}
 }
 
-templ sidebarList(items []NavItem, collapsibleSubmenus bool, fileTree bool) {
+templ sidebarList(items []NavItem, collapsibleSubmenus bool, fileTree bool, calendar bool) {
 	<ul class="ui-block-sidebar-list">
 		for _, item := range items {
-			if fileTree {
+			if calendar {
+				@sidebarCalendarItem(item)
+			} else if fileTree {
 				@sidebarFileTreeItem(item)
 			} else {
 				@sidebarItem(item, collapsibleSubmenus)
@@ -356,6 +416,14 @@ templ sidebarDefaultContent() {
 	<div class="ui-block-shell-placeholder ui-block-shell-placeholder-large"></div>
 }
 
+templ sidebarCalendarContent() {
+	<div class="ui-block-shell-placeholder-grid ui-block-shell-placeholder-grid-calendar">
+		for i := 0; i < 20; i++ {
+			<div class="ui-block-shell-placeholder ui-block-shell-placeholder-square"></div>
+		}
+	</div>
+}
+
 templ sidebarSplitContent() {
 	<div class="ui-block-shell-placeholder-stack">
 		<div class="ui-block-shell-placeholder ui-block-shell-placeholder-short"></div>
@@ -363,45 +431,19 @@ templ sidebarSplitContent() {
 	</div>
 }
 
+templ sidebarNewCalendarFooter() {
+	<a class="ui-block-sidebar-link" href="#">
+		<span class="ui-block-sidebar-icon" aria-hidden="true">@sidebarPlusIcon()</span>
+		<span class="ui-block-sidebar-label">New Calendar</span>
+	</a>
+}
+
 templ sidebarSplitRight() {
-	<div class="ui-block-sidebar">
-		<div class="ui-block-sidebar-header ui-block-sidebar-header-user">
-			@sidebarUserFooter()
-		</div>
-		<nav class="ui-block-sidebar-nav" aria-label="Calendar">
-			@sidebarDatePicker()
-			<hr class="ui-block-sidebar-separator"/>
-			for _, cal := range sidebarDefaultCalendars() {
-				<details class="ui-block-sidebar-group" open?={ cal.Open }>
-					<summary class="ui-block-sidebar-group-label">
-						<span class="ui-block-sidebar-label">{ cal.Title }</span>
-						<span class="ui-block-sidebar-chevron" aria-hidden="true">@sidebarChevronIcon()</span>
-					</summary>
-					<ul class="ui-block-sidebar-list">
-						for _, item := range cal.Items {
-							<li class="ui-block-sidebar-item">
-								<a class="ui-block-sidebar-link" href="#">
-									<span class={ ui.Class("ui-block-sidebar-calendar-box", on(item.Active, "ui-block-sidebar-calendar-box-active")) } aria-hidden="true">
-										if item.Active {
-											@sidebarCheckIcon()
-										}
-									</span>
-									<span class="ui-block-sidebar-label">{ item.Title }</span>
-								</a>
-							</li>
-						}
-					</ul>
-				</details>
-				<hr class="ui-block-sidebar-separator"/>
-			}
-		</nav>
-		<div class="ui-block-sidebar-footer">
-			<a class="ui-block-sidebar-link" href="#">
-				<span class="ui-block-sidebar-icon" aria-hidden="true">@sidebarPlusIcon()</span>
-				<span class="ui-block-sidebar-label">New Calendar</span>
-			</a>
-		</div>
-	</div>
+	@sidebarCalendarPanel(sidebarCalendarData{
+		groups:   sidebarDefaultCalendarGroups(),
+		footer:   sidebarNewCalendarFooter(),
+		navLabel: "Calendar",
+	})
 }
 
 templ sidebarDatePicker() {

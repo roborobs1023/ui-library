@@ -663,6 +663,7 @@ func TestSidebarVariantsMapToOfficialBlocks(t *testing.T) {
 		SidebarInset:               "sidebar-08",
 		SidebarPopover:             "sidebar-10",
 		SidebarFileTree:            "sidebar-11",
+		SidebarCalendar:            "sidebar-12",
 		SidebarDialog:              "sidebar-13",
 		SidebarRight:               "sidebar-14",
 		SidebarSplit:               "sidebar-15",
@@ -919,6 +920,22 @@ func TestSidebarVariants(t *testing.T) {
 				`ui-block-sidebar-footer`, `ui-block-sidebar-rail`,
 				`ui-block-sidebar-floating`, `Build Your Application`,
 				`Data Fetching`, `Messages &amp; media`,
+			},
+		},
+		{
+			name:  "sidebar-12 calendar",
+			props: SidebarProps{Variant: SidebarCalendar},
+			want: []string{
+				`ui-block-shell-inset`,
+				`ui-block-sidebar-header-user`,
+				`ui-block-sidebar-date`,
+				`ui-block-sidebar-calendar-box-active`,
+				`October 2024`,
+				`ui-block-shell-placeholder-grid-calendar`,
+			},
+			notWant: []string{
+				`ui-block-sidebar-brand`, `ui-block-sidebar-search`,
+				`ui-block-shell-split`, `ui-block-sidebar-tree-link`,
 			},
 		},
 		{
@@ -1388,6 +1405,146 @@ func TestSidebarFileTree(t *testing.T) {
 	} {
 		if strings.Contains(custom, no) {
 			t.Errorf("custom file tree output should not contain %q:\n%s", no, custom)
+		}
+	}
+}
+
+func TestSidebarCalendar(t *testing.T) {
+	html := render(t, Sidebar(SidebarProps{
+		Variant: SidebarCalendar,
+		Attrs:   templ.Attributes{"id": "calendar-sidebar"},
+	}))
+	aside := regexp.MustCompile(`(?s)<aside class="ui-block-shell-sidebar">.*?</aside>`).FindString(html)
+	if aside == "" {
+		t.Fatalf("calendar desktop sidebar missing:\n%s", html)
+	}
+	for _, want := range []string{
+		`id="calendar-sidebar"`,
+		`ui-block-sidebar-header-user`,
+		`shadcn`,
+		`m@example.com`,
+		`CN`,
+		`aria-label="Sidebar"`,
+		`ui-block-sidebar-date`,
+		`<span class="ui-label">Date</span>`,
+		`type="date"`,
+		`name="date"`,
+		`value="2026-12-18"`,
+		`autocomplete="off"`,
+		`ui-block-sidebar-separator`,
+		`My Calendars`,
+		`Personal`,
+		`Work`,
+		`Family`,
+		`Favorites`,
+		`Holidays`,
+		`Birthdays`,
+		`Other`,
+		`Travel`,
+		`Reminders`,
+		`Deadlines`,
+		`ui-block-sidebar-calendar-box-active`,
+		`<span class="ui-block-sidebar-sr-label">Selected</span>`,
+		`ui-block-sidebar-footer`,
+		`New Calendar`,
+		`<span class="ui-block-shell-breadcrumb-current" aria-current="page">October 2024</span>`,
+		`ui-block-shell-placeholder-grid-calendar`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("calendar output missing %q:\n%s", want, html)
+		}
+	}
+	if got := strings.Count(aside, `ui-block-sidebar-calendar-box-active`); got != 2 {
+		t.Errorf("calendar active boxes = %d, want 2 (Personal and Work)", got)
+	}
+	if got := strings.Count(aside, `<span class="ui-block-sidebar-sr-label">Selected</span>`); got != 2 {
+		t.Errorf("calendar selected labels = %d, want 2", got)
+	}
+	if got := strings.Count(aside, `class="ui-block-sidebar-calendar-box"`); got != 6 {
+		t.Errorf("calendar inactive boxes = %d, want 6", got)
+	}
+	if got := strings.Count(aside, `<details class="ui-block-sidebar-group" open>`); got != 1 {
+		t.Errorf("calendar open groups = %d, want 1 (My Calendars)", got)
+	}
+	if got := strings.Count(html, `ui-block-shell-placeholder-square`); got != 20 {
+		t.Errorf("calendar placeholder squares = %d, want 20", got)
+	}
+	for _, no := range []string{
+		`ui-block-sidebar-brand`, `ui-block-sidebar-search`,
+		`ui-block-sidebar-rail`, `ui-block-sidebar-floating`,
+		`ui-block-shell-split`, `ui-block-shell-trigger-right`,
+		`Build Your Application`, `Data Fetching`, `ui-block-sidebar-tree-link`,
+	} {
+		if strings.Contains(html, no) {
+			t.Errorf("calendar output should not contain %q:\n%s", no, html)
+		}
+	}
+
+	custom := render(t, Sidebar(SidebarProps{
+		Variant:     SidebarCalendar,
+		Brand:       "Ignored",
+		Breadcrumbs: []BreadcrumbItem{{Title: "Calendar"}},
+		Groups: []NavGroup{
+			{Title: "Work", Collapsible: true, Open: true, HideWhenCollapsed: true, Items: []NavItem{
+				{Title: "Meetings", Href: "/meetings", Active: true},
+				{Title: "Deadlines"},
+			}},
+			{Title: "Shared", Bottom: true, Items: []NavItem{{Title: "Holidays"}}},
+		},
+		Content: ui.Text("Custom calendar content"),
+		Footer:  ui.Text("Custom calendar footer"),
+		Attrs:   templ.Attributes{"id": "custom-calendar", "data-calendar": "true"},
+	}))
+	for _, want := range []string{
+		`id="custom-calendar"`,
+		`data-calendar="true"`,
+		`Custom calendar content`,
+		`Custom calendar footer`,
+		`ui-block-sidebar-footer`,
+		`<span class="ui-block-shell-breadcrumb-current" aria-current="page">Calendar</span>`,
+		`<details class="ui-block-sidebar-group" open>`,
+		`ui-block-sidebar-group-bottom`,
+		`Work`, `Meetings`, `href="/meetings"`, `ui-block-sidebar-calendar-box-active`,
+		`<span class="ui-block-sidebar-sr-label">Selected</span>`,
+		`Deadlines`, `Shared`, `Holidays`,
+	} {
+		if !strings.Contains(custom, want) {
+			t.Errorf("custom calendar output missing %q:\n%s", want, custom)
+		}
+	}
+	for _, no := range []string{
+		`My Calendars`, `Personal`, `Family`, `Favorites`, `Other`,
+		`New Calendar`, `October 2024`, `Ignored`,
+		`ui-block-sidebar-group-rail-hidden`,
+		`ui-block-shell-placeholder-grid`, `ui-block-shell-placeholder-square`,
+	} {
+		if strings.Contains(custom, no) {
+			t.Errorf("custom calendar output should not contain %q:\n%s", no, custom)
+		}
+	}
+
+	searched := render(t, Sidebar(SidebarProps{
+		Variant:           SidebarCalendar,
+		SearchPlaceholder: "Search calendars...",
+	}))
+	for _, want := range []string{
+		`role="search"`, `ui-block-sidebar-search`,
+		`placeholder="Search calendars..."`,
+	} {
+		if !strings.Contains(searched, want) {
+			t.Errorf("calendar search output missing %q:\n%s", want, searched)
+		}
+	}
+	noSearch := render(t, Sidebar(SidebarProps{
+		Variant:           SidebarCalendar,
+		SearchPlaceholder: "Search calendars...",
+		NoSearch:          true,
+	}))
+	for _, no := range []string{
+		`role="search"`, `ui-block-sidebar-search`, `Search calendars...`,
+	} {
+		if strings.Contains(noSearch, no) {
+			t.Errorf("calendar NoSearch output should not contain %q:\n%s", no, noSearch)
 		}
 	}
 }

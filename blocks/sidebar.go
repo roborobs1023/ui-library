@@ -13,6 +13,7 @@ func Sidebar(p SidebarProps) templ.Component {
 	popover := v == SidebarPopover
 	dialog := v == SidebarDialog
 	fileTree := v == SidebarFileTree
+	calendar := v == SidebarCalendar
 	splitLayout := v == SidebarSplit || popover
 	brand, meta := sidebarBrandDefaults(v)
 	if p.Brand != "" {
@@ -46,7 +47,9 @@ func Sidebar(p SidebarProps) templ.Component {
 	}
 	crumbs := p.Breadcrumbs
 	if crumbs == nil {
-		if fileTree {
+		if calendar {
+			crumbs = []BreadcrumbItem{{Title: "October 2024"}}
+		} else if fileTree {
 			crumbs = []BreadcrumbItem{
 				{Title: "components", Href: "#"},
 				{Title: "ui", Href: "#"},
@@ -69,6 +72,8 @@ func Sidebar(p SidebarProps) templ.Component {
 	content := p.Content
 	if content == nil {
 		switch {
+		case calendar:
+			content = sidebarCalendarContent()
 		case dialog:
 			content = sidebarDialogContent()
 		case splitLayout:
@@ -80,6 +85,9 @@ func Sidebar(p SidebarProps) templ.Component {
 	footer := p.Footer
 	if footer == nil && (v == SidebarIconRail || v == SidebarInset || v == SidebarStickyHeader) {
 		footer = sidebarUserFooter()
+	}
+	if footer == nil && calendar {
+		footer = sidebarNewCalendarFooter()
 	}
 	right := p.Right
 	if v == SidebarSplit && right == nil {
@@ -104,10 +112,11 @@ func Sidebar(p SidebarProps) templ.Component {
 		breadcrumbs:         crumbs,
 		floating:            v == SidebarFloating,
 		rail:                v == SidebarIconRail,
-		inset:               v == SidebarInset || fileTree,
+		inset:               v == SidebarInset || fileTree || calendar,
 		fileTree:            fileTree,
+		calendar:            calendar,
 		rightOnly:           v == SidebarRight,
-		sticky:              v == SidebarSplit,
+		sticky:              v == SidebarSplit || calendar,
 		siteHeader:          v == SidebarStickyHeader,
 		siteSearch:          siteSearch,
 		actionsID:           actionsID,
@@ -144,6 +153,14 @@ func sidebarShellProps(d sidebarViewData) AppShellProps {
 	return props
 }
 
+type sidebarCalendarData struct {
+	groups            []NavGroup
+	search            bool
+	searchPlaceholder string
+	footer            templ.Component
+	navLabel          string
+}
+
 type sidebarViewData struct {
 	brand               string
 	brandMeta           string
@@ -163,6 +180,7 @@ type sidebarViewData struct {
 	dialogID            string
 	collapsibleSubmenus bool
 	fileTree            bool
+	calendar            bool
 	content             templ.Component
 	footer              templ.Component
 	right               templ.Component
@@ -171,7 +189,7 @@ type sidebarViewData struct {
 
 func normalizeSidebarVariant(v SidebarVariant) SidebarVariant {
 	switch v {
-	case SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating, SidebarCollapsibleSubmenus, SidebarIconRail, SidebarInset, SidebarPopover, SidebarFileTree, SidebarDialog, SidebarRight, SidebarSplit, SidebarStickyHeader:
+	case SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating, SidebarCollapsibleSubmenus, SidebarIconRail, SidebarInset, SidebarPopover, SidebarFileTree, SidebarCalendar, SidebarDialog, SidebarRight, SidebarSplit, SidebarStickyHeader:
 		return v
 	default:
 		return SidebarSimple
@@ -182,7 +200,7 @@ func sidebarBrandDefaults(v SidebarVariant) (string, string) {
 	switch v {
 	case SidebarIconRail, SidebarInset, SidebarPopover, SidebarSplit, SidebarStickyHeader:
 		return "Acme Inc", "Enterprise"
-	case SidebarDialog, SidebarRight, SidebarFileTree:
+	case SidebarDialog, SidebarRight, SidebarFileTree, SidebarCalendar:
 		return "", ""
 	default:
 		return "Documentation", "v1.0.0"
@@ -314,6 +332,8 @@ func sidebarDefaultGroups(v SidebarVariant) []NavGroup {
 				{Title: "Community", Href: "#", Children: community},
 			},
 		}}
+	case SidebarCalendar:
+		return sidebarDefaultCalendarGroups()
 	case SidebarSplit, SidebarPopover:
 		return []NavGroup{
 			{Items: []NavItem{
@@ -446,29 +466,18 @@ func sidebarSplitWorkspaces() []NavItem {
 	}
 }
 
-type sidebarCalendarItem struct {
-	Title  string
-	Active bool
-}
-
-type sidebarCalendarGroup struct {
-	Title string
-	Open  bool
-	Items []sidebarCalendarItem
-}
-
-func sidebarDefaultCalendars() []sidebarCalendarGroup {
-	return []sidebarCalendarGroup{
-		{Title: "My Calendars", Open: true, Items: []sidebarCalendarItem{
+func sidebarDefaultCalendarGroups() []NavGroup {
+	return []NavGroup{
+		{Title: "My Calendars", Collapsible: true, Open: true, Items: []NavItem{
 			{Title: "Personal", Active: true},
 			{Title: "Work", Active: true},
 			{Title: "Family"},
 		}},
-		{Title: "Favorites", Items: []sidebarCalendarItem{
+		{Title: "Favorites", Collapsible: true, Items: []NavItem{
 			{Title: "Holidays"},
 			{Title: "Birthdays"},
 		}},
-		{Title: "Other", Items: []sidebarCalendarItem{
+		{Title: "Other", Collapsible: true, Items: []NavItem{
 			{Title: "Travel"},
 			{Title: "Reminders"},
 			{Title: "Deadlines"},

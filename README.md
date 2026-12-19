@@ -263,8 +263,8 @@ components. It ships the shared primitives `AuthLayout`, `AuthCard`,
 `AppShell`, `PageHeader`, `StatCard` and `EmptyState`, plus `Login`, `Signup`
 and `Sidebar` with variants for the official `login-01` to `login-05`,
 `signup-01` to `signup-05`, plus `sidebar-01` to `sidebar-05`, `sidebar-07`,
-`sidebar-08`, `sidebar-10`, `sidebar-11`, `sidebar-13`, `sidebar-14`,
-`sidebar-15` and `sidebar-16` blocks.
+`sidebar-08`, `sidebar-10`, `sidebar-11`, `sidebar-12`, `sidebar-13`,
+`sidebar-14`, `sidebar-15` and `sidebar-16` blocks.
 Blocks use native CSS in `blocks.css`, with `ui-block-*` classes and OPUI tokens instead
 of Tailwind utilities. See [`docs/blocks.md`](docs/blocks.md) for the variant
 map, conversion rules, token map and component reference.

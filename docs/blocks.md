@@ -5,8 +5,8 @@ components. Phase 0 adds the shared auth and layout primitives. Phase 1 adds
 the `Login` and `Signup` blocks for the official `login-01` to `login-05` and
 `signup-01` to `signup-05` variants. Phase 2 adds the `AppShell` and `Sidebar`
 primitives and the `sidebar-01` to `sidebar-05`, `sidebar-07`, `sidebar-08`,
-`sidebar-10`, `sidebar-11`, `sidebar-13`, `sidebar-14`, `sidebar-15` and
-`sidebar-16` variants. Later phases add the remaining shadcn/ui blocks.
+`sidebar-10`, `sidebar-11`, `sidebar-12`, `sidebar-13`, `sidebar-14`,
+`sidebar-15` and `sidebar-16` variants. Later phases add the remaining shadcn/ui blocks.
 
 ```go
 import blocks "github.com/roborobs1023/ui-library/blocks"
@@ -31,7 +31,7 @@ import blocks "github.com/roborobs1023/ui-library/blocks"
 | `AuthLayout` | `<div class="ui-block-auth">` | Centers an auth panel and adds an optional image or placeholder panel on wide screens |
 | `AuthCard` | `<section class="ui-block-auth-card">` | Card with a page heading, description, body and footer slot; `Plain` removes the card surface and `Centered` centers the header |
 | `AppShell` | `<div class="ui-block-shell">` | Shared page shell with a sidebar slot, optional right sidebar, breadcrumbs, header actions, sticky header, sticky site header, inset content and mobile drawer |
-| `Sidebar` | `<div class="ui-block-shell">` or `<div class="ui-block-sidebar-dialog">` | Sidebar block with the shared navigation panel, optional icon rail, inset shell, right sidebar, popover actions, file tree or settings dialog, footer and right-panel slots, `AppShell` and default placeholder content |
+| `Sidebar` | `<div class="ui-block-shell">` or `<div class="ui-block-sidebar-dialog">` | Sidebar block with the shared navigation panel, optional icon rail, inset shell, right sidebar, popover actions, file tree, calendar sidebar or settings dialog, footer and right-panel slots, `AppShell` and default placeholder content |
 | `PageHeader` | `<header class="ui-block-page-header">` | Page title, description and wrapping actions |
 | `StatCard` | `<article class="ui-block-stat">` | Label, value, trend and decorative icon |
 | `EmptyState` | `<section class="ui-block-empty">` | Decorative icon, title, description and action buttons |
@@ -149,7 +149,8 @@ fields show the hint "Must be at least 8 characters long."
 Each variant uses grouped or nested navigation and has its own default brand,
 active item, search form, breadcrumbs and placeholder content. The layouts
 cover a left sidebar, inset card, icon rail, popover actions, file tree,
-settings dialog, right sidebar, split sidebars and sticky site header. For `AppShell` variants,
+calendar sidebar, settings dialog, right sidebar, split sidebars and sticky
+site header. For `AppShell` variants,
 the mobile header trigger opens the same navigation panel in a native
 `ui.Drawer`; `SidebarRight` opens a right-aligned drawer with a panel icon.
 
@@ -190,6 +191,7 @@ sidebar content is custom:
 | `SidebarInset` | `sidebar-08` | Inset shell with icons, collapsible submenus and bottom-pinned secondary navigation | No |
 | `SidebarPopover` | `sidebar-10` | Workspace sidebar with collapsible workspaces, bottom secondary navigation and header page actions in a popover | No |
 | `SidebarFileTree` | `sidebar-11` | Inset shell with a Changes list and a collapsible Files tree with folder and file icons | No |
+| `SidebarCalendar` | `sidebar-12` | Inset shell with user header, native date input, collapsible calendar lists and a New Calendar footer | No |
 | `SidebarDialog` | `sidebar-13` | Centered trigger and native settings dialog with icon navigation, breadcrumb header and scrollable content | No |
 | `SidebarRight` | `sidebar-14` | Right sidebar with a table of contents and a right-aligned mobile drawer trigger | No |
 | `SidebarSplit` | `sidebar-15` | Left workspace sidebar and right date picker with calendar lists in a three-column shell | No |
@@ -211,11 +213,21 @@ the marker accessible text; the default changes use `Modified` and
 script, the checkbox still works for the current page. `SidebarRight` puts the
 sidebar in the right column from `64rem` up and uses a right-aligned drawer
 below that width. `SidebarSplit` shows the right sidebar from `64rem` up; below
-that width, the left sidebar keeps its normal mobile drawer. The default right
-panel in `SidebarSplit` contains a labeled native date input with the initial
-value `2026-12-18` and calendar lists. The browser supplies the date picker,
-keyboard controls, and focus style. Set `Right` to replace the panel with other
-content. `SidebarStickyHeader` moves the breadcrumbs and search form into a
+that width, the left sidebar keeps its normal mobile drawer. `SidebarSplit` and
+`SidebarCalendar` share the calendar panel: a user header, a labeled native
+date input with the initial value `2026-12-18`, collapsible calendar lists and
+a `New Calendar` footer. The browser supplies the date picker, keyboard
+controls and focus style. Set `Right` to replace the `SidebarSplit` panel with
+other content. `SidebarCalendar` uses this panel as its left sidebar in an
+inset shell with a 20-item square placeholder grid and an `October 2024`
+current-page breadcrumb. `Groups` replaces the calendar lists, `Footer`
+replaces the `New Calendar` footer, `Breadcrumbs` replaces the header trail and
+`Content` replaces the placeholder grid. Active calendar items show a checked
+box and include the hidden text `Selected` for assistive technology. It uses a
+user header instead of a brand header, so `Brand` props do not change it; the
+header opens no menu. The official preview shows a month calendar grid; this
+block uses the native date input like `SidebarSplit` and omits the official edge
+rail. `SidebarStickyHeader` moves the breadcrumbs and search form into a
 sticky site header above the sidebar and main area. `SearchPlaceholder`
 changes the site search placeholder, and `NoSearch` hides it. `SidebarPopover`
 uses the shared brand header instead of the official team switcher and omits
@@ -246,13 +258,13 @@ trail stays visible.
 | Field | Effect |
 | --- | --- |
 | `Variant` | Selects the sidebar block; the zero value renders `sidebar-01` |
-| `Brand`, `BrandMeta`, `BrandHref` | Brand name, secondary line and link. The defaults are `Documentation` and `v1.0.0` for `sidebar-01` to `sidebar-05`, and `Acme Inc` and `Enterprise` for `sidebar-07`, `sidebar-08`, `sidebar-10`, `sidebar-15` and `sidebar-16`; `sidebar-11`, `sidebar-13` and `sidebar-14` have no default brand header. `BrandHref` defaults to `#`. Setting `Brand` replaces both default text values unless `BrandMeta` is also set |
+| `Brand`, `BrandMeta`, `BrandHref` | Brand name, secondary line and link. The defaults are `Documentation` and `v1.0.0` for `sidebar-01` to `sidebar-05`, and `Acme Inc` and `Enterprise` for `sidebar-07`, `sidebar-08`, `sidebar-10`, `sidebar-15` and `sidebar-16`; `sidebar-12` always uses the user header, and `sidebar-11`, `sidebar-13` and `sidebar-14` have no default brand header. `BrandHref` defaults to `#`. Setting `Brand` replaces both default text values unless `BrandMeta` is also set |
 | `SearchPlaceholder` | Changes the search placeholder. A non-empty value shows the search form on variants that hide it by default; on `SidebarStickyHeader` it changes the site header search |
 | `NoSearch` | Hides the search form and wins over `SearchPlaceholder` |
-| `Groups` | Navigation data. `nil` uses the variant defaults; an empty, non-nil slice hides the navigation. In `SidebarRight`, this configures the right sidebar. In `SidebarFileTree`, it replaces the `Changes` and `Files` groups |
-| `Breadcrumbs` | Header trail. `nil` uses "Build Your Application" then "Data Fetching"; `SidebarSplit` and `SidebarPopover` use one current-page item, "Project Management & Task Tracking"; `SidebarFileTree` uses "components", "ui" and "button.tsx"; `SidebarDialog` uses "Settings" then "Messages & media". An empty, non-nil slice hides the trail |
+| `Groups` | Navigation data. `nil` uses the variant defaults; an empty, non-nil slice hides the navigation. In `SidebarRight`, this configures the right sidebar. In `SidebarFileTree`, it replaces the `Changes` and `Files` groups. In `SidebarCalendar`, it replaces the calendar lists; `Active` items show a checked box and hidden `Selected` text |
+| `Breadcrumbs` | Header trail. `nil` uses "Build Your Application" then "Data Fetching"; `SidebarSplit` and `SidebarPopover` use one current-page item, "Project Management & Task Tracking"; `SidebarCalendar` uses "October 2024"; `SidebarFileTree` uses "components", "ui" and "button.tsx"; `SidebarDialog` uses "Settings" then "Messages & media". An empty, non-nil slice hides the trail |
 | `Content` | Replaces the default placeholder panels in the main area |
-| `Footer` | Replaces the footer slot of the single or left sidebar. `SidebarIconRail`, `SidebarInset` and `SidebarStickyHeader` show a default user footer; the default `SidebarSplit` right panel includes its own `New Calendar` footer |
+| `Footer` | Replaces the footer slot of the single or left sidebar. `SidebarIconRail`, `SidebarInset` and `SidebarStickyHeader` show a default user footer; `SidebarCalendar` and the default `SidebarSplit` right panel show a `New Calendar` footer |
 | `Right` | Replaces the default date picker and calendar lists panel in `SidebarSplit`; other variants ignore it |
 | `Attrs` | Spread on the shell root, or on the dialog wrapper for `SidebarDialog` |
 
@@ -354,10 +366,11 @@ changes follow the tokens automatically.
 ## Tests
 
 The `blocks` package tests check rendered markup, every login, signup and
-sidebar variant including the icon rail, inset, popover, file tree, dialog,
-right, split and sticky header layouts, sidebar options and custom navigation,
-search overrides, file tree group options, icons and badge labels, popover
-trigger and action targets, dialog trigger, close and content overrides,
+sidebar variant including the icon rail, inset, popover, file tree, calendar,
+dialog, right, split and sticky header layouts, sidebar options and custom
+navigation, search overrides, file tree group options, icons and badge labels,
+calendar groups, selected-state text, footer and content overrides, popover trigger and action
+targets, dialog trigger, close and content overrides,
 footer and right-panel replacement, the active item, the mobile drawer trigger
 and target,
 `AppShell` slots and children, site header and right-aligned drawer support,
@@ -377,8 +390,8 @@ git diff --check
 
 Run `go run ./cmd/demo` and open `/blocks` to check the primitives, all auth
 variants and `sidebar-01` to `sidebar-05`, `sidebar-07`, `sidebar-08`,
-`sidebar-10`, `sidebar-11`, `sidebar-13`, `sidebar-14`, `sidebar-15` and
-`sidebar-16` in light and dark themes and at a narrow viewport.
+`sidebar-10`, `sidebar-11`, `sidebar-12`, `sidebar-13`, `sidebar-14`,
+`sidebar-15` and `sidebar-16` in light and dark themes and at a narrow viewport.
 Use the mobile navigation trigger to open the sidebar drawer, the rail toggle to
 collapse `sidebar-07`, the `Page actions` button to open the `sidebar-10`
 popover, the `Open settings` button to open the `sidebar-13` dialog, and the
@@ -390,7 +403,6 @@ Phase 0 includes the assets, primitives, `/blocks` demo route, tests and this
 guide. Phase 1 adds the `login-01` to `login-05` and `signup-01` to
 `signup-05` variants, their demos and tests. Phase 2 adds the `AppShell` and
 `Sidebar` primitives and the `sidebar-01` to `sidebar-05`, `sidebar-07`,
-`sidebar-08`, `sidebar-10`, `sidebar-11`, `sidebar-13`, `sidebar-14`,
-`sidebar-15` and `sidebar-16` variants, with demos and tests. The remaining
-sidebar variants (dropdown submenus, nested sidebars and calendar sidebar)
-come later.
+`sidebar-08`, `sidebar-10`, `sidebar-11`, `sidebar-12`, `sidebar-13`,
+`sidebar-14`, `sidebar-15` and `sidebar-16` variants, with demos and tests. The
+remaining sidebar variants (dropdown submenus and nested sidebars) come later.

@@ -38,6 +38,7 @@ const (
 	SidebarInset               SidebarVariant = "sidebar-08"
 	SidebarPopover             SidebarVariant = "sidebar-10"
 	SidebarFileTree            SidebarVariant = "sidebar-11"
+	SidebarCalendar            SidebarVariant = "sidebar-12"
 	SidebarDialog              SidebarVariant = "sidebar-13"
 	SidebarRight               SidebarVariant = "sidebar-14"
 	SidebarSplit               SidebarVariant = "sidebar-15"

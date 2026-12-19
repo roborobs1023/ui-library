@@ -602,6 +602,10 @@
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   }
 
+  :where(.ui-block-shell-placeholder-grid-calendar) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   :where(.ui-block-shell-placeholder) {
     aspect-ratio: 16 / 9;
     background: var(--ui-block-surface-muted);
@@ -612,6 +616,10 @@
   :where(.ui-block-shell-placeholder-large) {
     aspect-ratio: auto;
     min-block-size: 24rem;
+  }
+
+  :where(.ui-block-shell-placeholder-square) {
+    aspect-ratio: 1 / 1;
   }
 
   :where(.ui-block-shell-placeholder-stack) {
@@ -676,6 +684,10 @@
 
     :where(.ui-block-shell:has(.ui-block-sidebar-rail-input:checked)) {
       --ui-block-sidebar-width: 4.5rem;
+    }
+
+    :where(.ui-block-shell-placeholder-grid-calendar) {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
     }
   }
 
@@ -1095,7 +1107,7 @@
 
   :where(.ui-block-sidebar-calendar-box) {
     align-items: center;
-    border: 1px solid var(--ui-block-border);
+    border: 1px solid var(--ui-block-text-muted);
     border-radius: var(--radius-1);
     block-size: var(--size-3);
     display: inline-flex;
