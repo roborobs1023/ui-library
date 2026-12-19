@@ -662,6 +662,7 @@ func TestSidebarVariantsMapToOfficialBlocks(t *testing.T) {
 		SidebarDropdownSubmenus:    "sidebar-06",
 		SidebarIconRail:            "sidebar-07",
 		SidebarInset:               "sidebar-08",
+		SidebarNested:              "sidebar-09",
 		SidebarPopover:             "sidebar-10",
 		SidebarFileTree:            "sidebar-11",
 		SidebarCalendar:            "sidebar-12",
@@ -876,6 +877,51 @@ func TestSidebarVariants(t *testing.T) {
 			notWant: []string{
 				`ui-block-sidebar-search`, `ui-block-sidebar-rail`,
 				`ui-block-sidebar-group-rail-hidden`, `ui-block-sidebar-floating`,
+			},
+		},
+		{
+			name:  "sidebar-09 nested",
+			props: SidebarProps{Variant: SidebarNested},
+			want: []string{
+				`ui-block-shell-sticky`,
+				`ui-block-sidebar-nested`,
+				`ui-block-sidebar-nested-icons`,
+				`ui-block-sidebar-rail-toggle`,
+				`ui-block-sidebar-rail-input`,
+				`Acme Inc`,
+				`Enterprise`,
+				`Inbox`,
+				`Drafts`,
+				`Sent`,
+				`Junk`,
+				`Trash`,
+				`ui-block-sidebar-link-active`,
+				`aria-current="page"`,
+				`ui-block-sidebar-icon`,
+				`ui-block-sidebar-nested-pane`,
+				`ui-block-sidebar-nested-title`,
+				`role="switch"`,
+				`Unreads`,
+				`placeholder="Type to search..."`,
+				`role="search"`,
+				`William Smith`,
+				`Meeting Tomorrow`,
+				`09:34 AM`,
+				`Sophia White`,
+				`Team Dinner`,
+				`ui-block-sidebar-mail`,
+				`ui-block-sidebar-footer`,
+				`shadcn`,
+				`m@example.com`,
+				`All Inboxes`,
+				`<span class="ui-block-shell-breadcrumb-current" aria-current="page">Inbox</span>`,
+				`ui-block-sidebar-mail-bar`,
+			},
+			notWant: []string{
+				`ui-block-sidebar-floating`, `ui-block-sidebar-dropdown`,
+				`ui-block-sidebar-submenu`, `ui-block-shell-inset`,
+				`Build Your Application`, `Data Fetching`,
+				`ui-block-sidebar-newsletter`,
 			},
 		},
 		{
@@ -1499,6 +1545,163 @@ func TestSidebarDropdownSubmenus(t *testing.T) {
 	}
 	checkCount(custom, "custom dropdown triggers across desktop and drawer", `class="ui-block-sidebar-link ui-block-sidebar-dropdown-trigger"`, 4)
 	checkCount(custom, "custom dropdown search forms across desktop and drawer", `role="search"`, 2)
+}
+
+func TestSidebarNested(t *testing.T) {
+	html := render(t, Sidebar(SidebarProps{
+		Variant: SidebarNested,
+		Attrs:   templ.Attributes{"id": "nested-sidebar"},
+	}))
+	aside := regexp.MustCompile(`(?s)<aside class="ui-block-shell-sidebar">.*?</aside>`).FindString(html)
+	if aside == "" {
+		t.Fatalf("nested desktop sidebar missing:\n%s", html)
+	}
+	for _, want := range []string{
+		`id="nested-sidebar"`,
+		`ui-block-sidebar-nested-icons`,
+		`ui-block-sidebar-rail-toggle`,
+		`title="Toggle sidebar rail"`,
+		`class="ui-block-sidebar-rail-input"`,
+		`<span class="ui-block-sidebar-rail-label">Collapse sidebar</span>`,
+		`ui-block-sidebar-nested-pane`,
+		`<p class="ui-block-sidebar-nested-title">Inbox</p>`,
+		`<span class="ui-label">Unreads</span>`,
+		`placeholder="Type to search..."`,
+		`aria-label="Messages"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("nested output missing %q:\n%s", want, html)
+		}
+	}
+	for _, want := range []string{
+		`<span class="ui-block-sidebar-mail-name">William Smith</span>`,
+		`<span class="ui-block-sidebar-mail-date">09:34 AM</span>`,
+		`<span class="ui-block-sidebar-mail-subject">Meeting Tomorrow</span>`,
+		`just a reminder about our meeting tomorrow at 10 AM.`,
+		`<span class="ui-block-sidebar-mail-name">Sophia White</span>`,
+		`<span class="ui-block-sidebar-mail-subject">Team Dinner</span>`,
+		`<a class="ui-block-shell-breadcrumb-link" href="#">All Inboxes</a>`,
+		`<span class="ui-block-shell-breadcrumb-current" aria-current="page">Inbox</span>`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("nested output missing %q:\n%s", want, html)
+		}
+	}
+	switchInput := regexp.MustCompile(`<input\b[^>]*role="switch"[^>]*>`).FindString(aside)
+	if !strings.Contains(switchInput, `name="unreads"`) {
+		t.Errorf("nested Unreads switch input missing name: %s", switchInput)
+	}
+	active := regexp.MustCompile(`(?s)<a\b[^>]*ui-block-sidebar-link-active[^>]*>.*?</a>`).FindString(aside)
+	if !strings.Contains(active, "Inbox") || !strings.Contains(active, `aria-current="page"`) {
+		t.Errorf("nested active link should be Inbox with aria-current: %s", active)
+	}
+	checkCount := func(html, name, text string, want int) {
+		t.Helper()
+		if got := strings.Count(html, text); got != want {
+			t.Errorf("%s = %d, want %d", name, got, want)
+		}
+	}
+	checkCount(aside, "nested mail links in desktop sidebar", `class="ui-block-sidebar-mail"`, 10)
+	checkCount(html, "nested mail links across desktop and drawer", `class="ui-block-sidebar-mail"`, 20)
+	checkCount(html, "nested rail inputs", `class="ui-block-sidebar-rail-input"`, 2)
+	checkCount(html, "nested search forms", `role="search"`, 2)
+	checkCount(html, "nested placeholder bars", `class="ui-block-sidebar-mail-bar"`, 24)
+	checkCount(aside, "nested active nav links", `class="ui-block-sidebar-link ui-block-sidebar-link-active"`, 1)
+	checkCount(aside, "nested inactive nav links", `class="ui-block-sidebar-link"`, 4)
+
+	custom := render(t, Sidebar(SidebarProps{
+		Variant:           SidebarNested,
+		Brand:             "Relay",
+		BrandMeta:         "Mail",
+		BrandHref:         "/mail",
+		SearchPlaceholder: "Search mail...",
+		Groups: []NavGroup{{Items: []NavItem{
+			{Title: "Archive", Href: "/archive", Icon: ui.Text("icon"), Active: true},
+			{Title: "Spam", Href: "/spam"},
+		}}},
+		Mails: []MailItem{
+			{Name: "Ada Lovelace", Subject: "Notes", Date: "Now", Teaser: "First custom message."},
+			{Name: "Grace Hopper", Subject: "Compiler", Date: "Yesterday", Teaser: "Second custom message."},
+		},
+		Breadcrumbs: []BreadcrumbItem{
+			{Title: "Mail", Href: "/mail"},
+			{Title: "Archive"},
+		},
+		Content: ui.Text("Custom nested content"),
+		Footer:  ui.Text("Custom nested footer"),
+		Attrs:   templ.Attributes{"id": "custom-nested", "data-nested": "true"},
+	}))
+	for _, want := range []string{
+		`id="custom-nested"`,
+		`data-nested="true"`,
+		`href="/mail"`,
+		`Relay`,
+		`Mail`,
+		`placeholder="Search mail..."`,
+		`href="/archive"`,
+		`ui-block-sidebar-link-active`,
+		`<p class="ui-block-sidebar-nested-title">Archive</p>`,
+		`href="/spam"`,
+		`>icon</span>`,
+		`Ada Lovelace`,
+		`Notes`,
+		`Now`,
+		`First custom message.`,
+		`Grace Hopper`,
+		`Compiler`,
+		`Yesterday`,
+		`Second custom message.`,
+		`Custom nested content`,
+		`Custom nested footer`,
+		`ui-block-sidebar-footer`,
+		`<span class="ui-block-shell-breadcrumb-current" aria-current="page">Archive</span>`,
+	} {
+		if !strings.Contains(custom, want) {
+			t.Errorf("custom nested output missing %q:\n%s", want, custom)
+		}
+	}
+	for _, no := range []string{
+		`William Smith`, `Acme Inc`, `Type to search...`, `shadcn`,
+		`m@example.com`, `All Inboxes`, `ui-block-sidebar-mail-bar`,
+	} {
+		if strings.Contains(custom, no) {
+			t.Errorf("custom nested output should not contain %q:\n%s", no, custom)
+		}
+	}
+
+	noSearch := render(t, Sidebar(SidebarProps{
+		Variant:           SidebarNested,
+		SearchPlaceholder: "Search mail...",
+		NoSearch:          true,
+	}))
+	for _, no := range []string{`role="search"`, `ui-block-sidebar-search`, `Search mail...`} {
+		if strings.Contains(noSearch, no) {
+			t.Errorf("nested NoSearch output should not contain %q:\n%s", no, noSearch)
+		}
+	}
+
+	emptyMails := render(t, Sidebar(SidebarProps{Variant: SidebarNested, Mails: []MailItem{}}))
+	for _, no := range []string{
+		`class="ui-block-sidebar-mail"`, `ui-block-sidebar-mail-list`,
+		`aria-label="Messages"`, `William Smith`,
+	} {
+		if strings.Contains(emptyMails, no) {
+			t.Errorf("empty Mails output should not contain %q:\n%s", no, emptyMails)
+		}
+	}
+
+	emptyGroups := render(t, Sidebar(SidebarProps{Variant: SidebarNested, Groups: []NavGroup{}}))
+	for _, no := range []string{
+		`class="ui-block-sidebar-link"`, `ui-block-sidebar-link-active`,
+		`ui-block-sidebar-list`,
+	} {
+		if strings.Contains(emptyGroups, no) {
+			t.Errorf("empty Groups output should not contain %q:\n%s", no, emptyGroups)
+		}
+	}
+	if !strings.Contains(emptyGroups, `<p class="ui-block-sidebar-nested-title">Inbox</p>`) {
+		t.Errorf("empty Groups should fall back to the Inbox title:\n%s", emptyGroups)
+	}
 }
 
 func TestSidebarFileTree(t *testing.T) {

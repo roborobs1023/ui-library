@@ -54,7 +54,9 @@ templ sidebarDialog(d sidebarViewData) {
 }
 
 templ sidebarPanel(d sidebarViewData) {
-	if d.calendar {
+	if d.nested {
+		@sidebarNestedPanel(d)
+	} else if d.calendar {
 		@sidebarCalendarPanel(sidebarCalendarData{
 			groups:            d.groups,
 			search:            d.search,
@@ -69,22 +71,10 @@ templ sidebarPanel(d sidebarViewData) {
 					if d.brand != "" || d.rail {
 						<div class="ui-block-sidebar-header-row">
 							if d.brand != "" {
-								<a class="ui-block-sidebar-brand" href={ d.brandHref }>
-									<span class="ui-block-sidebar-brand-mark" aria-hidden="true">@brandIcon()</span>
-									<span class="ui-block-sidebar-brand-text">
-										<span class="ui-block-sidebar-brand-name">{ d.brand }</span>
-										if d.brandMeta != "" {
-											<span class="ui-block-sidebar-brand-meta">{ d.brandMeta }</span>
-										}
-									</span>
-								</a>
+								@sidebarBrand(d)
 							}
 							if d.rail {
-								<label class="ui-block-sidebar-rail-toggle" title="Toggle sidebar rail">
-									<input class="ui-block-sidebar-rail-input" type="checkbox"/>
-									<span class="ui-block-sidebar-rail-icon" aria-hidden="true">@sidebarPanelLeftIcon()</span>
-									<span class="ui-block-sidebar-rail-label">Collapse sidebar</span>
-								</label>
+								@sidebarRailToggle()
 							}
 						</div>
 					}
@@ -107,6 +97,83 @@ templ sidebarPanel(d sidebarViewData) {
 			}
 		</div>
 	}
+}
+
+templ sidebarBrand(d sidebarViewData) {
+	<a class="ui-block-sidebar-brand" href={ d.brandHref }>
+		<span class="ui-block-sidebar-brand-mark" aria-hidden="true">@brandIcon()</span>
+		<span class="ui-block-sidebar-brand-text">
+			<span class="ui-block-sidebar-brand-name">{ d.brand }</span>
+			if d.brandMeta != "" {
+				<span class="ui-block-sidebar-brand-meta">{ d.brandMeta }</span>
+			}
+		</span>
+	</a>
+}
+
+templ sidebarRailToggle() {
+	<label class="ui-block-sidebar-rail-toggle" title="Toggle sidebar rail">
+		<input class="ui-block-sidebar-rail-input" type="checkbox"/>
+		<span class="ui-block-sidebar-rail-icon" aria-hidden="true">@sidebarPanelLeftIcon()</span>
+		<span class="ui-block-sidebar-rail-label">Collapse sidebar</span>
+	</label>
+}
+
+templ sidebarNestedPanel(d sidebarViewData) {
+	<div class="ui-block-sidebar ui-block-sidebar-nested">
+		<div class="ui-block-sidebar-nested-icons">
+			<div class="ui-block-sidebar-header">
+				<div class="ui-block-sidebar-header-row">
+					@sidebarBrand(d)
+					@sidebarRailToggle()
+				</div>
+			</div>
+			<nav class="ui-block-sidebar-nav" aria-label="Sidebar">
+				if len(d.groups) > 0 {
+					for _, group := range d.groups {
+						@sidebarGroup(group, false, false, false, false)
+					}
+				}
+			</nav>
+			if d.footer != nil {
+				<div class="ui-block-sidebar-footer">
+					@d.footer
+				</div>
+			}
+		</div>
+		<div class="ui-block-sidebar-nested-pane">
+			<div class="ui-block-sidebar-nested-header">
+				<div class="ui-block-sidebar-nested-heading">
+					<p class="ui-block-sidebar-nested-title">{ sidebarMailTitle(d.groups) }</p>
+					@ui.Switch(ui.SwitchProps{
+						Label: "Unreads",
+						Name:  "unreads",
+					})
+				</div>
+				if d.search {
+					@sidebarSearchForm(d.searchPlaceholder)
+				}
+			</div>
+			if len(d.mails) > 0 {
+				<nav class="ui-block-sidebar-nested-messages" aria-label="Messages">
+					<ul class="ui-block-sidebar-mail-list">
+						for _, mail := range d.mails {
+							<li>
+								<a class="ui-block-sidebar-mail" href="#">
+									<span class="ui-block-sidebar-mail-row">
+										<span class="ui-block-sidebar-mail-name">{ mail.Name }</span>
+										<span class="ui-block-sidebar-mail-date">{ mail.Date }</span>
+									</span>
+									<span class="ui-block-sidebar-mail-subject">{ mail.Subject }</span>
+									<span class="ui-block-sidebar-mail-teaser">{ mail.Teaser }</span>
+								</a>
+							</li>
+						}
+					</ul>
+				</nav>
+			}
+		</div>
+	</div>
 }
 
 templ sidebarSearchForm(placeholder string) {
@@ -465,6 +532,14 @@ templ sidebarSplitContent() {
 	<div class="ui-block-shell-placeholder-stack">
 		<div class="ui-block-shell-placeholder ui-block-shell-placeholder-short"></div>
 		<div class="ui-block-shell-placeholder ui-block-shell-placeholder-large"></div>
+	</div>
+}
+
+templ sidebarNestedContent() {
+	<div class="ui-block-sidebar-mail-content">
+		for i := 0; i < 24; i++ {
+			<div class="ui-block-sidebar-mail-bar"></div>
+		}
 	</div>
 }
 

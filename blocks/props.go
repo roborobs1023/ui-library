@@ -128,34 +128,49 @@ type NavGroup struct {
 	HideWhenCollapsed bool
 }
 
+// MailItem configures one message in the SidebarNested message list. Name and
+// Date render on the first line, Subject below them and Teaser in a two-line
+// clamp.
+type MailItem struct {
+	Name    string
+	Subject string
+	Date    string
+	Teaser  string
+}
+
 // SidebarProps configures a Sidebar block. Variant selects one of the official
 // sidebar blocks; the zero value renders sidebar-01. Brand, BrandMeta and
 // BrandHref override the header defaults; SidebarCalendar uses the user header
 // and ignores them. NoSearch hides the variant search form, while a non-empty
 // SearchPlaceholder shows it and changes the placeholder; in
-// SidebarStickyHeader it changes the site header search placeholder. A nil
-// Groups slice uses the variant defaults; an empty, non-nil slice hides the
+// SidebarStickyHeader it changes the site header search placeholder, and in
+// SidebarNested it changes the message list search placeholder. A nil Groups
+// slice uses the variant defaults; an empty, non-nil slice hides the
 // navigation. In SidebarRight, Groups configures the right sidebar. In
-// SidebarCalendar, Groups replaces the calendar lists; Active items show a
-// checked box and include the hidden text Selected. In SidebarDropdownSubmenus,
-// top-level items with Children open native popover dropdown menus in place of
-// the default groups, and the parent Href is ignored. A nil Breadcrumbs slice
-// uses the default trail; an empty, non-nil slice hides it. Content replaces
-// the default placeholder panels in the main area. Footer replaces the footer
-// of the single or left sidebar; right-side footers are part of the right
-// panel. SidebarDropdownSubmenus uses a newsletter opt-in form by default.
-// Right replaces the default date picker and calendar lists panel in
-// SidebarSplit. SidebarPopover adds page actions in the header that open a
-// native popover menu. SidebarDialog renders a centered trigger and a native
-// settings dialog; Groups configures its sidebar, Breadcrumbs its header trail
-// and Content its main area. SidebarFileTree renders a Changes group and a
-// collapsible file tree; items with Children
-// become folders, Open sets the initial folder state, Active marks the current
-// file, and Badge and BadgeLabel show a change marker and its accessible text.
-// SidebarCalendar renders the user header, native date input, calendar lists
-// and New Calendar footer; Breadcrumbs replaces its header trail and Content
-// replaces its square placeholder grid. Attrs is spread on the shell root, or
-// on the dialog wrapper for SidebarDialog.
+// SidebarNested, Groups configures the icon strip items. In SidebarCalendar,
+// Groups replaces the calendar lists; Active items show a checked box and
+// include the hidden text Selected. In SidebarDropdownSubmenus, top-level items
+// with Children open native popover dropdown menus in place of the default
+// groups, and the parent Href is ignored. A nil Mails slice uses the default
+// messages in SidebarNested; an empty, non-nil slice hides the message list. A
+// nil Breadcrumbs slice uses the default trail; an empty, non-nil slice hides
+// it. Content replaces the default placeholder panels in the main area. Footer
+// replaces the footer of the single or left sidebar; right-side footers are
+// part of the right panel. SidebarDropdownSubmenus uses a newsletter opt-in
+// form by default. Right replaces the default date picker and calendar lists
+// panel in SidebarSplit. SidebarPopover adds page actions in the header that
+// open a native popover menu. SidebarDialog renders a centered trigger and a
+// native settings dialog; Groups configures its sidebar, Breadcrumbs its header
+// trail and Content its main area. SidebarFileTree renders a Changes group and
+// a collapsible file tree; items with Children become folders, Open sets the
+// initial folder state, Active marks the current file, and Badge and BadgeLabel
+// show a change marker and its accessible text. SidebarCalendar renders the
+// user header, native date input, calendar lists and New Calendar footer;
+// Breadcrumbs replaces its header trail and Content replaces its square
+// placeholder grid. SidebarNested renders an icon strip and a message pane; the
+// message pane title is the active item title, and the rail toggle collapses
+// the pane to the icon strip. Attrs is spread on the shell root, or on the
+// dialog wrapper for SidebarDialog.
 type SidebarProps struct {
 	Variant           SidebarVariant
 	Brand             string
@@ -164,6 +179,7 @@ type SidebarProps struct {
 	SearchPlaceholder string
 	NoSearch          bool
 	Groups            []NavGroup
+	Mails             []MailItem
 	Breadcrumbs       []BreadcrumbItem
 	Content           templ.Component
 	Footer            templ.Component

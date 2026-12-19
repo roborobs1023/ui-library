@@ -1284,6 +1284,165 @@
     flex: none;
   }
 
+  :where(.ui-block-shell:has(.ui-block-sidebar-nested)) {
+    --ui-block-sidebar-width: 22rem;
+  }
+
+  :where(.ui-block-shell:has(.ui-block-sidebar-nested .ui-block-sidebar-rail-input:checked)) {
+    --ui-block-sidebar-width: 4.5rem;
+  }
+
+  :where(.ui-block-sidebar-nested) {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  :where(.ui-block-sidebar-nested .ui-block-sidebar-link:hover),
+  :where(.ui-block-sidebar-nested .ui-block-sidebar-link-active),
+  :where(.ui-block-sidebar-nested .ui-block-sidebar-rail-toggle:hover),
+  :where(.ui-block-sidebar-nested .ui-block-sidebar-user:hover) {
+    background: var(--ui-block-surface-highlight);
+  }
+
+  :where(.ui-block-sidebar-nested-icons) {
+    border-inline-end: 1px solid var(--ui-block-border);
+    container-name: ui-block-sidebar-rail;
+    container-type: inline-size;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-block-size: 0;
+    min-inline-size: 0;
+  }
+
+  :where(.ui-block-sidebar-nested-pane) {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-block-size: 0;
+    min-inline-size: 0;
+  }
+
+  :where(.ui-block-shell-sidebar .ui-block-sidebar-nested:has(.ui-block-sidebar-rail-input:checked) .ui-block-sidebar-nested-pane) {
+    display: none;
+  }
+
+  :where(.ui-block-sidebar-nested-header) {
+    border-block-end: 1px solid var(--ui-block-border);
+    display: grid;
+    gap: var(--size-3);
+    padding: var(--size-4);
+  }
+
+  :where(.ui-block-sidebar-nested-heading) {
+    align-items: center;
+    display: flex;
+    gap: var(--size-2);
+    justify-content: space-between;
+    min-inline-size: 0;
+  }
+
+  :where(.ui-block-sidebar-nested-title) {
+    font-size: var(--font-size-1);
+    font-weight: var(--font-weight-5);
+    margin: 0;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :where(.ui-block-sidebar-nested-heading .ui-switch) {
+    flex: none;
+    font-size: var(--font-size-05);
+  }
+
+  :where(.ui-block-sidebar-nested-messages) {
+    min-block-size: 0;
+    overflow: auto;
+  }
+
+  :where(.ui-block-sidebar-mail-list) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  :where(.ui-block-sidebar-mail) {
+    border-block-end: 1px solid var(--ui-block-border);
+    color: var(--ui-block-text);
+    display: grid;
+    gap: var(--size-2);
+    padding: var(--size-4);
+    text-decoration: none;
+  }
+
+  :where(.ui-block-sidebar-mail-list > li:last-child > .ui-block-sidebar-mail) {
+    border-block-end: 0;
+  }
+
+  :where(.ui-block-sidebar-mail:hover) {
+    background: var(--ui-block-surface-highlight);
+  }
+
+  :where(.ui-block-sidebar-mail:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  :where(.ui-block-sidebar-mail-row) {
+    align-items: center;
+    display: flex;
+    gap: var(--size-2);
+    line-height: var(--font-lineheight-1);
+    min-inline-size: 0;
+  }
+
+  :where(.ui-block-sidebar-mail-name) {
+    font-size: var(--font-size-05);
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :where(.ui-block-sidebar-mail-date) {
+    color: var(--ui-block-text-muted);
+    flex: none;
+    font-size: var(--font-size-0);
+    margin-inline-start: auto;
+  }
+
+  :where(.ui-block-sidebar-mail-subject) {
+    font-size: var(--font-size-05);
+    font-weight: var(--font-weight-5);
+    line-height: var(--font-lineheight-1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :where(.ui-block-sidebar-mail-teaser) {
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: var(--ui-block-text-muted);
+    display: -webkit-box;
+    font-size: var(--font-size-0);
+    line-height: var(--font-lineheight-2);
+    overflow: hidden;
+    white-space: pre-line;
+  }
+
+  :where(.ui-block-sidebar-mail-content) {
+    display: grid;
+    gap: var(--ui-block-gap);
+  }
+
+  :where(.ui-block-sidebar-mail-bar) {
+    background: var(--ui-block-surface-muted);
+    block-size: 3rem;
+    border-radius: var(--ui-block-radius);
+  }
+
   @container ui-block-sidebar-rail (max-width: 5rem) {
     :where(.ui-block-sidebar-header) {
       gap: var(--size-1);
@@ -1481,5 +1640,10 @@
 
   :where(.ui-drawer .ui-block-sidebar-rail-toggle) {
     display: none;
+  }
+
+  :where(.ui-drawer .ui-block-sidebar-nested) {
+    block-size: 100%;
+    min-block-size: 0;
   }
 }

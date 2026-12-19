@@ -37,6 +37,7 @@ const (
 	SidebarDropdownSubmenus    SidebarVariant = "sidebar-06"
 	SidebarIconRail            SidebarVariant = "sidebar-07"
 	SidebarInset               SidebarVariant = "sidebar-08"
+	SidebarNested              SidebarVariant = "sidebar-09"
 	SidebarPopover             SidebarVariant = "sidebar-10"
 	SidebarFileTree            SidebarVariant = "sidebar-11"
 	SidebarCalendar            SidebarVariant = "sidebar-12"

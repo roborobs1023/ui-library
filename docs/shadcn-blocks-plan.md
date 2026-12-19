@@ -247,9 +247,9 @@ Build `Sidebar` and `AppShell`, then the 16 sidebar blocks as variants.
   rail. Keep the toggle state in a small script only if CSS cannot keep
   it across navigation.
 - Implement the variants in this order: simple grouped sidebar,
-  collapsible sections, submenus, icon rail, inset sidebar, right
-  sidebar, left and right sidebars, sticky header, popover sidebar,
-  dialog sidebar, file tree and calendar sidebar.
+  collapsible sections, submenus, icon rail, inset sidebar, nested
+  sidebars, right sidebar, left and right sidebars, sticky header,
+  popover sidebar, dialog sidebar, file tree and calendar sidebar.
 - Reuse one sidebar primitive for all variants. Do not duplicate layout
   CSS per block.
 

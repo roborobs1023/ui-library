@@ -262,9 +262,7 @@ The separate `blocks` package builds larger page compositions on top of the
 components. It ships the shared primitives `AuthLayout`, `AuthCard`,
 `AppShell`, `PageHeader`, `StatCard` and `EmptyState`, plus `Login`, `Signup`
 and `Sidebar` with variants for the official `login-01` to `login-05`,
-`signup-01` to `signup-05`, plus `sidebar-01` to `sidebar-06`, `sidebar-07`,
-`sidebar-08`, `sidebar-10`, `sidebar-11`, `sidebar-12`, `sidebar-13`,
-`sidebar-14`, `sidebar-15` and `sidebar-16` blocks.
+`signup-01` to `signup-05` and `sidebar-01` to `sidebar-16` blocks.
 Blocks use native CSS in `blocks.css`, with `ui-block-*` classes and OPUI tokens instead
 of Tailwind utilities. See [`docs/blocks.md`](docs/blocks.md) for the variant
 map, conversion rules, token map and component reference.

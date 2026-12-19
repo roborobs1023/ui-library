@@ -15,6 +15,7 @@ func Sidebar(p SidebarProps) templ.Component {
 	fileTree := v == SidebarFileTree
 	calendar := v == SidebarCalendar
 	dropdown := v == SidebarDropdownSubmenus
+	nested := v == SidebarNested
 	splitLayout := v == SidebarSplit || popover
 	brand, meta := sidebarBrandDefaults(v)
 	if p.Brand != "" {
@@ -26,9 +27,9 @@ func Sidebar(p SidebarProps) templ.Component {
 	}
 
 	siteSearch := v == SidebarStickyHeader
-	search := v == SidebarSimple || v == SidebarCollapsible || v == SidebarCollapsibleSubmenus
+	search := v == SidebarSimple || v == SidebarCollapsible || v == SidebarCollapsibleSubmenus || nested
 	placeholder := "Search the docs..."
-	if siteSearch {
+	if siteSearch || nested {
 		placeholder = "Type to search..."
 	}
 	if p.SearchPlaceholder != "" {
@@ -46,6 +47,13 @@ func Sidebar(p SidebarProps) templ.Component {
 	if groups == nil {
 		groups = sidebarDefaultGroups(v)
 	}
+	var mails []MailItem
+	if nested {
+		mails = p.Mails
+		if mails == nil {
+			mails = sidebarDefaultMails()
+		}
+	}
 	crumbs := p.Breadcrumbs
 	if crumbs == nil {
 		if calendar {
@@ -60,6 +68,11 @@ func Sidebar(p SidebarProps) templ.Component {
 			crumbs = []BreadcrumbItem{
 				{Title: "Settings", Href: "#"},
 				{Title: "Messages & media"},
+			}
+		} else if nested {
+			crumbs = []BreadcrumbItem{
+				{Title: "All Inboxes", Href: "#"},
+				{Title: "Inbox"},
 			}
 		} else if splitLayout {
 			crumbs = []BreadcrumbItem{{Title: "Project Management & Task Tracking"}}
@@ -77,6 +90,8 @@ func Sidebar(p SidebarProps) templ.Component {
 			content = sidebarCalendarContent()
 		case dialog:
 			content = sidebarDialogContent()
+		case nested:
+			content = sidebarNestedContent()
 		case splitLayout:
 			content = sidebarSplitContent()
 		default:
@@ -84,7 +99,7 @@ func Sidebar(p SidebarProps) templ.Component {
 		}
 	}
 	footer := p.Footer
-	if footer == nil && (v == SidebarIconRail || v == SidebarInset || v == SidebarStickyHeader) {
+	if footer == nil && (v == SidebarIconRail || v == SidebarInset || v == SidebarStickyHeader || nested) {
 		footer = sidebarUserFooter()
 	}
 	if footer == nil && calendar {
@@ -113,6 +128,7 @@ func Sidebar(p SidebarProps) templ.Component {
 		search:              search,
 		searchPlaceholder:   placeholder,
 		groups:              groups,
+		mails:               mails,
 		breadcrumbs:         crumbs,
 		floating:            v == SidebarFloating,
 		rail:                v == SidebarIconRail,
@@ -120,8 +136,9 @@ func Sidebar(p SidebarProps) templ.Component {
 		fileTree:            fileTree,
 		calendar:            calendar,
 		dropdownSubmenus:    dropdown,
+		nested:              nested,
 		rightOnly:           v == SidebarRight,
-		sticky:              v == SidebarSplit || calendar,
+		sticky:              v == SidebarSplit || calendar || nested,
 		siteHeader:          v == SidebarStickyHeader,
 		siteSearch:          siteSearch,
 		actionsID:           actionsID,
@@ -173,6 +190,7 @@ type sidebarViewData struct {
 	search              bool
 	searchPlaceholder   string
 	groups              []NavGroup
+	mails               []MailItem
 	breadcrumbs         []BreadcrumbItem
 	floating            bool
 	rail                bool
@@ -187,6 +205,7 @@ type sidebarViewData struct {
 	fileTree            bool
 	calendar            bool
 	dropdownSubmenus    bool
+	nested              bool
 	content             templ.Component
 	footer              templ.Component
 	right               templ.Component
@@ -195,7 +214,7 @@ type sidebarViewData struct {
 
 func normalizeSidebarVariant(v SidebarVariant) SidebarVariant {
 	switch v {
-	case SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating, SidebarCollapsibleSubmenus, SidebarDropdownSubmenus, SidebarIconRail, SidebarInset, SidebarPopover, SidebarFileTree, SidebarCalendar, SidebarDialog, SidebarRight, SidebarSplit, SidebarStickyHeader:
+	case SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating, SidebarCollapsibleSubmenus, SidebarDropdownSubmenus, SidebarIconRail, SidebarInset, SidebarNested, SidebarPopover, SidebarFileTree, SidebarCalendar, SidebarDialog, SidebarRight, SidebarSplit, SidebarStickyHeader:
 		return v
 	default:
 		return SidebarSimple
@@ -204,7 +223,7 @@ func normalizeSidebarVariant(v SidebarVariant) SidebarVariant {
 
 func sidebarBrandDefaults(v SidebarVariant) (string, string) {
 	switch v {
-	case SidebarIconRail, SidebarInset, SidebarPopover, SidebarSplit, SidebarStickyHeader:
+	case SidebarIconRail, SidebarInset, SidebarNested, SidebarPopover, SidebarSplit, SidebarStickyHeader:
 		return "Acme Inc", "Enterprise"
 	case SidebarDialog, SidebarRight, SidebarFileTree, SidebarCalendar:
 		return "", ""
@@ -336,6 +355,14 @@ func sidebarDefaultGroups(v SidebarVariant) []NavGroup {
 				Bottom: true,
 			},
 		}
+	case SidebarNested:
+		return []NavGroup{{Items: []NavItem{
+			{Title: "Inbox", Href: "#", Icon: sidebarInboxIcon(), Active: true},
+			{Title: "Drafts", Href: "#", Icon: sidebarFileIcon()},
+			{Title: "Sent", Href: "#", Icon: sidebarSendIcon()},
+			{Title: "Junk", Href: "#", Icon: sidebarArchiveXIcon()},
+			{Title: "Trash", Href: "#", Icon: sidebarTrashIcon()},
+		}}}
 	case SidebarRight:
 		return []NavGroup{{
 			Title: "Table of Contents",
@@ -479,6 +506,82 @@ func sidebarSplitWorkspaces() []NavItem {
 		{Title: "Home Management", Href: "#", Children: pages("Household Budget & Expense Tracking", "Home Maintenance Schedule & Tasks", "Family Calendar & Event Planning")},
 		{Title: "Travel & Adventure", Href: "#", Children: pages("Trip Planning & Itineraries", "Travel Bucket List & Inspiration", "Travel Journal & Photo Gallery")},
 	}
+}
+
+func sidebarDefaultMails() []MailItem {
+	return []MailItem{
+		{
+			Name:    "William Smith",
+			Subject: "Meeting Tomorrow",
+			Date:    "09:34 AM",
+			Teaser:  "Hi team, just a reminder about our meeting tomorrow at 10 AM.\nPlease come prepared with your project updates.",
+		},
+		{
+			Name:    "Alice Smith",
+			Subject: "Re: Project Update",
+			Date:    "Yesterday",
+			Teaser:  "Thanks for the update. The progress looks great so far.\nLet's schedule a call to discuss the next steps.",
+		},
+		{
+			Name:    "Bob Johnson",
+			Subject: "Weekend Plans",
+			Date:    "2 days ago",
+			Teaser:  "Hey everyone! I'm thinking of organizing a team outing this weekend.\nWould you be interested in a hiking trip or a beach day?",
+		},
+		{
+			Name:    "Emily Davis",
+			Subject: "Re: Question about Budget",
+			Date:    "2 days ago",
+			Teaser:  "I've reviewed the budget numbers you sent over.\nCan we set up a quick call to discuss some potential adjustments?",
+		},
+		{
+			Name:    "Michael Wilson",
+			Subject: "Important Announcement",
+			Date:    "1 week ago",
+			Teaser:  "Please join us for an all-hands meeting this Friday at 3 PM.\nWe have some exciting news to share about the company's future.",
+		},
+		{
+			Name:    "Sarah Brown",
+			Subject: "Re: Feedback on Proposal",
+			Date:    "1 week ago",
+			Teaser:  "Thank you for sending over the proposal. I've reviewed it and have some thoughts.\nCould we schedule a meeting to discuss my feedback in detail?",
+		},
+		{
+			Name:    "David Lee",
+			Subject: "New Project Idea",
+			Date:    "1 week ago",
+			Teaser:  "I've been brainstorming and came up with an interesting project concept.\nDo you have time this week to discuss its potential impact and feasibility?",
+		},
+		{
+			Name:    "Olivia Wilson",
+			Subject: "Vacation Plans",
+			Date:    "1 week ago",
+			Teaser:  "Just a heads up that I'll be taking a two-week vacation next month.\nI'll make sure all my projects are up to date before I leave.",
+		},
+		{
+			Name:    "James Martin",
+			Subject: "Re: Conference Registration",
+			Date:    "1 week ago",
+			Teaser:  "I've completed the registration for the upcoming tech conference.\nLet me know if you need any additional information from my end.",
+		},
+		{
+			Name:    "Sophia White",
+			Subject: "Team Dinner",
+			Date:    "1 week ago",
+			Teaser:  "To celebrate our recent project success, I'd like to organize a team dinner.\nAre you available next Friday evening? Please let me know your preferences.",
+		},
+	}
+}
+
+func sidebarMailTitle(groups []NavGroup) string {
+	for _, group := range groups {
+		for _, item := range group.Items {
+			if item.Active && item.Title != "" {
+				return item.Title
+			}
+		}
+	}
+	return "Inbox"
 }
 
 func sidebarDefaultCalendarGroups() []NavGroup {
