@@ -8,7 +8,15 @@ templ Table(p TableProps) {
 		if p.Caption != "" {
 			<caption>{ p.Caption }</caption>
 		}
-		if len(p.Head) > 0 {
+		if len(p.HeadCells) > 0 {
+			<thead>
+				<tr>
+					for _, cell := range p.HeadCells {
+						<th scope="col">@cell</th>
+					}
+				</tr>
+			</thead>
+		} else if len(p.Head) > 0 {
 			<thead>
 				<tr>
 					for _, heading := range p.Head {
@@ -28,6 +36,12 @@ templ Table(p TableProps) {
 						}
 					</tr>
 				}
+			</tbody>
+		} else if p.Empty != "" {
+			<tbody>
+				<tr>
+					<td colspan={ tableColSpan(p) }>{ p.Empty }</td>
+				</tr>
 			</tbody>
 		}
 	</table>

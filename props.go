@@ -165,14 +165,18 @@ type ProgressProps struct {
 }
 
 // TableProps configures a data table. Each row is a slice of cell
-// components; cells are wrapped in <td>.
+// components; cells are wrapped in <td>. HeadCells optionally replaces Head
+// with rich header cells, one per column. Empty renders one full-width message
+// row when Rows is empty.
 type TableProps struct {
-	Caption  string
-	Dense    bool
-	Spacious bool
-	Head     []string
-	Rows     [][]templ.Component
-	Attrs    templ.Attributes
+	Caption   string
+	Dense     bool
+	Spacious  bool
+	Head      []string
+	HeadCells []templ.Component
+	Rows      [][]templ.Component
+	Empty     string
+	Attrs     templ.Attributes
 }
 
 // FormProps configures a form. Method defaults to "post" when Action is set.

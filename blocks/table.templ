@@ -1,0 +1,144 @@
+package blocks
+
+import ui "github.com/roborobs1023/ui-library"
+
+templ dataTableView(d dataTableViewData) {
+	<div class="ui-block-table" { d.attrs... }>
+		if d.showToolbar {
+			<div class="ui-block-table-toolbar">
+				if d.toolbar != nil {
+					<div class="ui-block-table-toolbar-start">
+						@d.toolbar
+					</div>
+				}
+				<div class="ui-block-table-toolbar-end">
+					if d.search {
+						<form class="ui-block-table-search" role="search" method="get" action={ d.formAction }>
+							for _, field := range d.searchHidden {
+								<input type="hidden" name={ field.name } value={ field.value }/>
+							}
+							@ui.TextField(ui.TextFieldProps{
+								Label:       "Search",
+								Name:        d.searchName,
+								Type:        "search",
+								Value:       d.searchValue,
+								Placeholder: d.searchPlaceholder,
+								Small:       true,
+								InputAttrs:  templ.Attributes{"autocomplete": "off"},
+							})
+							@ui.IconButton(ui.IconButtonProps{
+								Label:   "Search",
+								Icon:    tableSearchIcon(),
+								Type:    "submit",
+								Variant: ui.VariantOutlined,
+								Size:    ui.SizeSmall,
+							})
+						</form>
+					}
+					for _, action := range d.actions {
+						@action
+					}
+				</div>
+			</div>
+		}
+		<div class="ui-block-table-scroll" role="region" aria-label={ d.regionLabel } tabindex="0">
+			@ui.Table(ui.TableProps{
+				HeadCells: d.headCells,
+				Rows:      d.rows,
+				Empty:     d.emptyText,
+				Attrs:     d.tableAttrs,
+			})
+		</div>
+		<div class="ui-block-table-footer">
+			<p class="ui-block-table-summary">{ d.summary }</p>
+			<div class="ui-block-table-footer-end">
+				<form class="ui-block-table-pagesize" method="get" action={ d.formAction }>
+					for _, field := range d.pageSizeHidden {
+						<input type="hidden" name={ field.name } value={ field.value }/>
+					}
+					@ui.Select(ui.SelectProps{
+						Label:    "Rows per page",
+						Name:     d.perPageName,
+						Selected: d.pageSize,
+						Options:  d.pageSizeOptions,
+						Small:    true,
+					})
+					@ui.Button(ui.ButtonProps{
+						Label:   "Apply",
+						Type:    "submit",
+						Variant: ui.VariantOutlined,
+						Size:    ui.SizeSmall,
+					})
+				</form>
+				<p class="ui-block-table-pageinfo">{ d.pageInfo }</p>
+				<nav class="ui-block-table-pages" aria-label="Pagination">
+					<ul>
+						for _, link := range d.pageLinks {
+							if link.disabled {
+								<li>
+									<span class="ui-button ui-outlined ui-small ui-block-table-page-disabled" aria-disabled="true">
+										@tablePageIcon(link.kind)
+										<span class="ui-block-table-sr">{ link.label }</span>
+									</span>
+								</li>
+							} else {
+								<li>
+									<a class="ui-button ui-outlined ui-small" href={ link.href }>
+										@tablePageIcon(link.kind)
+										<span class="ui-block-table-sr">{ link.label }</span>
+									</a>
+								</li>
+							}
+						}
+					</ul>
+				</nav>
+			</div>
+		</div>
+	</div>
+}
+
+templ dataTableHeadCell(h tableHeadData) {
+	<span class={ ui.Class("ui-block-table-heading", on(h.alignEnd, "ui-block-table-align-end")) }>
+		if h.sortHref != "" {
+			<a class="ui-block-table-sort" href={ h.sortHref }>
+				<span>{ h.label }</span>
+				if h.sortState == "asc" {
+					@tableSortAscIcon()
+				} else if h.sortState == "desc" {
+					@tableSortDescIcon()
+				} else {
+					@tableSortIcon()
+				}
+				if h.sortHidden != "" {
+					<span class="ui-block-table-sr">{ h.sortHidden }</span>
+				}
+			</a>
+		} else {
+			<span>{ h.label }</span>
+		}
+	</span>
+}
+
+templ dataTableSelectCell(s tableSelectData) {
+	<span class="ui-block-table-select">
+		@ui.Checkbox(ui.CheckboxProps{
+			Label:   s.label,
+			Name:    s.name,
+			Value:   s.value,
+			Checked: s.checked,
+			Small:   true,
+		})
+	</span>
+}
+
+templ tablePageIcon(kind string) {
+	if kind == "first" {
+		@tableFirstIcon()
+	} else if kind == "prev" {
+		@tablePrevIcon()
+	} else if kind == "next" {
+		@tableNextIcon()
+	} else {
+		@tableLastIcon()
+	}
+}

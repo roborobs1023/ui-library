@@ -36,6 +36,9 @@ templ StatCard(p StatCardProps) {
 		if p.Trend != "" {
 			<p class="ui-block-stat-trend">{ p.Trend }</p>
 		}
+		if p.Description != "" {
+			<p class="ui-block-stat-description">{ p.Description }</p>
+		}
 	</article>
 }
 

@@ -84,6 +84,17 @@ func ariaPressed(v bool) string {
 // are not boolean attributes, such as aria-* or data-*.
 func boolAttr(v bool) string { return ariaPressed(v) }
 
+// tableColSpan returns the column count used by the empty message row.
+func tableColSpan(p TableProps) int {
+	if n := len(p.HeadCells); n > 0 {
+		return n
+	}
+	if n := len(p.Head); n > 0 {
+		return n
+	}
+	return 1
+}
+
 // safeID returns id, or a generated one when id is empty.
 func safeID(id, prefix string) string {
 	if id != "" {

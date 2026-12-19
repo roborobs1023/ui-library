@@ -5,7 +5,7 @@ import (
 	blocks "github.com/roborobs1023/ui-library/blocks"
 )
 
-templ blocksPage(theme string) {
+templ blocksPage(theme string, dash blocks.DashboardProps, table blocks.DataTableProps) {
 	@ui.Document(ui.DocumentProps{
 		Lang:      "en",
 		Title:     "ui-library — Blocks",
@@ -15,11 +15,11 @@ templ blocksPage(theme string) {
 		<header class="ui-card ui-elevated gallery-header">
 			<div class="ui-content gallery-stack">
 				<div>
-					@ui.Overline("Phase 0, 1 and 2 blocks")
+					@ui.Overline("Phase 0 to 3 blocks")
 					@ui.Heading(ui.HeadingProps{Level: 1, Text: "Blocks"})
 					@ui.Paragraph(ui.ParagraphProps{
 						Size: ui.SizeLarge,
-						Text: "Auth, sidebar and layout blocks built from ui components. This page shows the shared primitives, login-01 to login-05, signup-01 to signup-05 and sidebar-01 to sidebar-16. Resize the window to check the narrow layout and mobile sidebar drawer, and use the theme switch to check light and dark.",
+						Text: "Auth, sidebar, dashboard and layout blocks built from ui components. This page shows dashboard-01, the shared Chart and DataTable primitives, login-01 to login-05, signup-01 to signup-05 and sidebar-01 to sidebar-16. Resize the window to check the narrow layout and mobile sidebar drawer, and use the theme switch to check light and dark.",
 					})
 				</div>
 				<div class="gallery-row">
@@ -29,6 +29,8 @@ templ blocksPage(theme string) {
 			</div>
 		</header>
 		<main class="gallery">
+			@demoSection("blocks-dashboard", "Dashboard block", "Dashboard renders dashboard-01 with an inset AppShell sidebar, a sticky Documents header, four stat cards, a Total Visitors area chart with range links and the Documents data table with views, search, sorting and paging. The links and forms use normal URLs; the /blocks handler reads range, q, sort, dir, page and per_page to show the server-rendered state.",
+				sectionBlocksDashboard(dash))
 			@demoSection("blocks-sidebar", "Sidebar blocks", "SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating, SidebarCollapsibleSubmenus and SidebarDropdownSubmenus render sidebar-01 to sidebar-06. SidebarIconRail renders sidebar-07 with a collapsible icon rail, SidebarInset renders sidebar-08 with an inset content area and secondary navigation, SidebarNested renders sidebar-09 with nested icon and message sidebars that collapse to the icon strip, SidebarPopover renders sidebar-10 with workspace navigation and page actions in a popover, SidebarFileTree renders sidebar-11 with a changes list and a collapsible file tree, SidebarCalendar renders sidebar-12 with a user header, date picker, calendar lists and a square placeholder grid, SidebarDialog renders sidebar-13 with a centered trigger and a native settings dialog, SidebarRight renders sidebar-14 with a right sidebar, SidebarSplit renders sidebar-15 with left and right sidebars, and SidebarStickyHeader renders sidebar-16 with a full-width sticky site header and search form.",
 				sectionBlocksSidebar())
 			@demoSection("blocks-shell", "Sidebar and AppShell primitives", "AppShell composes a sidebar slot, optional right sidebar, breadcrumbs, sticky header, inset content and mobile drawers. Sidebar accepts custom brand text, search placeholder, navigation groups, breadcrumbs and main content.",
@@ -41,6 +43,10 @@ templ blocksPage(theme string) {
 				sectionBlocksAuth())
 			@demoSection("blocks-layout", "Layout primitives", "PageHeader, StatCard and EmptyState cover common page sections and use OPUI tokens for surfaces, borders, spacing and type.",
 				sectionBlocksLayout())
+			@demoSection("blocks-chart", "Chart primitive", "Chart renders a server-rendered SVG area, line or bar chart with a legend and a visually hidden data table for screen readers. This demo shows all three variants with sample visitor data.",
+				sectionBlocksChart())
+			@demoSection("blocks-table", "DataTable primitive", "DataTable wraps ui.Table with a toolbar, search form, sortable headings, row selection, rows per page, page links and an empty state. This demo reads its own t_ query parameters from /blocks so every control works without scripts.",
+				sectionBlocksTable(table))
 		</main>
 		@demoFooter()
 	}
@@ -52,6 +58,49 @@ templ demoVariant(name string, note string, content templ.Component) {
 		@ui.Heading(ui.HeadingProps{Level: 3, Text: note})
 		@content
 	</section>
+}
+
+templ sectionBlocksDashboard(dash blocks.DashboardProps) {
+	@blocks.Dashboard(dash)
+}
+
+templ sectionBlocksChart() {
+	<div class="gallery-grid">
+		@blocks.Chart(blocks.ChartProps{
+			Variant:     blocks.ChartArea,
+			Title:       "Area chart",
+			Description: "Stacked monthly visitors for Desktop and Mobile.",
+			Labels:      []string{"January", "February", "March", "April", "May", "June"},
+			Series: []blocks.ChartSeries{
+				{Name: "Desktop", Values: []float64{186, 305, 237, 73, 209, 214}},
+				{Name: "Mobile", Values: []float64{80, 200, 120, 190, 130, 140}},
+			},
+		})
+		@blocks.Chart(blocks.ChartProps{
+			Variant:     blocks.ChartLine,
+			Title:       "Line chart",
+			Description: "Monthly visitors as lines with a shared scale.",
+			Labels:      []string{"January", "February", "March", "April", "May", "June"},
+			Series: []blocks.ChartSeries{
+				{Name: "Desktop", Values: []float64{186, 305, 237, 73, 209, 214}},
+				{Name: "Mobile", Values: []float64{80, 200, 120, 190, 130, 140}},
+			},
+		})
+		@blocks.Chart(blocks.ChartProps{
+			Variant:     blocks.ChartBar,
+			Title:       "Bar chart",
+			Description: "Quarterly new and returning customers.",
+			Labels:      []string{"Q1", "Q2", "Q3", "Q4"},
+			Series: []blocks.ChartSeries{
+				{Name: "New", Values: []float64{320, 410, 380, 520}},
+				{Name: "Returning", Values: []float64{210, 260, 300, 340}},
+			},
+		})
+	</div>
+}
+
+templ sectionBlocksTable(table blocks.DataTableProps) {
+	@blocks.DataTable(table)
 }
 
 templ sectionBlocksSidebar() {

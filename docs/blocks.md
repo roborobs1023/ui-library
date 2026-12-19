@@ -4,8 +4,9 @@ The `blocks` package builds larger page compositions from the root `ui`
 components. Phase 0 adds the shared auth and layout primitives. Phase 1 adds
 the `Login` and `Signup` blocks for the official `login-01` to `login-05` and
 `signup-01` to `signup-05` variants. Phase 2 adds the `AppShell` and `Sidebar`
-primitives and the `sidebar-01` to `sidebar-16` variants. Later phases add the
-remaining shadcn/ui blocks.
+primitives and the `sidebar-01` to `sidebar-16` variants. Phase 3 adds the
+`Chart` and `DataTable` primitives and the `Dashboard` block for
+`dashboard-01`.
 
 ```go
 import blocks "github.com/roborobs1023/ui-library/blocks"
@@ -32,8 +33,11 @@ import blocks "github.com/roborobs1023/ui-library/blocks"
 | `AppShell` | `<div class="ui-block-shell">` | Shared page shell with a sidebar slot, optional right sidebar, breadcrumbs, header actions, sticky header, sticky site header, inset content and mobile drawer |
 | `Sidebar` | `<div class="ui-block-shell">` or `<div class="ui-block-sidebar-dialog">` | Sidebar block with the shared navigation panel, optional icon rail, inset shell, right sidebar, popover actions, file tree, calendar sidebar or settings dialog, footer and right-panel slots, `AppShell` and default placeholder content |
 | `PageHeader` | `<header class="ui-block-page-header">` | Page title, description and wrapping actions |
-| `StatCard` | `<article class="ui-block-stat">` | Label, value, trend and decorative icon |
+| `StatCard` | `<article class="ui-block-stat">` | Label, value, trend, optional description and decorative icon |
 | `EmptyState` | `<section class="ui-block-empty">` | Decorative icon, title, description and action buttons |
+| `Chart` | `<figure class="ui-block-chart">` | Server-rendered SVG area, line or bar chart with a legend and a visually hidden data table |
+| `DataTable` | `<div class="ui-block-table">` | `ui.Table` wrapper with toolbar, search, sortable headings, selection, paging and empty state |
+| `Dashboard` | `<div class="ui-block-shell">` | The official `dashboard-01` block: inset sidebar, sticky header, stat cards, chart and data table |
 
 Every props struct ends with `Attrs templ.Attributes`. Slots and actions take
 `templ.Component` values.
@@ -349,6 +353,182 @@ placement, and `SidebarDropdownSubmenus` viewport placement, link-click closing
 and `aria-expanded` updates use `ui.js`; the other sidebar layouts need no
 JavaScript.
 
+## Chart and data table primitives
+
+`Chart` and `DataTable` are reusable primitives behind the dashboard block.
+Both are server-rendered and keep their controls as normal links and forms.
+
+```go
+@blocks.Chart(blocks.ChartProps{
+	Variant: blocks.ChartBar,
+	Title:   "Quarterly customers",
+	Labels:  []string{"Q1", "Q2", "Q3", "Q4"},
+	Series: []blocks.ChartSeries{
+		{Name: "New", Values: []float64{320, 410, 380, 520}},
+		{Name: "Returning", Values: []float64{210, 260, 300, 340}},
+	},
+})
+
+@blocks.DataTable(blocks.DataTableProps{
+	Caption:           "Members",
+	Columns:           columns,
+	Rows:              rows,
+	Selectable:        true,
+	Search:            true,
+	SearchPlaceholder: "Search members...",
+	BaseURL:           "/members",
+	Sort:              "name",
+	SortDir:           "asc",
+	Page:              1,
+	PageSize:          10,
+})
+```
+
+### Chart
+
+`Chart` draws a server-rendered SVG chart. `ChartArea` renders stacked areas,
+`ChartLine` renders lines and `ChartBar` renders grouped bars. The zero
+`Variant` renders an area chart. Series tones map to OPUI colors: the first
+four series use `--primary`, `--warning`, `--success` and `--info`; later
+series reuse the fourth tone. A legend shows when there is more than one
+series. The x axis shows up to six labels in an HTML row below the plot, so
+they keep their size at narrow widths, and four horizontal grid lines use the
+shared block border token. Empty labels or series render `No chart
+data.`
+
+| Field | Effect |
+| --- | --- |
+| `Variant` | `ChartArea`, `ChartLine` or `ChartBar`; the zero value renders an area chart |
+| `Title`, `Description` | Optional `figcaption` text and the default SVG accessible name |
+| `Caption` | Table caption for the hidden data table; defaults to `Title`, then `Chart data` |
+| `LabelHeader` | First header cell of the hidden data table; defaults to `Label` |
+| `Labels` | X-axis labels for each data point |
+| `Series` | Typed `ChartSeries` values with `Name` and `Values`; missing values count as zero |
+| `Attrs` | Spread on the `<figure>` root |
+
+The chart always renders a real data table in a visually hidden
+`ui-block-chart-table` wrapper. It has a caption, a header row and one row per
+label with each series value, so screen readers get the same data as the SVG.
+The SVG has `role="img"` and an `aria-label` from `Title` and `Description`.
+Use the hidden table as the visible fallback when CSS is unavailable.
+
+### DataTable
+
+`DataTable` wraps `ui.Table` with a toolbar, an optional search form, sortable
+column headings, a selection checkbox column, a rows-per-page form, a
+page summary and first, previous, next and last page links. It slices `Rows`
+to the current page and counts selected rows across all rows.
+
+All controls use normal GET urls, so they work without scripts or with htmx
+swaps. `BaseURL` is the current page url: its path, query string and fragment
+are kept in generated links and as hidden form fields. `ParamPrefix` prefixes
+the generated query names (`sort`, `dir`, `page`, `per_page` and the search
+name, which defaults to `q`), so two tables can share one page. Sortable
+headings link to ascending order on a new column and toggle the current
+column; sorting resets the page to 1. Page links keep the current search, sort
+and page size. The rows-per-page form and the search form reset the page to 1.
+The rows-per-page form keeps the search, sort and direction, and the search
+form keeps the sort, direction and page size. The footer has an `Apply` submit
+button, so the select works without JavaScript; with htmx, swap the table from
+`Attrs` or submit the forms normally. A table with no rows renders `EmptyText`
+in one full-width cell.
+
+| Field | Effect |
+| --- | --- |
+| `Caption` | Accessible name for the scroll region and the table; nothing visible is added |
+| `Columns` | Typed `DataColumn` values with `Key`, `Label`, `Sortable` and `AlignEnd` |
+| `Rows` | Typed `DataRow` values with `ID`, a `Cells` map keyed by column `Key`, and `Selected` |
+| `Toolbar`, `Actions` | Components on the start and end of the toolbar row; for example view tabs or action buttons |
+| `Selectable` | Adds a selection checkbox column with `Select all` and `Select row` labels; `Selected` sets the checked state and the summary counts selected rows across all rows. The boxes are presentational and not tied to a form |
+| `Search` | Adds a GET search form with a labeled `search` input and an icon submit button |
+| `SearchName`, `SearchValue`, `SearchPlaceholder` | Search field name (default `q`, then prefixed), current value and placeholder |
+| `BaseURL` | Current page url that links and forms keep |
+| `ParamPrefix` | Prefix for the `sort`, `dir`, `page`, `per_page` and search query names |
+| `Sort`, `SortDir` | Current sort column key and direction (`asc` by default, or `desc`) |
+| `Page`, `PageSize` | 1-based page number (default 1) and rows per page (default 10) |
+| `PageSizes` | Rows-per-page select options; defaults to 10, 20, 30, 40 and 50. The current size is always added |
+| `EmptyText` | Message shown when there are no rows; defaults to `No results.` |
+| `Attrs` | Spread on the root `<div>` |
+
+`ui.Table` gained two optional fields for this wrapper: `HeadCells` replaces
+`Head` with rich header cells, and `Empty` renders one full-width message row
+when `Rows` is empty. Existing callers are unchanged.
+
+## Dashboard block
+
+`Dashboard` renders the official `dashboard-01` block. It composes `AppShell`,
+the shared sidebar markup, `StatCard`, `Chart`, `ui.Tabs`, `DataTable` and
+`ui.Table`. The zero `Variant` renders `dashboard-01`.
+
+```go
+@blocks.Dashboard(blocks.DashboardProps{
+	BaseURL: "/dashboard",
+})
+```
+
+The block uses the inset, sticky-header `AppShell`. The header shows the
+`Documents` current-page breadcrumb and a `GitHub` link. The sidebar has the
+`Acme Inc.` brand, a `Quick Create` primary button, an `Inbox` icon button,
+the `Dashboard` (active), `Lifecycle`, `Analytics`, `Projects` and `Team`
+links, a `Documents` group with `Data Library`, `Reports` and `Word Assistant`,
+a bottom group with `Settings`, `Get Help` and `Search`, and the shared user
+footer (`shadcn`, `m@example.com`).
+
+The main area has four summary cards (`Total Revenue`, `New Customers`,
+`Active Accounts`, `Growth Rate`) with the official sample values, trend text
+and descriptions. The `Total Visitors` card holds the area chart and three
+range links: `Last 3 months` (`range=90d`), `Last 30 days` (`range=30d`) and
+`Last 7 days` (`range=7d`). The links are normal urls that keep the table
+query parameters, so the server picks the range: 91 daily points from April 1
+to June 30, 30 points in June, or 7 points from June 24 to June 30. The active
+link has `aria-current="true"`.
+
+The data section uses CSS-only tabs: `Outline`, `Past Performance`, `Key
+Personnel` and `Focus Documents`. The `Outline` panel holds the `Documents`
+`DataTable`; the other panels show a dashed placeholder. The table has header,
+type, status, target, limit and reviewer columns, selection checkboxes, search
+(`Search documents...`), sortable headings, rows per page, paging and the
+empty state. Its default data is the official set of 68 document tasks. Each
+row shows a chip for the section type, a chip with a check or loader icon for
+the status, editable `Target` and `Limit` fields with accessible labels, and a
+`Reviewer` value or a select with `Assign reviewer`, `Eddie Lake` and `Jamik
+Tashpulatov`. The table state comes from `SearchValue`, `Sort`, `SortDir`,
+`Page` and `PageSize`: the block filters tasks by a case-insensitive substring
+and sorts by header, type, status, target (numeric), limit (numeric) or
+reviewer before it passes rows to `DataTable`. `PageSize` defaults to 10, so
+the 68 sample rows show 7 pages.
+
+`BaseURL` is the current page url, so range links, sort links, page links and
+forms keep the page path and fragment, and `SearchValue` and the other table
+fields survive a reload when the server passes them back in. The demo handler
+in `cmd/demo` reads `range`, `q`, `sort`, `dir`, `page` and `per_page` to show
+this without JavaScript; it puts the current range in `BaseURL` so table forms
+keep it.
+
+| Field | Effect |
+| --- | --- |
+| `Variant` | Selects the dashboard block; `Dashboard01` is `dashboard-01` and the zero value renders it |
+| `Brand`, `BrandHref` | Sidebar brand name (default `Acme Inc.`) and link (default `#`) |
+| `Stats` | Replaces the four summary cards when non-nil |
+| `Tasks` | Replaces the 68 sample document rows when non-nil; an empty, non-nil slice shows the empty table state |
+| `Chart` | Replaces the area chart when it has labels or series |
+| `Range` | Default chart range: `90d`, `30d` or `7d` |
+| `SearchValue`, `Sort`, `SortDir`, `Page`, `PageSize` | Table search text, sort column key and direction, page number and page size |
+| `BaseURL` | Current page url for links, paging and forms |
+| `Attrs` | Spread on the shell root |
+
+The official preview uses client state and a data grid library for drag
+reorder, column visibility, row actions, the row detail drawer and the narrow
+view select. This server-rendered block omits those parts: it keeps the shared
+tabs at every width, has no drag handle or row action menu, no column menu, no
+Add Section button and no row detail drawer. The target, limit and reviewer
+fields are ordinary form controls without a save endpoint, and the row
+selection boxes are presentational: the selected count comes from
+`DataRow.Selected` and no form submits them. The chart has no hover tooltip;
+its hidden data table carries the values. The official sidebar
+uses a team switcher and user menu; this block uses the shared brand mark and
+user footer without a menu.
+
 ## Conversion rules
 
 Blocks use native CSS and OPUI tokens. They do not use Tailwind utility
@@ -420,7 +600,11 @@ popover trigger and action targets, dialog trigger, close and content
 overrides, right-panel replacement, the active item, the mobile drawer trigger
 and target, `AppShell` slots and children, site header and right-aligned drawer
 support, form options and providers, provider submit attributes, brand-logo
-pairing, error and field linking, the CSS class contract (parity, one `@layer
+pairing, error and field linking, the chart variants, legend, axes, empty state
+and visually hidden data table, the data table search, sorting links, page
+slicing, selection, pagination, page reset, empty state and query prefix, the dashboard
+variant, default layout, range links, chart ranges, table state, filters,
+sorting, paging and overrides, the CSS class contract (parity, one `@layer
 ui` block, no raw CSS colors) and the no-Tailwind guard. The root package tests check that
 `blocks.css` is embedded and that `Links` emits it after `ui.css`, omits it or
 overrides it.
@@ -433,13 +617,18 @@ git diff --check
 ```
 
 Run `go run ./cmd/demo` and open `/blocks` to check the primitives, all auth
-variants and `sidebar-01` to `sidebar-16` in light and dark themes and at a
-narrow viewport. Use the mobile navigation trigger to open the sidebar drawer,
+variants, `sidebar-01` to `sidebar-16` and `dashboard-01` in light and dark
+themes and at a narrow viewport. Use the mobile navigation trigger to open the
+sidebar drawer,
 the rail toggle to collapse `sidebar-07` or `sidebar-09`, a `sidebar-06` submenu
 trigger to open its dropdown, the
 `Page actions` button to open the `sidebar-10` popover, the `Open settings`
 button to open the `sidebar-13` dialog, and the header trigger at the end of
-the header to open the `sidebar-14` drawer.
+the header to open the `sidebar-14` drawer. In `dashboard-01`, use the range
+links to change the chart, a column heading to sort, the search form to filter,
+the rows-per-page form to resize pages and the page links to move through the
+table. Below the blocks, the Chart section shows area, line and bar charts, and
+the DataTable section shows a working table with the `t_` query prefix.
 
 ## Current scope
 
@@ -447,4 +636,6 @@ Phase 0 includes the assets, primitives, `/blocks` demo route, tests and this
 guide. Phase 1 adds the `login-01` to `login-05` and `signup-01` to
 `signup-05` variants, their demos and tests. Phase 2 adds the `AppShell` and
 `Sidebar` primitives and the `sidebar-01` to `sidebar-16` variants, with demos
-and tests.
+and tests. Phase 3 adds the `Chart` and `DataTable` primitives and the
+`Dashboard` block for `dashboard-01`, with demos, tests and this guide. All
+registry blocks other than the `preview` entries are now converted.

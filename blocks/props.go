@@ -219,13 +219,15 @@ type PageHeaderProps struct {
 }
 
 // StatCardProps configures a summary metric. Icon is decorative and hidden
-// from assistive technology; the label supplies the meaning.
+// from assistive technology; the label supplies the meaning. Description is an
+// optional muted line below the trend text.
 type StatCardProps struct {
-	Label string
-	Value string
-	Trend string
-	Icon  templ.Component
-	Attrs templ.Attributes
+	Label       string
+	Value       string
+	Trend       string
+	Description string
+	Icon        templ.Component
+	Attrs       templ.Attributes
 }
 
 // EmptyStateProps configures an empty-state panel. Icon is decorative, and
@@ -235,5 +237,118 @@ type EmptyStateProps struct {
 	Description string
 	Icon        templ.Component
 	Actions     []templ.Component
+	Attrs       templ.Attributes
+}
+
+// ChartSeries is one data series for a Chart. Values align with ChartProps
+// Labels; missing values count as zero.
+type ChartSeries struct {
+	Name   string
+	Values []float64
+}
+
+// ChartProps configures the server-rendered SVG chart primitive. Variant
+// selects an area, line or bar chart; the zero value renders an area chart.
+// Labels name the data points on the x axis, and Series hold the values.
+// Title and Description render in an optional figcaption; Caption names the
+// visually hidden data table and defaults to Title. LabelHeader names the first
+// table column and defaults to "Label". The data table is always rendered for
+// screen readers and as a fallback when CSS is unavailable. Attrs is spread on
+// the figure root.
+type ChartProps struct {
+	Variant     ChartVariant
+	Title       string
+	Description string
+	Caption     string
+	LabelHeader string
+	Labels      []string
+	Series      []ChartSeries
+	Attrs       templ.Attributes
+}
+
+// DataColumn configures one DataTable column. Key matches a row Cells key and
+// the sort query value. AlignEnd aligns the heading to the end.
+type DataColumn struct {
+	Key      string
+	Label    string
+	Sortable bool
+	AlignEnd bool
+}
+
+// DataRow configures one DataTable row. Cells maps column Key to a component;
+// a missing key renders an empty cell. Selected checks the row selection box.
+type DataRow struct {
+	ID       string
+	Cells    map[string]templ.Component
+	Selected bool
+}
+
+// DataTableProps configures the shared data table. It wraps ui.Table with a
+// toolbar, an optional search form, sortable column headings, selection
+// checkboxes, paging and an empty state. Links and forms use normal URLs: set
+// BaseURL to the current page so query parameters such as range survive, and
+// pass htmx attributes through Attrs when the server swaps the table instead.
+// ParamPrefix prefixes the generated sort, dir, page, per_page and search query
+// names so two tables can share one page. SearchName defaults to "q", Page is
+// 1-based and defaults to 1, PageSize defaults to 10, EmptyText defaults to
+// "No results." and PageSizes defaults to 10, 20, 30, 40 and 50. Toolbar and
+// Actions fill the left and right sides of the toolbar row.
+type DataTableProps struct {
+	Caption           string
+	Columns           []DataColumn
+	Rows              []DataRow
+	Toolbar           templ.Component
+	Actions           []templ.Component
+	Selectable        bool
+	Search            bool
+	SearchName        string
+	SearchValue       string
+	SearchPlaceholder string
+	BaseURL           string
+	ParamPrefix       string
+	Sort              string
+	SortDir           string
+	Page              int
+	PageSize          int
+	PageSizes         []int
+	EmptyText         string
+	Attrs             templ.Attributes
+}
+
+// DashboardTask is one document row in the Dashboard data table.
+type DashboardTask struct {
+	ID       int
+	Header   string
+	Type     string
+	Status   string
+	Target   string
+	Limit    string
+	Reviewer string
+}
+
+// DashboardProps configures the Dashboard block. Variant selects the official
+// dashboard block; the zero value renders dashboard-01. Brand and BrandHref
+// override the sidebar brand. Stats replaces the four summary cards when
+// non-nil. Tasks replaces the sample document rows when non-nil; an empty,
+// non-nil slice shows the empty table state. Chart replaces the area chart when
+// it has labels or series. Range selects the default chart range: "90d" (last 3
+// months), "30d" or "7d". SearchValue, Sort, SortDir and Page set the table
+// state, and BaseURL is the current page URL that range links, sorting, paging
+// and forms keep so the block works with normal server requests. Attrs is
+// spread on the shell root.
+type DashboardProps struct {
+	Variant     DashboardVariant
+	Brand       string
+	BrandHref   string
+	Stats       []StatCardProps
+	Tasks       []DashboardTask
+	Chart       ChartProps
+	Range       string
+	SearchValue string
+	Sort        string
+	SortDir     string
+	Page        int
+	PageSize    int
+	BaseURL     string
 	Attrs       templ.Attributes
 }

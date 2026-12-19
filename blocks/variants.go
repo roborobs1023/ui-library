@@ -46,3 +46,21 @@ const (
 	SidebarSplit               SidebarVariant = "sidebar-15"
 	SidebarStickyHeader        SidebarVariant = "sidebar-16"
 )
+
+// ChartVariant selects the chart drawing. It is a block primitive, not an
+// official block name.
+type ChartVariant string
+
+const (
+	ChartArea ChartVariant = "area"
+	ChartLine ChartVariant = "line"
+	ChartBar  ChartVariant = "bar"
+)
+
+// DashboardVariant selects one official shadcn/ui dashboard block. The value
+// is the official block name.
+type DashboardVariant string
+
+const (
+	Dashboard01 DashboardVariant = "dashboard-01"
+)

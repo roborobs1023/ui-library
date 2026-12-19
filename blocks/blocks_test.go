@@ -3,10 +3,13 @@ package blocks
 import (
 	"bytes"
 	"context"
+	stdhtml "html"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -609,10 +612,11 @@ func TestPageHeader(t *testing.T) {
 
 func TestStatCard(t *testing.T) {
 	html := render(t, StatCard(StatCardProps{
-		Label: "Revenue",
-		Value: "$12,430",
-		Trend: "+12% from last month",
-		Icon:  ui.Text("icon"),
+		Label:       "Revenue",
+		Value:       "$12,430",
+		Trend:       "+12% from last month",
+		Description: "Visitors for the last 6 months",
+		Icon:        ui.Text("icon"),
 	}))
 
 	for _, want := range []string{
@@ -620,6 +624,7 @@ func TestStatCard(t *testing.T) {
 		`class="ui-block-stat-label">Revenue</p>`,
 		`class="ui-block-stat-value">$12,430</p>`,
 		`class="ui-block-stat-trend">+12% from last month</p>`,
+		`class="ui-block-stat-description">Visitors for the last 6 months</p>`,
 		`class="ui-block-stat-icon" aria-hidden="true"`,
 	} {
 		if !strings.Contains(html, want) {
@@ -2171,6 +2176,572 @@ func TestAppShellRightDrawer(t *testing.T) {
 		if !strings.Contains(both, want) {
 			t.Errorf("AppShell with both drawers missing %q:\n%s", want, both)
 		}
+	}
+}
+
+func TestChartVariants(t *testing.T) {
+	area := render(t, Chart(ChartProps{
+		Labels: []string{"Jan", "Feb", "Mar"},
+		Series: []ChartSeries{
+			{Name: "Desktop", Values: []float64{10, 30, 20}},
+			{Name: "Mobile", Values: []float64{5, 10, 15}},
+		},
+		Attrs: templ.Attributes{"id": "chart-1"},
+	}))
+	for _, want := range []string{
+		`<figure class="ui-block-chart" id="chart-1">`,
+		`ui-block-chart-plot`,
+		`role="img"`,
+		`aria-label="Chart"`,
+		`ui-block-chart-legend`,
+		`ui-block-chart-swatch ui-block-chart-tone-1`,
+		`ui-block-chart-swatch ui-block-chart-tone-2`,
+		`Desktop`,
+		`Mobile`,
+		`ui-block-chart-grid`,
+		`ui-block-chart-axis`,
+		`<span class="ui-block-chart-tick">Jan</span>`,
+		`class="ui-block-chart-area ui-block-chart-tone-1"`,
+		`class="ui-block-chart-area ui-block-chart-tone-2"`,
+		`<td>Jan</td>`,
+		`<td>Feb</td>`,
+		`<td>Mar</td>`,
+		`<td>10</td>`,
+		`class="ui-block-chart-table"`,
+		`<caption>Chart data</caption>`,
+		`<th scope="col">Label</th>`,
+		`<th scope="col">Desktop</th>`,
+		`<th scope="col">Mobile</th>`,
+	} {
+		if !strings.Contains(area, want) {
+			t.Errorf("Chart area output missing %q:\n%s", want, area)
+		}
+	}
+	if got := strings.Count(area, `class="ui-block-chart-area `); got != 2 {
+		t.Errorf("area paths = %d, want 2", got)
+	}
+
+	line := render(t, Chart(ChartProps{
+		Variant:     ChartLine,
+		Title:       "Visitors",
+		Description: "Monthly visitors.",
+		Labels:      []string{"Jan", "Feb"},
+		Series:      []ChartSeries{{Name: "Desktop", Values: []float64{1, 2}}},
+	}))
+	for _, want := range []string{
+		`ui-block-chart-caption`,
+		`ui-block-chart-title`,
+		`Visitors`,
+		`ui-block-chart-description`,
+		`Monthly visitors.`,
+		`aria-label="Visitors: Monthly visitors."`,
+		`class="ui-block-chart-line ui-block-chart-tone-1"`,
+		`<caption>Visitors</caption>`,
+	} {
+		if !strings.Contains(line, want) {
+			t.Errorf("Chart line output missing %q:\n%s", want, line)
+		}
+	}
+	for _, no := range []string{`ui-block-chart-area`, `ui-block-chart-legend`, `ui-block-chart-bar`} {
+		if strings.Contains(line, no) {
+			t.Errorf("Chart line output should not contain %q:\n%s", no, line)
+		}
+	}
+
+	bar := render(t, Chart(ChartProps{
+		Variant: ChartBar,
+		Labels:  []string{"Q1", "Q2"},
+		Series:  []ChartSeries{{Name: "New", Values: []float64{3, 4}}},
+	}))
+	if got := strings.Count(bar, `class="ui-block-chart-bar `); got != 2 {
+		t.Errorf("bar rects = %d, want 2", got)
+	}
+	if !strings.Contains(bar, `class="ui-block-chart-axis ui-block-chart-axis-bar"`) {
+		t.Errorf("Chart bar output should center the axis labels:\n%s", bar)
+	}
+	for _, no := range []string{`ui-block-chart-line`, `ui-block-chart-area`} {
+		if strings.Contains(bar, no) {
+			t.Errorf("Chart bar output should not contain %q:\n%s", no, bar)
+		}
+	}
+
+	empty := render(t, Chart(ChartProps{}))
+	for _, want := range []string{`class="ui-block-chart-empty"`, `No chart data.`} {
+		if !strings.Contains(empty, want) {
+			t.Errorf("Empty Chart output missing %q:\n%s", want, empty)
+		}
+	}
+}
+
+func TestChartAccessibleTable(t *testing.T) {
+	html := render(t, Chart(ChartProps{
+		Caption:     "Quarterly visitors",
+		LabelHeader: "Month",
+		Labels:      []string{"Jan", "Feb"},
+		Series: []ChartSeries{
+			{Name: "Desktop", Values: []float64{12, 18}},
+			{Name: "Mobile", Values: []float64{7, 9}},
+		},
+	}))
+	for _, want := range []string{
+		`class="ui-block-chart-table"`,
+		`<caption>Quarterly visitors</caption>`,
+		`<th scope="col">Month</th>`,
+		`<th scope="col">Desktop</th>`,
+		`<th scope="col">Mobile</th>`,
+		`<td>Jan</td>`,
+		`<td>12</td>`,
+		`<td>7</td>`,
+		`<td>Feb</td>`,
+		`<td>18</td>`,
+		`<td>9</td>`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("Chart accessible table missing %q:\n%s", want, html)
+		}
+	}
+}
+
+func findHrefs(html string) []string {
+	re := regexp.MustCompile(`href="([^"]+)"`)
+	var out []string
+	for _, match := range re.FindAllStringSubmatch(html, -1) {
+		out = append(out, stdhtml.UnescapeString(match[1]))
+	}
+	return out
+}
+
+func tableHref(t *testing.T, html, contains string) *url.URL {
+	t.Helper()
+	for _, raw := range findHrefs(html) {
+		if !strings.Contains(raw, contains) {
+			continue
+		}
+		parsed, err := url.Parse(raw)
+		if err != nil {
+			t.Fatalf("parse href %q: %v", raw, err)
+		}
+		return parsed
+	}
+	t.Fatalf("no href containing %q in:\n%s", contains, html)
+	return nil
+}
+
+func TestDataTableControls(t *testing.T) {
+	rows := make([]DataRow, 5)
+	for i := range rows {
+		id := strconv.Itoa(i + 1)
+		rows[i] = DataRow{
+			ID: id,
+			Cells: map[string]templ.Component{
+				"name": ui.Text("Row " + id),
+				"role": ui.Text("Role " + id),
+			},
+			Selected: i == 0 || i == 3,
+		}
+	}
+	html := render(t, DataTable(DataTableProps{
+		Caption: "Members",
+		Columns: []DataColumn{
+			{Key: "name", Label: "Name", Sortable: true},
+			{Key: "role", Label: "Role", Sortable: true, AlignEnd: true},
+		},
+		Rows:              rows,
+		Selectable:        true,
+		Search:            true,
+		SearchValue:       "ada",
+		SearchPlaceholder: "Search members...",
+		BaseURL:           "/docs?page=2&range=30d#table",
+		Sort:              "name",
+		SortDir:           "desc",
+		Page:              2,
+		PageSize:          2,
+		PageSizes:         []int{2, 5},
+		Attrs:             templ.Attributes{"id": "members-table"},
+	}))
+
+	for _, want := range []string{
+		`class="ui-block-table" id="members-table"`,
+		`ui-block-table-toolbar`,
+		`ui-block-table-search`,
+		`role="search"`,
+		`action="/docs"`,
+		`name="q"`,
+		`type="search"`,
+		`value="ada"`,
+		`placeholder="Search members..."`,
+		`<input type="hidden" name="range" value="30d">`,
+		`<input type="hidden" name="sort" value="name">`,
+		`<input type="hidden" name="dir" value="desc">`,
+		`<input type="hidden" name="per_page" value="2">`,
+		`ui-block-table-heading`,
+		`ui-block-table-align-end`,
+		`sorted descending`,
+		`aria-label="Members"`,
+		`ui-block-table-select`,
+		`>Select all<`,
+		`ui-block-table-summary">2 of 5 row(s) selected.`,
+		`ui-block-table-pageinfo">Page 2 of 3`,
+		`Rows per page`,
+		`<option value="2" selected>2</option>`,
+		`<option value="5">5</option>`,
+		`>Apply</button>`,
+		`aria-label="Pagination"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("DataTable output missing %q:\n%s", want, html)
+		}
+	}
+	if got := strings.Count(html, `>Select row<`); got != 2 {
+		t.Errorf("page row checkboxes = %d, want 2", got)
+	}
+	for _, want := range []string{"Row 3", "Row 4"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("DataTable page 2 missing %q:\n%s", want, html)
+		}
+	}
+	for _, no := range []string{"Row 1", "Row 2", "Row 5"} {
+		if strings.Contains(html, no) {
+			t.Errorf("DataTable page 2 should not contain %q:\n%s", no, html)
+		}
+	}
+	searchForm := regexp.MustCompile(`(?s)<form class="ui-block-table-search".*?</form>`).FindString(html)
+	if searchForm == "" {
+		t.Fatal("search form missing")
+	}
+	for _, no := range []string{`<input type="hidden" name="q"`, `<input type="hidden" name="page"`} {
+		if strings.Contains(searchForm, no) {
+			t.Errorf("search form should not send %s: %s", no, searchForm)
+		}
+	}
+	pageSizeForm := regexp.MustCompile(`(?s)<form class="ui-block-table-pagesize".*?</form>`).FindString(html)
+	if pageSizeForm == "" {
+		t.Fatal("rows-per-page form missing")
+	}
+	if strings.Contains(pageSizeForm, `<input type="hidden" name="page"`) {
+		t.Errorf("rows-per-page form should reset the page: %s", pageSizeForm)
+	}
+	for _, want := range []string{
+		`<input type="hidden" name="range" value="30d">`,
+		`<input type="hidden" name="sort" value="name">`,
+		`<input type="hidden" name="dir" value="desc">`,
+		`<input type="hidden" name="q" value="ada">`,
+	} {
+		if !strings.Contains(pageSizeForm, want) {
+			t.Errorf("rows-per-page form missing %q: %s", want, pageSizeForm)
+		}
+	}
+
+	sortLink := tableHref(t, html, "sort=name")
+	if sortLink.Path != "/docs" || sortLink.Fragment != "table" {
+		t.Errorf("sort link path/fragment = %q/%q, want /docs/table", sortLink.Path, sortLink.Fragment)
+	}
+	query := sortLink.Query()
+	for key, want := range map[string]string{
+		"sort": "name", "dir": "asc", "per_page": "2", "q": "ada", "range": "30d",
+	} {
+		if got := query.Get(key); got != want {
+			t.Errorf("sort link query %s = %q, want %q", key, got, want)
+		}
+	}
+	if query.Has("page") {
+		t.Errorf("sort link should reset the page: %s", sortLink.String())
+	}
+
+	next := tableHref(t, html, "page=3")
+	nextQuery := next.Query()
+	for key, want := range map[string]string{
+		"page": "3", "sort": "name", "dir": "desc", "per_page": "2", "q": "ada", "range": "30d",
+	} {
+		if got := nextQuery.Get(key); got != want {
+			t.Errorf("page link query %s = %q, want %q", key, got, want)
+		}
+	}
+	if strings.Contains(html, `aria-disabled="true"`) {
+		t.Errorf("page 2 of 3 should enable every page link:\n%s", html)
+	}
+}
+
+func TestDataTableEmptyAndPrefix(t *testing.T) {
+	empty := render(t, DataTable(DataTableProps{
+		Caption:     "Members",
+		Columns:     []DataColumn{{Key: "name", Label: "Name"}},
+		Search:      true,
+		BaseURL:     "/list",
+		ParamPrefix: "t_",
+	}))
+	for _, want := range []string{
+		`No results.`,
+		`colspan="1"`,
+		`0 of 0 row(s) selected.`,
+		`Page 1 of 1`,
+		`name="t_q"`,
+		`<select name="t_per_page">`,
+	} {
+		if !strings.Contains(empty, want) {
+			t.Errorf("Empty DataTable output missing %q:\n%s", want, empty)
+		}
+	}
+	if got := strings.Count(empty, `aria-disabled="true"`); got != 4 {
+		t.Errorf("disabled page links = %d, want 4", got)
+	}
+	if strings.Contains(empty, `name="q"`) {
+		t.Errorf("prefixed search should not use the bare q name:\n%s", empty)
+	}
+
+	prefixed := render(t, DataTable(DataTableProps{
+		Columns:     []DataColumn{{Key: "name", Label: "Name", Sortable: true}},
+		Rows:        []DataRow{{ID: "1", Cells: map[string]templ.Component{"name": ui.Text("Ada")}}},
+		BaseURL:     "/list",
+		ParamPrefix: "t_",
+	}))
+	sortLink := tableHref(t, prefixed, "t_sort=name")
+	if got := sortLink.Query().Get("t_dir"); got != "asc" {
+		t.Errorf("prefixed sort dir = %q, want asc", got)
+	}
+	if got := sortLink.Query().Get("t_per_page"); got != "10" {
+		t.Errorf("prefixed per page = %q, want 10", got)
+	}
+	for _, want := range []string{`<td>Ada</td>`, `<select name="t_per_page">`, `Page 1 of 1`} {
+		if !strings.Contains(prefixed, want) {
+			t.Errorf("Prefixed DataTable output missing %q:\n%s", want, prefixed)
+		}
+	}
+}
+
+func chartTableHTML(html string) string {
+	match := regexp.MustCompile(`(?s)<div class="ui-block-chart-table">(.*?)</div>`).FindStringSubmatch(html)
+	if len(match) != 2 {
+		return ""
+	}
+	return match[1]
+}
+
+func TestDashboardBlock(t *testing.T) {
+	if string(Dashboard01) != "dashboard-01" {
+		t.Errorf("Dashboard01 = %q, want dashboard-01", Dashboard01)
+	}
+	html := render(t, Dashboard(DashboardProps{BaseURL: "/blocks#blocks-dashboard"}))
+	for _, want := range []string{
+		`ui-block-shell-inset`,
+		`ui-block-shell-sticky`,
+		`Acme Inc.`,
+		`Quick Create`,
+		`aria-label="Inbox"`,
+		`ui-block-sidebar-link ui-block-sidebar-link-active`,
+		`aria-current="page"`,
+		`Dashboard`,
+		`Lifecycle`,
+		`Analytics`,
+		`Projects`,
+		`Team`,
+		`>Documents</p>`,
+		`Data Library`,
+		`Reports`,
+		`Word Assistant`,
+		`Settings`,
+		`Get Help`,
+		`Search`,
+		`shadcn`,
+		`m@example.com`,
+		`<span class="ui-block-shell-breadcrumb-current" aria-current="page">Documents</span>`,
+		`Total Revenue`,
+		`$1,250.00`,
+		`+12.5%`,
+		`Visitors for the last 6 months`,
+		`New Customers`,
+		`1,234`,
+		`-20%`,
+		`Acquisition needs attention`,
+		`Active Accounts`,
+		`45,678`,
+		`Growth Rate`,
+		`4.5%`,
+		`Total Visitors`,
+		`Total for the last 3 months`,
+		`aria-label="Chart range"`,
+		`href="/blocks?range=90d#blocks-dashboard"`,
+		`href="/blocks?range=30d#blocks-dashboard"`,
+		`href="/blocks?range=7d#blocks-dashboard"`,
+		`>Last 3 months</a>`,
+		`>Last 30 days</a>`,
+		`>Last 7 days</a>`,
+		`<caption>Total visitors</caption>`,
+		`<th scope="col">Date</th>`,
+		`<th scope="col">Desktop</th>`,
+		`<th scope="col">Mobile</th>`,
+		`<td>Apr 1</td>`,
+		`<td>Jun 30</td>`,
+		`Outline`,
+		`Past Performance`,
+		`Key Personnel`,
+		`Focus Documents`,
+		`Search documents...`,
+		`>Header</span>`,
+		`>Section Type</span>`,
+		`>Status</span>`,
+		`>Target</span>`,
+		`>Limit</span>`,
+		`>Reviewer</span>`,
+		`Cover page`,
+		`Eddie Lake`,
+		`In Process`,
+		`name="target-1"`,
+		`value="18"`,
+		`name="limit-1"`,
+		`value="5"`,
+		`name="reviewer-8"`,
+		`Assign reviewer`,
+		`0 of 68 row(s) selected.`,
+		`Page 1 of 7`,
+		`Rows per page`,
+		`aria-label="Documents"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("Dashboard output missing %q:\n%s", want, html)
+		}
+	}
+	if got := strings.Count(html, `class="ui-block-stat"`); got != 4 {
+		t.Errorf("dashboard stat cards = %d, want 4", got)
+	}
+	if got := strings.Count(html, `class="ui-block-dashboard-placeholder"`); got != 3 {
+		t.Errorf("dashboard view placeholders = %d, want 3", got)
+	}
+	if got := strings.Count(html, `>Select row<`); got != 10 {
+		t.Errorf("dashboard page 1 row checkboxes = %d, want 10", got)
+	}
+	if strings.Contains(html, `Adaptive Communication Protocols`) {
+		t.Errorf("Dashboard page 1 should not include row 11:\n%s", html)
+	}
+	chartTable := chartTableHTML(html)
+	if chartTable == "" {
+		t.Fatalf("Dashboard chart table missing:\n%s", html)
+	}
+	if got := strings.Count(chartTable, `<tr>`); got != 92 {
+		t.Errorf("dashboard 90d chart rows = %d, want 92 (header + 91 points)", got)
+	}
+	if !regexp.MustCompile(`(?s)<a[^>]*href="/blocks\?range=90d#blocks-dashboard"[^>]*aria-current="true"[^>]*>Last 3 months</a>`).MatchString(html) {
+		t.Error("dashboard default range link should be marked current")
+	}
+}
+
+func TestDashboardState(t *testing.T) {
+	seven := render(t, Dashboard(DashboardProps{Range: "7d", BaseURL: "/dash"}))
+	for _, want := range []string{
+		`Total for the last 7 days`,
+		`<td>Jun 24</td>`,
+		`<td>Jun 30</td>`,
+		`<td>132</td>`,
+		`<td>180</td>`,
+	} {
+		if !strings.Contains(seven, want) {
+			t.Errorf("Dashboard 7d output missing %q:\n%s", want, seven)
+		}
+	}
+	for _, no := range []string{`<td>Apr 1</td>`, `<td>Jun 23</td>`} {
+		if strings.Contains(seven, no) {
+			t.Errorf("Dashboard 7d output should not contain %q:\n%s", no, seven)
+		}
+	}
+	if got := strings.Count(chartTableHTML(seven), `<tr>`); got != 8 {
+		t.Errorf("dashboard 7d chart rows = %d, want 8 (header + 7 points)", got)
+	}
+	if !regexp.MustCompile(`(?s)<a[^>]*href="/dash\?range=7d"[^>]*aria-current="true"[^>]*>Last 7 days</a>`).MatchString(seven) {
+		t.Error("dashboard 7d range link should be marked current")
+	}
+
+	thirty := render(t, Dashboard(DashboardProps{Range: "30d"}))
+	if got := strings.Count(chartTableHTML(thirty), `<tr>`); got != 31 {
+		t.Errorf("dashboard 30d chart rows = %d, want 31 (header + 30 points)", got)
+	}
+	if !strings.Contains(thirty, `Total for the last 30 days`) || !strings.Contains(thirty, `<td>Jun 1</td>`) || strings.Contains(thirty, `<td>May 31</td>`) {
+		t.Error("dashboard 30d chart should cover June 1 to June 30")
+	}
+
+	filtered := render(t, Dashboard(DashboardProps{
+		SearchValue: "api",
+		Sort:        "header",
+		SortDir:     "desc",
+		Page:        1,
+		PageSize:    5,
+		BaseURL:     "/dash",
+	}))
+	for _, want := range []string{
+		`API Documentation`,
+		`0 of 1 row(s) selected.`,
+		`Page 1 of 1`,
+		`sorted descending`,
+	} {
+		if !strings.Contains(filtered, want) {
+			t.Errorf("Filtered dashboard output missing %q:\n%s", want, filtered)
+		}
+	}
+	for _, no := range []string{`Cover page`, `Table of contents`} {
+		if strings.Contains(filtered, no) {
+			t.Errorf("Filtered dashboard should not contain %q:\n%s", no, filtered)
+		}
+	}
+
+	second := render(t, Dashboard(DashboardProps{Page: 2, PageSize: 5, BaseURL: "/dash"}))
+	for _, want := range []string{`Capabilities`, `Page 2 of 14`} {
+		if !strings.Contains(second, want) {
+			t.Errorf("Dashboard page 2 output missing %q:\n%s", want, second)
+		}
+	}
+	if strings.Contains(second, `Cover page`) {
+		t.Errorf("Dashboard page 2 should not include row 1:\n%s", second)
+	}
+}
+
+func TestDashboardOverrides(t *testing.T) {
+	html := render(t, Dashboard(DashboardProps{
+		Variant:   Dashboard01,
+		Brand:     "Example",
+		BrandHref: "/home",
+		Stats: []StatCardProps{{
+			Label: "Widgets", Value: "12", Trend: "+1", Description: "Since yesterday",
+		}},
+		Tasks: []DashboardTask{{
+			ID: 7, Header: "Only task", Type: "Narrative", Status: "Done", Target: "3", Limit: "4", Reviewer: "Eddie Lake",
+		}},
+		Chart: ChartProps{
+			Variant: ChartBar,
+			Labels:  []string{"A", "B"},
+			Series:  []ChartSeries{{Name: "One", Values: []float64{1, 2}}},
+		},
+		Attrs: templ.Attributes{"id": "custom-dashboard"},
+	}))
+	for _, want := range []string{
+		`id="custom-dashboard"`,
+		`Example`,
+		`href="/home"`,
+		`Widgets`,
+		`Since yesterday`,
+		`Only task`,
+		`ui-block-chart-bar`,
+		`<th scope="col">One</th>`,
+		`0 of 1 row(s) selected.`,
+		`Page 1 of 1`,
+		`Eddie Lake`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("Dashboard override output missing %q:\n%s", want, html)
+		}
+	}
+	for _, no := range []string{`Total Revenue`, `Cover page`, `Desktop`, `Mobile`, `name="reviewer-7"`} {
+		if strings.Contains(html, no) {
+			t.Errorf("Dashboard override output should not contain %q:\n%s", no, html)
+		}
+	}
+
+	empty := render(t, Dashboard(DashboardProps{Tasks: []DashboardTask{}}))
+	for _, want := range []string{`No results.`, `0 of 0 row(s) selected.`, `Page 1 of 1`} {
+		if !strings.Contains(empty, want) {
+			t.Errorf("Dashboard empty output missing %q:\n%s", want, empty)
+		}
+	}
+	if strings.Contains(empty, `Cover page`) {
+		t.Errorf("Dashboard empty tasks should hide sample rows:\n%s", empty)
 	}
 }
 

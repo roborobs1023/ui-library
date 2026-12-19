@@ -44,7 +44,7 @@ func galleryHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func blocksHandler(w http.ResponseWriter, r *http.Request) {
-	render(w, r, http.StatusOK, blocksPage(ui.ThemeFromCookie(r)))
+	render(w, r, http.StatusOK, blocksPage(ui.ThemeFromCookie(r), demoDashboardProps(r), demoDataTableProps(r)))
 }
 
 // blocksSubmitHandler keeps demo credentials out of the URL and returns to the

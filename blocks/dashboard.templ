@@ -1,0 +1,176 @@
+package blocks
+
+import ui "github.com/roborobs1023/ui-library"
+
+templ dashboardBlock(d dashboardData) {
+	@AppShell(AppShellProps{
+		Sidebar:       dashboardSidebar(d),
+		Inset:         true,
+		StickyHeader:  true,
+		Breadcrumbs:   []BreadcrumbItem{{Title: "Documents"}},
+		HeaderActions: dashboardHeaderActions(),
+		Attrs:         d.attrs,
+	}) {
+		@dashboardContent(d)
+	}
+}
+
+templ dashboardHeaderActions() {
+	<a class="ui-button ui-text ui-small" href="https://github.com/shadcn-ui/ui/tree/main/apps/v4/app/(examples)/dashboard" target="_blank" rel="noopener noreferrer">GitHub</a>
+}
+
+templ dashboardSidebar(d dashboardData) {
+	<div class="ui-block-sidebar">
+		<div class="ui-block-sidebar-header">
+			<div class="ui-block-sidebar-header-row">
+				<a class="ui-block-sidebar-brand" href={ d.brandHref }>
+					<span class="ui-block-sidebar-brand-mark" aria-hidden="true">@brandIcon()</span>
+					<span class="ui-block-sidebar-brand-text">
+						<span class="ui-block-sidebar-brand-name">{ d.brand }</span>
+					</span>
+				</a>
+			</div>
+		</div>
+		<nav class="ui-block-sidebar-nav" aria-label="Sidebar">
+			<section class="ui-block-sidebar-group">
+				<ul class="ui-block-sidebar-list">
+					<li class="ui-block-sidebar-item">
+						<div class="ui-block-dashboard-create">
+							@ui.Button(ui.ButtonProps{
+								Label:   "Quick Create",
+								Icon:    sidebarPlusIcon(),
+								Variant: ui.VariantFilled,
+								Color:   ui.ColorPrimary,
+								Size:    ui.SizeSmall,
+							})
+							@ui.IconButton(ui.IconButtonProps{
+								Label:   "Inbox",
+								Icon:    sidebarInboxIcon(),
+								Variant: ui.VariantOutlined,
+								Size:    ui.SizeSmall,
+							})
+						</div>
+					</li>
+					for _, item := range d.navMain {
+						@dashboardNavItem(item)
+					}
+				</ul>
+			</section>
+			<section class="ui-block-sidebar-group">
+				<p class="ui-block-sidebar-group-label">Documents</p>
+				<ul class="ui-block-sidebar-list">
+					for _, item := range d.navDocs {
+						@dashboardNavItem(item)
+					}
+				</ul>
+			</section>
+			<section class="ui-block-sidebar-group ui-block-sidebar-group-bottom">
+				<ul class="ui-block-sidebar-list">
+					for _, item := range d.navSecondary {
+						@dashboardNavItem(item)
+					}
+				</ul>
+			</section>
+		</nav>
+		<div class="ui-block-sidebar-footer">
+			@sidebarUserFooter()
+		</div>
+	</div>
+}
+
+templ dashboardNavItem(item NavItem) {
+	<li class="ui-block-sidebar-item">
+		<a
+			class={ ui.Class("ui-block-sidebar-link", on(item.Active, "ui-block-sidebar-link-active")) }
+			href={ sidebarHref(item.Href) }
+			if item.Active {
+				aria-current="page"
+			}
+		>
+			if item.Icon != nil {
+				<span class="ui-block-sidebar-icon" aria-hidden="true">@item.Icon</span>
+			}
+			<span class="ui-block-sidebar-label">{ item.Title }</span>
+		</a>
+	</li>
+}
+
+templ dashboardContent(d dashboardData) {
+	<div class="ui-block-dashboard">
+		<div class="ui-block-dashboard-stats">
+			for _, stat := range d.stats {
+				@StatCard(stat)
+			}
+		</div>
+		@ui.Card(ui.CardProps{Title: "Total Visitors", Subtitle: d.chartSubtitle}) {
+			<div class="ui-block-dashboard-card-tools">
+				<nav class="ui-block-dashboard-ranges" aria-label="Chart range">
+					for _, link := range d.ranges {
+						<a
+							class={ ui.Class("ui-button", "ui-outlined", "ui-small", on(link.active, "ui-filled"), on(link.active, "ui-primary")) }
+							href={ link.href }
+							if link.active {
+								aria-current="true"
+							}
+						>{ link.label }</a>
+					}
+				</nav>
+			</div>
+			@Chart(d.chart)
+		}
+		<div class="ui-block-dashboard-views">
+			@ui.Tabs(ui.TabsProps{Items: d.views})
+		</div>
+	</div>
+}
+
+templ dashboardTableView(table DataTableProps) {
+	<div class="ui-block-dashboard-table">
+		@DataTable(table)
+	</div>
+}
+
+templ dashboardViewPlaceholder() {
+	<div class="ui-block-dashboard-placeholder"></div>
+}
+
+templ dashboardTaskTitle(title string) {
+	<span class="ui-block-dashboard-task">{ title }</span>
+}
+
+templ dashboardStatusIcon(done bool) {
+	<span class={ ui.Class("ui-block-dashboard-status-icon", on(done, "ui-block-dashboard-status-done")) } aria-hidden="true">
+		if done {
+			@dashboardCheckCircleIcon()
+		} else {
+			@dashboardLoaderIcon()
+		}
+	</span>
+}
+
+templ dashboardCellField(label, name, value string) {
+	<div class="ui-block-table-cell-field">
+		@ui.TextField(ui.TextFieldProps{
+			Label:      label,
+			Name:       name,
+			Value:      value,
+			Small:      true,
+			InputAttrs: templ.Attributes{"autocomplete": "off", "inputmode": "numeric"},
+		})
+	</div>
+}
+
+templ dashboardReviewerField(name string) {
+	<div class="ui-block-table-cell-field">
+		@ui.Select(ui.SelectProps{
+			Label: "Reviewer",
+			Name:  name,
+			Small: true,
+			Options: []ui.SelectOption{
+				{Value: "", Label: "Assign reviewer"},
+				{Value: "Eddie Lake", Label: "Eddie Lake"},
+				{Value: "Jamik Tashpulatov", Label: "Jamik Tashpulatov"},
+			},
+		})
+	</div>
+}
