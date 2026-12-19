@@ -96,7 +96,7 @@ templ sidebarPanel(d sidebarViewData) {
 			<nav class="ui-block-sidebar-nav" aria-label="Sidebar">
 				if len(d.groups) > 0 {
 					for _, group := range d.groups {
-						@sidebarGroup(group, d.collapsibleSubmenus, d.fileTree, false)
+						@sidebarGroup(group, d.collapsibleSubmenus, d.fileTree, false, d.dropdownSubmenus)
 					}
 				}
 			</nav>
@@ -142,7 +142,7 @@ templ sidebarCalendarNav(groups []NavGroup) {
 	@sidebarDatePicker()
 	<hr class="ui-block-sidebar-separator"/>
 	for _, group := range groups {
-		@sidebarGroup(group, false, false, true)
+		@sidebarGroup(group, false, false, true, false)
 		<hr class="ui-block-sidebar-separator"/>
 	}
 }
@@ -163,26 +163,26 @@ templ sidebarCalendarItem(item NavItem) {
 	</li>
 }
 
-templ sidebarGroup(g NavGroup, collapsibleSubmenus bool, fileTree bool, calendar bool) {
+templ sidebarGroup(g NavGroup, collapsibleSubmenus bool, fileTree bool, calendar bool, dropdown bool) {
 	if g.Collapsible && g.Title != "" {
 		<details class={ ui.Class("ui-block-sidebar-group", on(g.Bottom, "ui-block-sidebar-group-bottom"), on(g.HideWhenCollapsed && !calendar, "ui-block-sidebar-group-rail-hidden")) } open?={ g.Open }>
 			<summary class="ui-block-sidebar-group-label">
 				<span class="ui-block-sidebar-label">{ g.Title }</span>
 				<span class="ui-block-sidebar-chevron" aria-hidden="true">@sidebarChevronIcon()</span>
 			</summary>
-			@sidebarList(g.Items, collapsibleSubmenus, fileTree, calendar)
+			@sidebarList(g.Items, collapsibleSubmenus, fileTree, calendar, dropdown)
 		</details>
 	} else {
 		<section class={ ui.Class("ui-block-sidebar-group", on(g.Bottom, "ui-block-sidebar-group-bottom"), on(g.HideWhenCollapsed && !calendar, "ui-block-sidebar-group-rail-hidden")) }>
 			if g.Title != "" {
 				<p class="ui-block-sidebar-group-label">{ g.Title }</p>
 			}
-			@sidebarList(g.Items, collapsibleSubmenus, fileTree, calendar)
+			@sidebarList(g.Items, collapsibleSubmenus, fileTree, calendar, dropdown)
 		</section>
 	}
 }
 
-templ sidebarList(items []NavItem, collapsibleSubmenus bool, fileTree bool, calendar bool) {
+templ sidebarList(items []NavItem, collapsibleSubmenus bool, fileTree bool, calendar bool, dropdown bool) {
 	<ul class="ui-block-sidebar-list">
 		for _, item := range items {
 			if calendar {
@@ -190,7 +190,7 @@ templ sidebarList(items []NavItem, collapsibleSubmenus bool, fileTree bool, cale
 			} else if fileTree {
 				@sidebarFileTreeItem(item)
 			} else {
-				@sidebarItem(item, collapsibleSubmenus)
+				@sidebarItem(item, collapsibleSubmenus, dropdown)
 			}
 		}
 	</ul>
@@ -249,8 +249,10 @@ templ sidebarTreeIcon(item NavItem, folder bool) {
 	}
 }
 
-templ sidebarItem(item NavItem, collapsibleSubmenus bool) {
-	if len(item.Children) > 0 && collapsibleSubmenus {
+templ sidebarItem(item NavItem, collapsibleSubmenus bool, dropdown bool) {
+	if dropdown && len(item.Children) > 0 {
+		@sidebarDropdownItem(item, ui.NextID("sidebar-menu"))
+	} else if len(item.Children) > 0 && collapsibleSubmenus {
 		<li class="ui-block-sidebar-item">
 			<details class="ui-block-sidebar-collapsible" open?={ item.Open }>
 				<summary class={ ui.Class("ui-block-sidebar-link", "ui-block-sidebar-summary", on(item.Active, "ui-block-sidebar-link-active")) }>
@@ -279,6 +281,41 @@ templ sidebarItem(item NavItem, collapsibleSubmenus bool) {
 			}
 		</li>
 	}
+}
+
+templ sidebarDropdownItem(item NavItem, menuID string) {
+	<li class="ui-block-sidebar-item">
+		<div class="ui-block-sidebar-popover-anchor" style={ "--ui-block-sidebar-popover-anchor: --" + menuID }>
+			<button
+				class="ui-block-sidebar-link ui-block-sidebar-dropdown-trigger"
+				type="button"
+				commandfor={ menuID }
+				command="toggle-popover"
+				aria-controls={ menuID }
+				aria-expanded="false"
+			>
+				@sidebarItemContent(item)
+				<span class="ui-block-sidebar-dropdown-icon" aria-hidden="true">@sidebarMoreIcon()</span>
+			</button>
+			<nav id={ menuID } class="ui-block-sidebar-popover ui-block-sidebar-dropdown" popover="auto" aria-label={ item.Title }>
+				<ul class="ui-block-sidebar-dropdown-list">
+					for _, child := range item.Children {
+						<li>
+							<a
+								class={ ui.Class("ui-block-sidebar-popover-item", on(child.Active, "ui-block-sidebar-popover-item-active")) }
+								href={ sidebarHref(child.Href) }
+								if child.Active {
+									aria-current="page"
+								}
+							>
+								@sidebarItemContent(child)
+							</a>
+						</li>
+					}
+				</ul>
+			</nav>
+		</div>
+	</li>
 }
 
 templ sidebarSubmenu(items []NavItem) {
@@ -436,6 +473,35 @@ templ sidebarNewCalendarFooter() {
 		<span class="ui-block-sidebar-icon" aria-hidden="true">@sidebarPlusIcon()</span>
 		<span class="ui-block-sidebar-label">New Calendar</span>
 	</a>
+}
+
+templ sidebarNewsletterFooter() {
+	<div class="ui-block-sidebar-newsletter">
+		@ui.Card(ui.CardProps{
+			Title:    "Subscribe to our newsletter",
+			Subtitle: "Opt-in to receive updates and news about the sidebar.",
+			Variant:  ui.VariantOutlined,
+		}) {
+			<form class="ui-block-sidebar-newsletter-form">
+				@ui.TextField(ui.TextFieldProps{
+					Label:       "Email",
+					Name:        "email",
+					Type:        "email",
+					Placeholder: "Email",
+					Required:    true,
+					Small:       true,
+					InputAttrs:  templ.Attributes{"autocomplete": "email"},
+				})
+				@ui.Button(ui.ButtonProps{
+					Label:   "Subscribe",
+					Type:    "submit",
+					Variant: ui.VariantFilled,
+					Color:   ui.ColorPrimary,
+					Size:    ui.SizeSmall,
+				})
+			</form>
+		}
+	</div>
 }
 
 templ sidebarSplitRight() {

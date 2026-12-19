@@ -34,6 +34,7 @@ const (
 	SidebarSubmenus            SidebarVariant = "sidebar-03"
 	SidebarFloating            SidebarVariant = "sidebar-04"
 	SidebarCollapsibleSubmenus SidebarVariant = "sidebar-05"
+	SidebarDropdownSubmenus    SidebarVariant = "sidebar-06"
 	SidebarIconRail            SidebarVariant = "sidebar-07"
 	SidebarInset               SidebarVariant = "sidebar-08"
 	SidebarPopover             SidebarVariant = "sidebar-10"

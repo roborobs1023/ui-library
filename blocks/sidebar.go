@@ -14,6 +14,7 @@ func Sidebar(p SidebarProps) templ.Component {
 	dialog := v == SidebarDialog
 	fileTree := v == SidebarFileTree
 	calendar := v == SidebarCalendar
+	dropdown := v == SidebarDropdownSubmenus
 	splitLayout := v == SidebarSplit || popover
 	brand, meta := sidebarBrandDefaults(v)
 	if p.Brand != "" {
@@ -89,6 +90,9 @@ func Sidebar(p SidebarProps) templ.Component {
 	if footer == nil && calendar {
 		footer = sidebarNewCalendarFooter()
 	}
+	if footer == nil && dropdown {
+		footer = sidebarNewsletterFooter()
+	}
 	right := p.Right
 	if v == SidebarSplit && right == nil {
 		right = sidebarSplitRight()
@@ -112,9 +116,10 @@ func Sidebar(p SidebarProps) templ.Component {
 		breadcrumbs:         crumbs,
 		floating:            v == SidebarFloating,
 		rail:                v == SidebarIconRail,
-		inset:               v == SidebarInset || fileTree || calendar,
+		inset:               v == SidebarInset || fileTree || calendar || dropdown,
 		fileTree:            fileTree,
 		calendar:            calendar,
+		dropdownSubmenus:    dropdown,
 		rightOnly:           v == SidebarRight,
 		sticky:              v == SidebarSplit || calendar,
 		siteHeader:          v == SidebarStickyHeader,
@@ -181,6 +186,7 @@ type sidebarViewData struct {
 	collapsibleSubmenus bool
 	fileTree            bool
 	calendar            bool
+	dropdownSubmenus    bool
 	content             templ.Component
 	footer              templ.Component
 	right               templ.Component
@@ -189,7 +195,7 @@ type sidebarViewData struct {
 
 func normalizeSidebarVariant(v SidebarVariant) SidebarVariant {
 	switch v {
-	case SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating, SidebarCollapsibleSubmenus, SidebarIconRail, SidebarInset, SidebarPopover, SidebarFileTree, SidebarCalendar, SidebarDialog, SidebarRight, SidebarSplit, SidebarStickyHeader:
+	case SidebarSimple, SidebarCollapsible, SidebarSubmenus, SidebarFloating, SidebarCollapsibleSubmenus, SidebarDropdownSubmenus, SidebarIconRail, SidebarInset, SidebarPopover, SidebarFileTree, SidebarCalendar, SidebarDialog, SidebarRight, SidebarSplit, SidebarStickyHeader:
 		return v
 	default:
 		return SidebarSimple
@@ -304,6 +310,15 @@ func sidebarDefaultGroups(v SidebarVariant) []NavGroup {
 			{Title: "Architecture", Items: architecture, Collapsible: collapsible, Open: collapsible},
 			{Title: "Community", Items: community, Collapsible: collapsible, Open: collapsible},
 		}
+	case SidebarDropdownSubmenus:
+		return []NavGroup{{
+			Items: []NavItem{
+				{Title: "Getting Started", Href: "#", Children: gettingStarted},
+				{Title: "Build Your Application", Href: "#", Children: build},
+				{Title: "API Reference", Href: "#", Children: api},
+				{Title: "Architecture", Href: "#", Children: architecture},
+			},
+		}}
 	case SidebarIconRail:
 		return []NavGroup{
 			{Title: "Platform", Items: platform},

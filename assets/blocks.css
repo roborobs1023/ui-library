@@ -12,6 +12,7 @@
     --ui-block-surface: var(--surface-default);
     --ui-block-surface-raised: var(--surface-elevated);
     --ui-block-surface-muted: var(--surface-tonal);
+    --ui-block-surface-highlight: var(--surface-filled);
     --ui-block-text: var(--text-primary);
     --ui-block-text-muted: var(--text-muted);
     --ui-block-border: var(--border-color);
@@ -516,9 +517,22 @@
     display: inline-flex;
   }
 
+  :where(.ui-block-sidebar-item > .ui-block-sidebar-popover-anchor) {
+    display: block;
+    inline-size: 100%;
+  }
+
   :where(.ui-block-sidebar-popover-anchor:has(.ui-block-sidebar-popover:popover-open) > .ui-icon-button) {
-    background: var(--ui-block-surface-muted);
+    background: var(--ui-block-surface-highlight);
     color: var(--ui-block-text);
+  }
+
+  :where(button.ui-block-sidebar-dropdown-trigger) {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: start;
   }
 
   :where(.ui-block-sidebar-popover[popover]) {
@@ -550,6 +564,23 @@
     }
   }
 
+  :where(.ui-block-sidebar-dropdown) {
+    inline-size: max-content;
+    max-inline-size: min(20rem, calc(100vw - 1rem));
+    min-inline-size: 14rem;
+  }
+
+  @media (min-width: 48rem) {
+    @supports (position-anchor: --anchor) {
+      :where(.ui-block-sidebar-dropdown) {
+        inset-block-start: anchor(top);
+        inset-inline-start: calc(anchor(right) + var(--size-2));
+        inset-inline-end: auto;
+        position-try-fallbacks: flip-inline, flip-block;
+      }
+    }
+  }
+
   :where(.ui-block-sidebar-popover-group) {
     padding-block: var(--size-1);
   }
@@ -571,10 +602,16 @@
     inline-size: 100%;
     padding: var(--size-2) var(--size-3);
     text-align: start;
+    text-decoration: none;
   }
 
-  :where(.ui-block-sidebar-popover-item:hover) {
-    background: var(--ui-block-surface-muted);
+  :where(.ui-block-sidebar-popover-item:hover),
+  :where(.ui-block-sidebar-popover-item-active) {
+    background: var(--ui-block-surface-highlight);
+  }
+
+  :where(.ui-block-sidebar-popover-item-active) {
+    font-weight: var(--font-weight-6);
   }
 
   :where(.ui-block-sidebar-popover-item:focus-visible) {
@@ -586,6 +623,20 @@
     color: var(--ui-block-text-muted);
     display: inline-flex;
     flex: none;
+  }
+
+  :where(.ui-block-sidebar-dropdown-icon) {
+    color: var(--ui-block-text-muted);
+    display: inline-flex;
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  :where(.ui-block-sidebar-dropdown-list) {
+    display: grid;
+    list-style: none;
+    margin: 0;
+    padding-block: var(--size-1);
   }
 
   :where(.ui-block-shell-main) {
@@ -821,7 +872,7 @@
     position: relative;
   }
 
-  :where(.ui-block-sidebar-search-label, .ui-block-sidebar-rail-label, .ui-block-sidebar-sr-label, .ui-block-sidebar-dialog .ui-dialog > hgroup) {
+  :where(.ui-block-sidebar-search-label, .ui-block-sidebar-rail-label, .ui-block-sidebar-sr-label, .ui-block-sidebar-dialog .ui-dialog > hgroup, .ui-block-sidebar-newsletter .ui-label) {
     block-size: 1px;
     clip: rect(0 0 0 0);
     clip-path: inset(50%);
@@ -1012,6 +1063,11 @@
     font-weight: var(--font-weight-6);
   }
 
+  :where(.ui-block-sidebar-popover-anchor:has(.ui-block-sidebar-dropdown:popover-open) > .ui-block-sidebar-dropdown-trigger) {
+    background: var(--ui-block-surface-highlight);
+    color: var(--ui-block-text);
+  }
+
   /* The official file tree marks the active file without a filled row. */
   :where(.ui-block-sidebar-tree-link.ui-block-sidebar-link-active) {
     background: transparent;
@@ -1093,6 +1149,47 @@
     border-block-start: 1px solid var(--ui-block-border);
     grid-row: 3;
     padding: var(--size-2);
+  }
+
+  :where(.ui-block-sidebar-newsletter) {
+    padding: var(--size-1);
+  }
+
+  :where(.ui-block-sidebar-newsletter .ui-card) {
+    gap: var(--size-2);
+    padding-block: var(--size-4);
+  }
+
+  :where(.ui-block-sidebar-newsletter .ui-card > :where(hgroup, .ui-content)) {
+    padding-block: 0;
+    padding-inline: var(--size-4);
+  }
+
+  :where(.ui-block-sidebar-newsletter .ui-card > hgroup :where(h3, p)) {
+    font-size: var(--font-size-0);
+    line-height: var(--font-lineheight-2);
+    margin: 0;
+  }
+
+  :where(.ui-block-sidebar-newsletter .ui-card > hgroup h3) {
+    font-weight: var(--font-weight-6);
+  }
+
+  :where(.ui-block-sidebar-newsletter .ui-card > hgroup p) {
+    color: var(--ui-block-text-muted);
+  }
+
+  :where(.ui-block-sidebar-newsletter-form) {
+    display: grid;
+    gap: var(--size-2);
+  }
+
+  :where(.ui-block-sidebar-newsletter-form .ui-text-field) {
+    gap: 0;
+  }
+
+  :where(.ui-block-sidebar-newsletter-form .ui-button) {
+    inline-size: 100%;
   }
 
   :where(.ui-block-sidebar-separator) {
@@ -1365,7 +1462,7 @@
     visibility: hidden;
   }
 
-  :where(.ui-drawer:has(.ui-block-sidebar) .ui-content) {
+  :where(.ui-drawer:has(.ui-block-sidebar) > .ui-content) {
     padding: 0;
   }
 

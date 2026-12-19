@@ -659,6 +659,7 @@ func TestSidebarVariantsMapToOfficialBlocks(t *testing.T) {
 		SidebarSubmenus:            "sidebar-03",
 		SidebarFloating:            "sidebar-04",
 		SidebarCollapsibleSubmenus: "sidebar-05",
+		SidebarDropdownSubmenus:    "sidebar-06",
 		SidebarIconRail:            "sidebar-07",
 		SidebarInset:               "sidebar-08",
 		SidebarPopover:             "sidebar-10",
@@ -780,6 +781,38 @@ func TestSidebarVariants(t *testing.T) {
 			},
 			notWant: []string{
 				`ui-block-sidebar-floating`, `ui-block-sidebar-group-label`,
+			},
+		},
+		{
+			name:  "sidebar-06 dropdown submenus",
+			props: SidebarProps{Variant: SidebarDropdownSubmenus},
+			want: []string{
+				`ui-block-shell-inset`,
+				`Documentation`,
+				`v1.0.0`,
+				`ui-block-sidebar-dropdown-trigger`,
+				`aria-expanded="false"`,
+				`command="toggle-popover"`,
+				`ui-block-sidebar-dropdown`,
+				`ui-block-sidebar-dropdown-list`,
+				`ui-block-sidebar-popover-item`,
+				`ui-block-sidebar-popover-item-active`,
+				`aria-current="page"`,
+				`Build Your Application`,
+				`Data Fetching`,
+				`Subscribe to our newsletter`,
+				`Opt-in to receive updates and news about the sidebar.`,
+				`type="email"`,
+				`name="email"`,
+				`autocomplete="email"`,
+				`placeholder="Email"`,
+				`type="submit"`,
+				`Subscribe`,
+			},
+			notWant: []string{
+				`ui-block-sidebar-search`, `ui-block-sidebar-floating`,
+				`ui-block-sidebar-summary`, `ui-block-sidebar-submenu`,
+				`ui-block-sidebar-group-label`, `ui-block-sidebar-rail`,
 			},
 		},
 		{
@@ -1300,6 +1333,172 @@ func TestSidebarPopoverActions(t *testing.T) {
 		!strings.Contains(second, `id="`+secondMatch[1]+`"`) {
 		t.Errorf("second popover should use its own anchor and id:\n%s", second)
 	}
+}
+
+func TestSidebarDropdownSubmenus(t *testing.T) {
+	html := render(t, Sidebar(SidebarProps{Variant: SidebarDropdownSubmenus}))
+	aside := regexp.MustCompile(`(?s)<aside class="ui-block-shell-sidebar">.*?</aside>`).FindString(html)
+	if aside == "" {
+		t.Fatalf("dropdown desktop sidebar missing:\n%s", html)
+	}
+	if !strings.Contains(html, `ui-block-shell-inset`) {
+		t.Errorf("dropdown shell should use the inset layout:\n%s", html)
+	}
+	for _, want := range []string{
+		`ui-block-sidebar-dropdown-list`,
+		`<span class="ui-block-sidebar-dropdown-icon" aria-hidden="true">`,
+		`Installation`,
+		`Project Structure`,
+		`Examples`,
+		`next.config.js Options`,
+		`Turbopack`,
+		`<form class="ui-block-sidebar-newsletter-form">`,
+		`<span class="ui-label">Email</span>`,
+	} {
+		if !strings.Contains(aside, want) {
+			t.Errorf("dropdown output missing %q:\n%s", want, aside)
+		}
+	}
+	checkCount := func(html, name, text string, want int) {
+		t.Helper()
+		if got := strings.Count(html, text); got != want {
+			t.Errorf("%s = %d, want %d", name, got, want)
+		}
+	}
+	checkCount(aside, "dropdown triggers", `class="ui-block-sidebar-link ui-block-sidebar-dropdown-trigger"`, 4)
+	checkCount(aside, "dropdown toggle commands", `command="toggle-popover"`, 4)
+	checkCount(aside, "dropdown aria-expanded attributes", `aria-expanded="false"`, 4)
+	checkCount(aside, "dropdown icons", `ui-block-sidebar-dropdown-icon`, 4)
+	checkCount(aside, "dropdown active items", `ui-block-sidebar-popover-item-active`, 1)
+	input := regexp.MustCompile(`<input\b[^>]*name="email"[^>]*>`).FindString(aside)
+	if input == "" || !strings.Contains(input, `required`) || !strings.Contains(input, `autocomplete="email"`) {
+		t.Errorf("newsletter email input should be required with autocomplete: %s", input)
+	}
+	if strings.Contains(aside, `<details`) || strings.Contains(aside, `ui-block-sidebar-group-label`) {
+		t.Errorf("default dropdown sidebar should not use details or group labels:\n%s", aside)
+	}
+
+	wantTitles := []string{"Getting Started", "Build Your Application", "API Reference", "Architecture"}
+	triggerRe := regexp.MustCompile(`(?s)<button\b[^>]*ui-block-sidebar-dropdown-trigger[^>]*>(.*?)</button>`)
+	triggers := triggerRe.FindAllStringSubmatch(aside, -1)
+	popoverRe := regexp.MustCompile(`(?s)<nav id="(sidebar-menu-[^"]+)"[^>]*class="ui-block-sidebar-popover ui-block-sidebar-dropdown"[^>]*popover="auto"[^>]*aria-label="([^"]+)">`)
+	popovers := popoverRe.FindAllStringSubmatch(aside, -1)
+	if len(triggers) != len(wantTitles) || len(popovers) != len(wantTitles) {
+		t.Fatalf("dropdown triggers = %d, popovers = %d, want %d", len(triggers), len(popovers), len(wantTitles))
+	}
+	for i, title := range wantTitles {
+		if !strings.Contains(triggers[i][1], title) {
+			t.Errorf("dropdown trigger %d should contain %q: %s", i, title, triggers[i][0])
+		}
+		if popovers[i][2] != title {
+			t.Errorf("dropdown popover %d label = %q, want %q", i, popovers[i][2], title)
+		}
+	}
+	active := regexp.MustCompile(`(?s)<a\b[^>]*ui-block-sidebar-popover-item-active[^>]*>.*?</a>`).FindString(aside)
+	if !strings.Contains(active, "Data Fetching") || !strings.Contains(active, `aria-current="page"`) {
+		t.Errorf("dropdown active link should be Data Fetching with aria-current: %s", active)
+	}
+
+	allTriggers := regexp.MustCompile(`(?s)<button\b[^>]*ui-block-sidebar-dropdown-trigger[^>]*>`).FindAllString(html, -1)
+	if len(allTriggers) != 8 {
+		t.Fatalf("dropdown triggers in desktop and drawer sidebars = %d, want 8", len(allTriggers))
+	}
+	commandforRe := regexp.MustCompile(`commandfor="([^"]+)"`)
+	seen := map[string]bool{}
+	for _, trigger := range allTriggers {
+		match := commandforRe.FindStringSubmatch(trigger)
+		if len(match) != 2 || !strings.HasPrefix(match[1], "sidebar-menu-") {
+			t.Fatalf("dropdown trigger has no popover target: %s", trigger)
+		}
+		id := match[1]
+		if seen[id] {
+			t.Errorf("dropdown popover id %q is reused across sidebar copies", id)
+		}
+		seen[id] = true
+		if !strings.Contains(trigger, `aria-controls="`+id+`"`) {
+			t.Errorf("dropdown trigger missing aria-controls for %q: %s", id, trigger)
+		}
+		if !strings.Contains(html, `--ui-block-sidebar-popover-anchor: --`+id) {
+			t.Errorf("dropdown anchor style missing for %q", id)
+		}
+		if got := strings.Count(html, `id="`+id+`"`); got != 1 {
+			t.Errorf("popover id %q rendered %d times, want 1", id, got)
+		}
+		if got := strings.Count(html, `commandfor="`+id+`"`); got != 1 {
+			t.Errorf("commandfor %q rendered %d times, want 1", id, got)
+		}
+	}
+	if len(seen) != 8 {
+		t.Errorf("unique dropdown popover ids = %d, want 8", len(seen))
+	}
+
+	custom := render(t, Sidebar(SidebarProps{
+		Variant:           SidebarDropdownSubmenus,
+		Brand:             "Acme Inc.",
+		BrandMeta:         "Workspace",
+		BrandHref:         "/docs",
+		SearchPlaceholder: "Search guides...",
+		Groups: []NavGroup{
+			{Title: "Guide", Collapsible: true, Open: true, Items: []NavItem{
+				{Title: "Topics", Href: "/ignored", Children: []NavItem{
+					{Title: "Overview", Href: "/overview", Active: true},
+					{Title: "Details", Href: "/details", Icon: ui.Text("icon"), Badge: "2"},
+				}},
+				{Title: "Direct", Href: "/direct"},
+			}},
+			{Bottom: true, Items: []NavItem{
+				{Title: "More", Children: []NavItem{{Title: "Help", Href: "/help"}}},
+			}},
+		},
+		Breadcrumbs: []BreadcrumbItem{{Title: "Guide"}},
+		Content:     ui.Text("Custom dropdown content"),
+		Footer:      ui.Text("Custom newsletter footer"),
+		Attrs:       templ.Attributes{"id": "custom-dropdown", "data-dropdown": "true"},
+	}))
+	for _, want := range []string{
+		`id="custom-dropdown"`,
+		`data-dropdown="true"`,
+		`href="/docs"`,
+		`Acme Inc.`,
+		`Workspace`,
+		`placeholder="Search guides..."`,
+		`role="search"`,
+		`<details class="ui-block-sidebar-group" open>`,
+		`ui-block-sidebar-group-bottom`,
+		`Topics`,
+		`Direct`,
+		`href="/direct"`,
+		`Overview`,
+		`href="/overview"`,
+		`ui-block-sidebar-popover-item-active`,
+		`Details`,
+		`href="/details"`,
+		`icon`,
+		`ui-block-sidebar-badge">2</span>`,
+		`More`,
+		`Help`,
+		`href="/help"`,
+		`Custom dropdown content`,
+		`Custom newsletter footer`,
+		`ui-block-sidebar-footer`,
+		`<span class="ui-block-shell-breadcrumb-current" aria-current="page">Guide</span>`,
+	} {
+		if !strings.Contains(custom, want) {
+			t.Errorf("custom dropdown output missing %q:\n%s", want, custom)
+		}
+	}
+	for _, no := range []string{
+		`Documentation`, `Getting Started`, `Build Your Application`,
+		`API Reference`, `Architecture`, `Data Fetching`,
+		`Subscribe to our newsletter`, `Opt-in to receive`, `ui-block-sidebar-newsletter`,
+		`href="/ignored"`, `ui-block-shell-placeholder`,
+	} {
+		if strings.Contains(custom, no) {
+			t.Errorf("custom dropdown output should not contain %q:\n%s", no, custom)
+		}
+	}
+	checkCount(custom, "custom dropdown triggers across desktop and drawer", `class="ui-block-sidebar-link ui-block-sidebar-dropdown-trigger"`, 4)
+	checkCount(custom, "custom dropdown search forms across desktop and drawer", `role="search"`, 2)
 }
 
 func TestSidebarFileTree(t *testing.T) {

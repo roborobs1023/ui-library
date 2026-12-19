@@ -4,7 +4,7 @@ The `blocks` package builds larger page compositions from the root `ui`
 components. Phase 0 adds the shared auth and layout primitives. Phase 1 adds
 the `Login` and `Signup` blocks for the official `login-01` to `login-05` and
 `signup-01` to `signup-05` variants. Phase 2 adds the `AppShell` and `Sidebar`
-primitives and the `sidebar-01` to `sidebar-05`, `sidebar-07`, `sidebar-08`,
+primitives and the `sidebar-01` to `sidebar-06`, `sidebar-07`, `sidebar-08`,
 `sidebar-10`, `sidebar-11`, `sidebar-12`, `sidebar-13`, `sidebar-14`,
 `sidebar-15` and `sidebar-16` variants. Later phases add the remaining shadcn/ui blocks.
 
@@ -187,6 +187,7 @@ sidebar content is custom:
 | `SidebarSubmenus` | `sidebar-03` | Top-level items with visible submenus | No |
 | `SidebarFloating` | `sidebar-04` | Floating card sidebar with visible submenus | No |
 | `SidebarCollapsibleSubmenus` | `sidebar-05` | Collapsible submenus using `<details>` and `<summary>` | Yes |
+| `SidebarDropdownSubmenus` | `sidebar-06` | Top-level items open submenu links in dropdown popovers, with a newsletter opt-in footer | No |
 | `SidebarIconRail` | `sidebar-07` | Icon rail that collapses to icons with a toggle, icon navigation and a user footer | No |
 | `SidebarInset` | `sidebar-08` | Inset shell with icons, collapsible submenus and bottom-pinned secondary navigation | No |
 | `SidebarPopover` | `sidebar-10` | Workspace sidebar with collapsible workspaces, bottom secondary navigation and header page actions in a popover | No |
@@ -201,8 +202,9 @@ Variant constants use the official block names as values. The zero value
 renders `sidebar-01`. The active item sets `aria-current="page"`. Collapsible
 groups work in every variant when `NavGroup.Collapsible` is set. Items with
 `Children` use `<details>` in `SidebarCollapsibleSubmenus`, `SidebarInset`,
-`SidebarPopover` and `SidebarStickyHeader`, and a visible submenu in the other
-variants. In `SidebarFileTree`, items with `Children` render as folders with
+`SidebarPopover` and `SidebarStickyHeader`, a native popover dropdown in
+`SidebarDropdownSubmenus`, and a visible submenu in the other variants. In
+`SidebarFileTree`, items with `Children` render as folders with
 `<details>`, a chevron and a folder icon; files render as links with a file
 icon. `Open` sets the initial folder state, `Active` marks the current file,
 and `Badge` shows a change marker on files or folders. Set `BadgeLabel` to give
@@ -231,12 +233,26 @@ rail. `SidebarStickyHeader` moves the breadcrumbs and search form into a
 sticky site header above the sidebar and main area. `SearchPlaceholder`
 changes the site search placeholder, and `NoSearch` hides it. `SidebarPopover`
 uses the shared brand header instead of the official team switcher and omits
-the row action menus, because dropdown menus come in a later phase. It adds
+the official row action menus. It adds
 `Edit Oct 08`, a star button and a `Page actions` button to the header. The
 button opens a native popover menu with grouped action buttons. The menu closes
 on outside click, Escape or an action button. CSS anchor positioning places the
 menu under the button when supported. With `ui.js`, the menu stays inside the
 viewport and is placed next to its trigger without anchor positioning.
+`SidebarDropdownSubmenus` renders one group of top-level items. Each item with
+`Children` is a button with a `MoreHorizontal` icon that opens a native popover
+dropdown of links; items without `Children` stay plain links, and the parent
+`Href` is ignored when `Children` is set. The dropdown opens beside the item
+from `48rem` up and below it below that width. It closes on outside click or
+Escape. CSS anchor positioning places it when supported. With `ui.js`, it
+stays inside the viewport and a link click closes it. Its default footer is a
+newsletter card with the heading `Subscribe to our newsletter`, an email field
+and a `Subscribe` button. The form submits normally, and the email field has
+the label `Email` and `autocomplete="email"`. `Groups` replaces the navigation,
+`Footer` replaces the newsletter card, and a non-empty `SearchPlaceholder`
+adds the shared search form. It uses the shared brand header and an inset
+shell with default placeholders. The active child link has a bold highlight,
+and the block omits the official edge rail.
 `SidebarDialog` renders a centered `Open settings` button and a native modal
 dialog. The dialog starts closed. It has a visually hidden title and
 description, a close button, a `16rem` icon sidebar from `48rem` up, a
@@ -258,13 +274,13 @@ trail stays visible.
 | Field | Effect |
 | --- | --- |
 | `Variant` | Selects the sidebar block; the zero value renders `sidebar-01` |
-| `Brand`, `BrandMeta`, `BrandHref` | Brand name, secondary line and link. The defaults are `Documentation` and `v1.0.0` for `sidebar-01` to `sidebar-05`, and `Acme Inc` and `Enterprise` for `sidebar-07`, `sidebar-08`, `sidebar-10`, `sidebar-15` and `sidebar-16`; `sidebar-12` always uses the user header, and `sidebar-11`, `sidebar-13` and `sidebar-14` have no default brand header. `BrandHref` defaults to `#`. Setting `Brand` replaces both default text values unless `BrandMeta` is also set |
+| `Brand`, `BrandMeta`, `BrandHref` | Brand name, secondary line and link. The defaults are `Documentation` and `v1.0.0` for `sidebar-01` to `sidebar-06`, and `Acme Inc` and `Enterprise` for `sidebar-07`, `sidebar-08`, `sidebar-10`, `sidebar-15` and `sidebar-16`; `sidebar-12` always uses the user header, and `sidebar-11`, `sidebar-13` and `sidebar-14` have no default brand header. `BrandHref` defaults to `#`. Setting `Brand` replaces both default text values unless `BrandMeta` is also set |
 | `SearchPlaceholder` | Changes the search placeholder. A non-empty value shows the search form on variants that hide it by default; on `SidebarStickyHeader` it changes the site header search |
 | `NoSearch` | Hides the search form and wins over `SearchPlaceholder` |
-| `Groups` | Navigation data. `nil` uses the variant defaults; an empty, non-nil slice hides the navigation. In `SidebarRight`, this configures the right sidebar. In `SidebarFileTree`, it replaces the `Changes` and `Files` groups. In `SidebarCalendar`, it replaces the calendar lists; `Active` items show a checked box and hidden `Selected` text |
+| `Groups` | Navigation data. `nil` uses the variant defaults; an empty, non-nil slice hides the navigation. In `SidebarRight`, this configures the right sidebar. In `SidebarFileTree`, it replaces the `Changes` and `Files` groups. In `SidebarCalendar`, it replaces the calendar lists; `Active` items show a checked box and hidden `Selected` text. In `SidebarDropdownSubmenus`, it replaces the top-level items; items with `Children` open dropdown menus |
 | `Breadcrumbs` | Header trail. `nil` uses "Build Your Application" then "Data Fetching"; `SidebarSplit` and `SidebarPopover` use one current-page item, "Project Management & Task Tracking"; `SidebarCalendar` uses "October 2024"; `SidebarFileTree` uses "components", "ui" and "button.tsx"; `SidebarDialog` uses "Settings" then "Messages & media". An empty, non-nil slice hides the trail |
 | `Content` | Replaces the default placeholder panels in the main area |
-| `Footer` | Replaces the footer slot of the single or left sidebar. `SidebarIconRail`, `SidebarInset` and `SidebarStickyHeader` show a default user footer; `SidebarCalendar` and the default `SidebarSplit` right panel show a `New Calendar` footer |
+| `Footer` | Replaces the footer slot of the single or left sidebar. `SidebarIconRail`, `SidebarInset` and `SidebarStickyHeader` show a default user footer; `SidebarDropdownSubmenus` shows a newsletter opt-in footer; `SidebarCalendar` and the default `SidebarSplit` right panel show a `New Calendar` footer |
 | `Right` | Replaces the default date picker and calendar lists panel in `SidebarSplit`; other variants ignore it |
 | `Attrs` | Spread on the shell root, or on the dialog wrapper for `SidebarDialog` |
 
@@ -275,8 +291,9 @@ heading. `Bottom` pins the group to the end of the navigation area, and
 `Title`, `Href`, `Icon`, `Badge`, `BadgeLabel`, `Active`, `Open` and `Children`.
 `Icon` is decorative and hidden from assistive technology. `Open` sets the
 initial state of a collapsible group or an item in a variant that uses
-collapsible submenus. In `SidebarFileTree`, `BadgeLabel` is the accessible text
-for `Badge`.
+collapsible submenus. In `SidebarDropdownSubmenus`, an item with `Children`
+opens a dropdown menu and its `Href` is ignored. In `SidebarFileTree`,
+`BadgeLabel` is the accessible text for `Badge`.
 
 ### AppShell props
 
@@ -305,9 +322,10 @@ focus and assistive technology, including drawers that hold custom `Sidebar`
 content. With `SiteHeader`, the header spans the shell above the sidebar and
 main area. Below `48rem`, its breadcrumb hides and the site search fills the
 available space. Breadcrumb links, the drawer triggers and the navigation links
-are keyboard accessible and use OPUI focus styles. The icon rail state and the
-`SidebarPopover` viewport placement use `ui.js`; the other sidebar layouts need
-no JavaScript.
+are keyboard accessible and use OPUI focus styles. The icon rail state, the
+`SidebarPopover` viewport placement, and `SidebarDropdownSubmenus` viewport
+placement, link-click closing and `aria-expanded` updates use `ui.js`; the
+other sidebar layouts need no JavaScript.
 
 ## Conversion rules
 
@@ -366,15 +384,15 @@ changes follow the tokens automatically.
 ## Tests
 
 The `blocks` package tests check rendered markup, every login, signup and
-sidebar variant including the icon rail, inset, popover, file tree, calendar,
-dialog, right, split and sticky header layouts, sidebar options and custom
-navigation, search overrides, file tree group options, icons and badge labels,
-calendar groups, selected-state text, footer and content overrides, popover trigger and action
-targets, dialog trigger, close and content overrides,
-footer and right-panel replacement, the active item, the mobile drawer trigger
-and target,
-`AppShell` slots and children, site header and right-aligned drawer support,
-form options
+sidebar variant including the icon rail, inset, popover, dropdown submenus,
+file tree, calendar, dialog, right, split and sticky header layouts. They also
+check sidebar options and custom navigation, search overrides, dropdown trigger
+targets, anchors and unique popover ids, newsletter labels and autocomplete,
+file tree group options, icons and badge labels, calendar groups,
+selected-state text, sidebar footer and content overrides, popover trigger and
+action targets, dialog trigger, close and content overrides, right-panel
+replacement, the active item, the mobile drawer trigger and target, `AppShell`
+slots and children, site header and right-aligned drawer support, form options
 and providers, provider submit attributes, brand-logo pairing, error and field
 linking, the CSS class contract (parity, one `@layer ui` block, no raw CSS
 colors) and the no-Tailwind guard. The root package tests check that
@@ -389,20 +407,21 @@ git diff --check
 ```
 
 Run `go run ./cmd/demo` and open `/blocks` to check the primitives, all auth
-variants and `sidebar-01` to `sidebar-05`, `sidebar-07`, `sidebar-08`,
+variants and `sidebar-01` to `sidebar-06`, `sidebar-07`, `sidebar-08`,
 `sidebar-10`, `sidebar-11`, `sidebar-12`, `sidebar-13`, `sidebar-14`,
 `sidebar-15` and `sidebar-16` in light and dark themes and at a narrow viewport.
 Use the mobile navigation trigger to open the sidebar drawer, the rail toggle to
-collapse `sidebar-07`, the `Page actions` button to open the `sidebar-10`
-popover, the `Open settings` button to open the `sidebar-13` dialog, and the
-header trigger at the end of the header to open the `sidebar-14` drawer.
+collapse `sidebar-07`, a `sidebar-06` submenu trigger to open its dropdown, the
+`Page actions` button to open the `sidebar-10` popover, the `Open settings`
+button to open the `sidebar-13` dialog, and the header trigger at the end of
+the header to open the `sidebar-14` drawer.
 
 ## Current scope
 
 Phase 0 includes the assets, primitives, `/blocks` demo route, tests and this
 guide. Phase 1 adds the `login-01` to `login-05` and `signup-01` to
 `signup-05` variants, their demos and tests. Phase 2 adds the `AppShell` and
-`Sidebar` primitives and the `sidebar-01` to `sidebar-05`, `sidebar-07`,
+`Sidebar` primitives and the `sidebar-01` to `sidebar-06`, `sidebar-07`,
 `sidebar-08`, `sidebar-10`, `sidebar-11`, `sidebar-12`, `sidebar-13`,
 `sidebar-14`, `sidebar-15` and `sidebar-16` variants, with demos and tests. The
-remaining sidebar variants (dropdown submenus and nested sidebars) come later.
+remaining sidebar variant (nested sidebars) comes later.

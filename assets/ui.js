@@ -20,8 +20,9 @@
  * 6. Remembers the collapsed state of the block sidebar icon rail across
  *    page loads and htmx swaps. Without this script the checkbox still works
  *    for the current page.
- * 7. Keeps block sidebar popovers inside the viewport and places them next to
- *    their trigger when CSS anchor positioning is not supported.
+ * 7. Keeps block sidebar popovers and submenu dropdowns inside the viewport,
+ *    places them next to their trigger when CSS anchor positioning is not
+ *    supported, and keeps dropdown aria-expanded in step.
  *
  * `ToastManager` renders #toast-manager without OPUI's `popover` attribute, so
  * there is no popover to open here; ui.css keeps the container displayed. See
@@ -361,6 +362,7 @@ function initSidebarRail() {
 }
 
 const SIDEBAR_POPOVER_SELECTOR = ".ui-block-sidebar-popover"
+const SIDEBAR_DROPDOWN_SELECTOR = ".ui-block-sidebar-dropdown"
 const SIDEBAR_POPOVER_MARGIN = 8
 
 function sidebarPopoverTrigger(popover) {
@@ -385,9 +387,28 @@ function positionSidebarPopover(popover) {
   const viewportWidth = document.documentElement.clientWidth || window.innerWidth
   const viewportHeight = document.documentElement.clientHeight || window.innerHeight
   const rect = trigger.getBoundingClientRect()
+  const dropdown = popover.matches(SIDEBAR_DROPDOWN_SELECTOR)
   const maxWidth = Math.max(0, viewportWidth - margin * 2)
-  popover.style.maxInlineSize = Math.round(maxWidth) + "px"
+  popover.style.maxInlineSize = dropdown
+    ? "min(20rem, " + Math.round(maxWidth) + "px)"
+    : Math.round(maxWidth) + "px"
   const width = Math.min(popover.offsetWidth, maxWidth)
+  if (dropdown && window.matchMedia("(min-width: 48rem)").matches) {
+    const maxHeight = Math.max(0, viewportHeight - margin * 2)
+    const height = Math.min(popover.scrollHeight, maxHeight)
+    let left = rect.right + margin
+    if (left + width > viewportWidth - margin) {
+      const leftSide = rect.left - margin - width
+      left = leftSide >= margin ? leftSide : Math.max(margin, viewportWidth - margin - width)
+    }
+    const top = Math.max(margin, Math.min(rect.top, viewportHeight - margin - height))
+    popover.style.position = "fixed"
+    popover.style.inset = "auto"
+    popover.style.top = Math.round(top) + "px"
+    popover.style.left = Math.round(left) + "px"
+    popover.style.maxBlockSize = Math.round(maxHeight) + "px"
+    return
+  }
   const height = popover.scrollHeight
   const belowTop = rect.bottom + margin
   const belowSpace = viewportHeight - belowTop - margin
@@ -428,10 +449,24 @@ function initSidebarPopovers() {
     (event) => {
       const popover = event.target
       if (!(popover instanceof HTMLElement) || !popover.matches(SIDEBAR_POPOVER_SELECTOR)) return
+      const trigger = sidebarPopoverTrigger(popover)
+      if (trigger && trigger.hasAttribute("aria-expanded")) {
+        trigger.setAttribute("aria-expanded", event.newState === "open" ? "true" : "false")
+      }
       if (event.newState === "open") positionSidebarPopover(popover)
     },
     true,
   )
+  document.addEventListener("click", (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const link = target.closest(SIDEBAR_DROPDOWN_SELECTOR + " a")
+    if (!link) return
+    const popover = link.closest(SIDEBAR_DROPDOWN_SELECTOR)
+    if (popover instanceof HTMLElement && popoverOpen(popover) && typeof popover.hidePopover === "function") {
+      popover.hidePopover()
+    }
+  })
   window.addEventListener("resize", positionOpenSidebarPopovers, { passive: true })
   window.addEventListener(
     "scroll",

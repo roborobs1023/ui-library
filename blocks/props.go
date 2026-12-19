@@ -137,22 +137,25 @@ type NavGroup struct {
 // Groups slice uses the variant defaults; an empty, non-nil slice hides the
 // navigation. In SidebarRight, Groups configures the right sidebar. In
 // SidebarCalendar, Groups replaces the calendar lists; Active items show a
-// checked box and include the hidden text Selected. A nil Breadcrumbs slice
-// uses the default trail; an empty,
-// non-nil slice hides it. Content replaces the default placeholder panels in
-// the main area. Footer replaces the footer of the single or left sidebar;
-// right-side footers are part of the right panel. Right replaces the default
-// date picker and calendar lists panel in SidebarSplit. SidebarPopover adds
-// page actions in the header that open a native popover menu. SidebarDialog
-// renders a centered trigger and a native settings dialog; Groups configures
-// its sidebar, Breadcrumbs its header trail and Content its main area.
-// SidebarFileTree renders a Changes group and a collapsible file tree; items
-// with Children become folders, Open sets the initial folder state, Active
-// marks the current file, and Badge and BadgeLabel show a change marker and its
-// accessible text. SidebarCalendar renders the user header, native date input,
-// calendar lists and New Calendar footer; Breadcrumbs replaces its header trail
-// and Content replaces its square placeholder grid. Attrs is spread on the
-// shell root, or on the dialog wrapper for SidebarDialog.
+// checked box and include the hidden text Selected. In SidebarDropdownSubmenus,
+// top-level items with Children open native popover dropdown menus in place of
+// the default groups, and the parent Href is ignored. A nil Breadcrumbs slice
+// uses the default trail; an empty, non-nil slice hides it. Content replaces
+// the default placeholder panels in the main area. Footer replaces the footer
+// of the single or left sidebar; right-side footers are part of the right
+// panel. SidebarDropdownSubmenus uses a newsletter opt-in form by default.
+// Right replaces the default date picker and calendar lists panel in
+// SidebarSplit. SidebarPopover adds page actions in the header that open a
+// native popover menu. SidebarDialog renders a centered trigger and a native
+// settings dialog; Groups configures its sidebar, Breadcrumbs its header trail
+// and Content its main area. SidebarFileTree renders a Changes group and a
+// collapsible file tree; items with Children
+// become folders, Open sets the initial folder state, Active marks the current
+// file, and Badge and BadgeLabel show a change marker and its accessible text.
+// SidebarCalendar renders the user header, native date input, calendar lists
+// and New Calendar footer; Breadcrumbs replaces its header trail and Content
+// replaces its square placeholder grid. Attrs is spread on the shell root, or
+// on the dialog wrapper for SidebarDialog.
 type SidebarProps struct {
 	Variant           SidebarVariant
 	Brand             string
