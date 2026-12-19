@@ -401,7 +401,10 @@ classes or a build step.
 
 Blocks define local aliases on their roots, for example `--ui-block-surface`
 and `--ui-block-text-muted`, and point those aliases at OPUI tokens. Theme
-changes follow the tokens automatically.
+changes follow the tokens automatically. `--ui-block-border` uses the OPUI gray
+pair `light-dark(var(--gray-4), var(--gray-10))` because OPUI's
+`--border-color` equals the dark raised surface (`--gray-12`) and would hide
+borders inside dark sidebars.
 
 ## Tests
 

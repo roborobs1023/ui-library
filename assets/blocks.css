@@ -15,7 +15,7 @@
     --ui-block-surface-highlight: var(--surface-filled);
     --ui-block-text: var(--text-primary);
     --ui-block-text-muted: var(--text-muted);
-    --ui-block-border: var(--border-color);
+    --ui-block-border: light-dark(var(--gray-4), var(--gray-10));
     --ui-block-radius: var(--radius-3);
     --ui-block-gap: var(--size-4);
     --ui-block-padding: var(--size-5);
