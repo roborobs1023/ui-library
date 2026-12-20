@@ -84,6 +84,19 @@ func ariaPressed(v bool) string {
 // are not boolean attributes, such as aria-* or data-*.
 func boolAttr(v bool) string { return ariaPressed(v) }
 
+// tableCellAttrs returns the data-label attribute for a stacked cell, or nil
+// when the label is missing.
+func tableCellAttrs(labels [][]string, row, col int) templ.Attributes {
+	if row >= len(labels) || col >= len(labels[row]) {
+		return nil
+	}
+	label := labels[row][col]
+	if label == "" {
+		return nil
+	}
+	return templ.Attributes{"data-label": label}
+}
+
 // tableColSpan returns the column count used by the empty message row.
 func tableColSpan(p TableProps) int {
 	if n := len(p.HeadCells); n > 0 {

@@ -27,10 +27,10 @@ templ Table(p TableProps) {
 		}
 		if len(p.Rows) > 0 {
 			<tbody>
-				for _, row := range p.Rows {
+				for rowIndex, row := range p.Rows {
 					<tr>
-						for _, cell := range row {
-							<td>
+						for cellIndex, cell := range row {
+							<td { tableCellAttrs(p.CellLabels, rowIndex, cellIndex)... }>
 								@cell
 							</td>
 						}

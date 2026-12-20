@@ -2379,6 +2379,9 @@ func TestDataTableControls(t *testing.T) {
 		`sorted descending`,
 		`aria-label="Members"`,
 		`ui-block-table-select`,
+		`<td><span class="ui-block-table-select">`,
+		`<td data-label="Name">`,
+		`<td data-label="Role">`,
 		`>Select all<`,
 		`ui-block-table-summary">2 of 5 row(s) selected.`,
 		`ui-block-table-pageinfo">Page 2 of 3`,
@@ -2502,9 +2505,41 @@ func TestDataTableEmptyAndPrefix(t *testing.T) {
 	if got := sortLink.Query().Get("t_per_page"); got != "10" {
 		t.Errorf("prefixed per page = %q, want 10", got)
 	}
-	for _, want := range []string{`<td>Ada</td>`, `<select name="t_per_page">`, `Page 1 of 1`} {
+	for _, want := range []string{`<td data-label="Name">Ada</td>`, `<select name="t_per_page">`, `Page 1 of 1`} {
 		if !strings.Contains(prefixed, want) {
 			t.Errorf("Prefixed DataTable output missing %q:\n%s", want, prefixed)
+		}
+	}
+	if strings.Contains(empty, `data-label=`) {
+		t.Errorf("empty DataTable should not emit cell labels:\n%s", empty)
+	}
+}
+
+func TestDataTableStackedCSS(t *testing.T) {
+	css := readFile(t, filepath.Join("..", "assets", "blocks.css"))
+	for _, want := range []string{
+		"container-name: ui-block-table;",
+		"container-type: inline-size;",
+		"@container ui-block-table (max-width: 36rem)",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("blocks.css missing %q", want)
+		}
+	}
+	start := strings.Index(css, "@container ui-block-table (max-width: 36rem)")
+	if start < 0 {
+		t.Fatal("blocks.css missing stacked table container query")
+	}
+	stacked := css[start:]
+	for _, want := range []string{
+		":where(.ui-block-table .ui-table td[data-label])::before",
+		"content: attr(data-label);",
+		":where(.ui-block-table .ui-table tbody tr)",
+		"td:not([data-label])",
+		"td[colspan]",
+	} {
+		if !strings.Contains(stacked, want) {
+			t.Errorf("stacked table rules missing %q", want)
 		}
 	}
 }
@@ -2592,6 +2627,12 @@ func TestDashboardBlock(t *testing.T) {
 		`value="5"`,
 		`name="reviewer-8"`,
 		`Assign reviewer`,
+		`<td data-label="Header">`,
+		`<td data-label="Section Type">`,
+		`<td data-label="Status">`,
+		`<td data-label="Target">`,
+		`<td data-label="Limit">`,
+		`<td data-label="Reviewer">`,
 		`0 of 68 row(s) selected.`,
 		`Page 1 of 7`,
 		`Rows per page`,

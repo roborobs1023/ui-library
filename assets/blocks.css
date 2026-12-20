@@ -1803,6 +1803,8 @@
 
   /* DataTable primitive */
   :where(.ui-block-table) {
+    container-name: ui-block-table;
+    container-type: inline-size;
     display: grid;
     gap: var(--size-4);
     min-inline-size: 0;
@@ -2089,5 +2091,96 @@
 
   :where(.ui-block-dashboard-create .ui-button) {
     flex: 1 1 auto;
+  }
+
+  /* Stack table rows into labeled cards when the table wrapper is narrow. */
+  @container ui-block-table (max-width: 36rem) {
+    :where(.ui-block-table-scroll) {
+      overflow-x: visible;
+    }
+
+    :where(.ui-block-table .ui-table) {
+      border: 0;
+      display: block;
+      min-inline-size: 0;
+      overflow: visible;
+    }
+
+    :where(.ui-block-table .ui-table thead) {
+      block-size: 1px;
+      clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+      inline-size: 1px;
+      overflow: hidden;
+      position: absolute;
+      white-space: nowrap;
+    }
+
+    :where(.ui-block-table .ui-table tbody) {
+      display: grid;
+      gap: var(--size-3);
+    }
+
+    :where(.ui-block-table .ui-table tbody tr) {
+      background: var(--ui-block-surface-raised);
+      border: 1px solid var(--ui-block-border);
+      border-radius: var(--ui-block-radius);
+      display: grid;
+      gap: var(--size-2);
+      padding: var(--size-3);
+    }
+
+    :where(.ui-block-table .ui-table tbody tr:hover) {
+      background: var(--ui-block-surface-highlight);
+    }
+
+    :where(.ui-block-table .ui-table td) {
+      align-items: start;
+      background: transparent;
+      border: 0;
+      display: grid;
+      font-size: inherit;
+      gap: var(--size-2);
+      grid-template-columns: minmax(4.5rem, 35%) minmax(0, 1fr);
+      min-inline-size: 0;
+      padding: 0;
+    }
+
+    :where(.ui-block-table .ui-table td[data-label])::before {
+      color: var(--ui-block-text-muted);
+      content: attr(data-label);
+      font-size: var(--font-size-0);
+      font-weight: var(--font-weight-5);
+      line-height: 1.5;
+    }
+
+    :where(.ui-block-table .ui-table td:not([data-label])) {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    :where(.ui-block-table .ui-table td[colspan]) {
+      display: block;
+      padding-block: var(--size-6);
+    }
+
+    :where(.ui-block-table .ui-table .ui-block-table-cell-field) {
+      inline-size: 100%;
+      max-inline-size: 12rem;
+    }
+
+    :where(.ui-block-table .ui-table .ui-block-table-cell-field .ui-text-field .ui-field) {
+      background: var(--ui-block-surface);
+      border-color: var(--ui-block-border);
+    }
+
+    :where(.ui-block-table .ui-table .ui-block-table-cell-field .ui-field input) {
+      inline-size: 100%;
+      text-align: start;
+    }
+
+    :where(.ui-block-table .ui-table .ui-block-table-cell-field .ui-select .ui-field select) {
+      min-inline-size: 0;
+    }
   }
 }

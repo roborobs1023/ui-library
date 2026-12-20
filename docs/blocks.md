@@ -433,6 +433,14 @@ button, so the select works without JavaScript; with htmx, swap the table from
 `Attrs` or submit the forms normally. A table with no rows renders `EmptyText`
 in one full-width cell.
 
+When the table wrapper is 36rem wide or narrower, a container query stacks
+each row into a bordered card. Each cell shows its column `Label` before the
+value through a `data-label` attribute. The header row stays in the markup for
+screen readers but is visually hidden. The selection checkbox shows first
+without a label. The empty-state row keeps its centered message. The stacked
+layout follows the table wrapper width, so it also works inside the dashboard
+and in narrow cards.
+
 | Field | Effect |
 | --- | --- |
 | `Caption` | Accessible name for the scroll region and the table; nothing visible is added |
@@ -450,8 +458,9 @@ in one full-width cell.
 | `EmptyText` | Message shown when there are no rows; defaults to `No results.` |
 | `Attrs` | Spread on the root `<div>` |
 
-`ui.Table` gained two optional fields for this wrapper: `HeadCells` replaces
-`Head` with rich header cells, and `Empty` renders one full-width message row
+`ui.Table` gained three optional fields for this wrapper: `HeadCells` replaces
+`Head` with rich header cells, `CellLabels` adds a `data-label` attribute to
+each cell for stacked layouts, and `Empty` renders one full-width message row
 when `Rows` is empty. Existing callers are unchanged.
 
 ## Dashboard block
@@ -498,9 +507,12 @@ and sorts by header, type, status, target (numeric), limit (numeric) or
 reviewer before it passes rows to `DataTable`. `PageSize` defaults to 10, so
 the 68 sample rows show 7 pages.
 
-`BaseURL` is the current page url, so range links, sort links, page links and
-forms keep the page path and fragment, and `SearchValue` and the other table
-fields survive a reload when the server passes them back in. The demo handler
+At 36rem or narrower, the shared container query stacks each table row into a
+labeled card, including the status chips and the target, limit and reviewer
+fields. `BaseURL` is the current page url, so range links, sort links, page
+links and forms keep the page path and fragment, and `SearchValue` and the
+other table fields survive a reload when the server passes them back in. The
+demo handler
 in `cmd/demo` reads `range`, `q`, `sort`, `dir`, `page` and `per_page` to show
 this without JavaScript; it puts the current range in `BaseURL` so table forms
 keep it.
@@ -602,8 +614,9 @@ and target, `AppShell` slots and children, site header and right-aligned drawer
 support, form options and providers, provider submit attributes, brand-logo
 pairing, error and field linking, the chart variants, legend, axes, empty state
 and visually hidden data table, the data table search, sorting links, page
-slicing, selection, pagination, page reset, empty state and query prefix, the dashboard
-variant, default layout, range links, chart ranges, table state, filters,
+slicing, selection, pagination, page reset, empty state, query prefix and
+stacked cell labels and container rules, the dashboard variant, default
+layout, data labels, range links, chart ranges, table state, filters,
 sorting, paging and overrides, the CSS class contract (parity, one `@layer
 ui` block, no raw CSS colors) and the no-Tailwind guard. The root package tests check that
 `blocks.css` is embedded and that `Links` emits it after `ui.css`, omits it or

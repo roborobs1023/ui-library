@@ -43,10 +43,11 @@ templ dataTableView(d dataTableViewData) {
 		}
 		<div class="ui-block-table-scroll" role="region" aria-label={ d.regionLabel } tabindex="0">
 			@ui.Table(ui.TableProps{
-				HeadCells: d.headCells,
-				Rows:      d.rows,
-				Empty:     d.emptyText,
-				Attrs:     d.tableAttrs,
+				HeadCells:  d.headCells,
+				Rows:       d.rows,
+				CellLabels: d.cellLabels,
+				Empty:      d.emptyText,
+				Attrs:      d.tableAttrs,
 			})
 		</div>
 		<div class="ui-block-table-footer">

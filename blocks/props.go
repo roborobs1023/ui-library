@@ -291,7 +291,8 @@ type DataRow struct {
 // ParamPrefix prefixes the generated sort, dir, page, per_page and search query
 // names so two tables can share one page. SearchName defaults to "q", Page is
 // 1-based and defaults to 1, PageSize defaults to 10, EmptyText defaults to
-// "No results." and PageSizes defaults to 10, 20, 30, 40 and 50. Toolbar and
+// "No results." and PageSizes defaults to 10, 20, 30, 40 and 50. Column labels
+// become cell data-label attributes for the stacked narrow layout. Toolbar and
 // Actions fill the left and right sides of the toolbar row.
 type DataTableProps struct {
 	Caption           string

@@ -61,6 +61,7 @@ type dataTableViewData struct {
 	rows              [][]templ.Component
 	emptyText         string
 	tableAttrs        templ.Attributes
+	cellLabels        [][]string
 	regionLabel       string
 	summary           string
 	pageInfo          string
@@ -306,6 +307,13 @@ func buildDataTableView(p DataTableProps) dataTableViewData {
 		d.headCells = append(d.headCells, dataTableHeadCell(head))
 	}
 
+	rowLabels := make([]string, 0, len(p.Columns)+1)
+	if p.Selectable {
+		rowLabels = append(rowLabels, "")
+	}
+	for _, col := range p.Columns {
+		rowLabels = append(rowLabels, col.Label)
+	}
 	for i, row := range pageRows {
 		id := row.ID
 		if id == "" {
@@ -328,6 +336,7 @@ func buildDataTableView(p DataTableProps) dataTableViewData {
 			}
 		}
 		d.rows = append(d.rows, cells)
+		d.cellLabels = append(d.cellLabels, rowLabels)
 	}
 
 	d.emptyText = p.EmptyText
