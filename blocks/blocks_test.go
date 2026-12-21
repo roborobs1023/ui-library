@@ -2544,6 +2544,18 @@ func TestDataTableStackedCSS(t *testing.T) {
 	}
 }
 
+func TestDataTablePagesizeCSS(t *testing.T) {
+	css := readFile(t, filepath.Join("..", "assets", "blocks.css"))
+	for _, want := range []string{
+		":where(.ui-block-table-pagesize .ui-select .ui-field) {\n    min-inline-size: 5.5rem;\n  }",
+		":where(.ui-block-table-pagesize .ui-select .ui-field select) {\n    padding-inline-end: var(--size-7);\n  }",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("blocks.css missing rows-per-page select rule %q", want)
+		}
+	}
+}
+
 func chartTableHTML(html string) string {
 	match := regexp.MustCompile(`(?s)<div class="ui-block-chart-table">(.*?)</div>`).FindStringSubmatch(html)
 	if len(match) != 2 {

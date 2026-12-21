@@ -2001,6 +2001,14 @@
     gap: var(--size-2);
   }
 
+  :where(.ui-block-table-pagesize .ui-select .ui-field) {
+    min-inline-size: 5.5rem;
+  }
+
+  :where(.ui-block-table-pagesize .ui-select .ui-field select) {
+    padding-inline-end: var(--size-7);
+  }
+
   :where(.ui-block-table-pagesize .ui-label) {
     font-size: var(--font-size-0);
     font-weight: var(--font-weight-5);
