@@ -130,10 +130,10 @@ revalidating cache policy on the bucket too, because a CDN does not use
 | Feedback    | `Callout`, `ToastManager`, `Tooltip`, `Progress`, `Spinner`, `Skeleton`                                                   |
 | Display     | `Badge`, `Chip`, `Avatar`, `AvatarGroup`, `Divider`, `List`, `ListItem`, `DescriptionList`, `DescriptionItem`, `Table`    |
 | Navigation  | `Breadcrumb`, `Pagination`                                                                                                |
-| Overlays    | `Popover`, `DropdownMenu`                                                                                                 |
+| Overlays    | `Popover`, `DropdownMenu`, `ContextMenu`                                                                                 |
 | Positioning | `Anchor`                                                                                                                  |
 | Typography  | `Heading`, `Paragraph`, `Overline`, `Caption`, `HGroup`, `Blockquote`, `CodeBlock`, `RichText`, `Text`, `Kbd`             |
-| Forms       | `Form`, `Fieldset`, `FieldGroup`, `TextField`, `Textarea`, `Select`, `SelectMenu`, `Combobox`, `Checkbox`, `Radio`, `Switch`, `Range` |
+| Forms       | `Form`, `Fieldset`, `FieldGroup`, `TextField`, `Textarea`, `DatePicker`, `Calendar`, `Select`, `SelectMenu`, `Combobox`, `Checkbox`, `Radio`, `Switch`, `Range` |
 | Layout      | `Document`, `Links`, `ScrollArea`, `Resizable`                                                                            |
 | Theming     | `ThemeToggle`                                                                                                             |
 
@@ -220,7 +220,7 @@ type, and children passed to a props type that renders none, fail to compile.
 | `ChipProps` | yes | `<a>` with `Href`, else `<div>` | accepted only with `Href`; otherwise a plain chip |
 | `ToggleButtonProps`, `TextFieldProps`, `TextareaProps`, `SelectProps`, `SelectMenuProps`, `CheckboxProps`, `RadioProps`, `SwitchProps`, `RangeProps` | yes | `<label>` (`CheckboxProps` and `SwitchProps` also have `InputAttrs`) | excluded; no hint on hover or focus |
 | `ButtonGroupProps`, `ToggleGroupProps`, `CardProps`, `CalloutProps`, `BadgeProps`, `AvatarProps`, `AvatarGroupProps`, `FieldGroupProps`, `TabsProps`, `ProgressProps`, `DrawerHeaderProps`, `ThemeToggleProps`, `SkeletonProps` | yes | `<div>` | excluded; no hint on hover |
-| `ComboboxProps`, `ScrollAreaProps`, `ResizableProps` | yes | `<div>` | excluded; no hint on hover |
+| `ComboboxProps`, `ScrollAreaProps`, `ResizableProps`, `CalendarProps`, `DatePickerProps`, `ContextMenuProps` | yes | `<div>` | excluded; no hint on hover |
 | `ToastManagerProps` | yes, on the manager div | `<div>` | excluded; no hint on hover; its `<template>` sits beside this div |
 | `SpinnerProps`, `AnchorProps`, `TooltipProps`, `PopoverProps`, `DropdownMenuProps` | yes | `<span>` | excluded; no hint on hover |
 | `BreadcrumbProps`, `PaginationProps` | yes | `<nav>` | excluded; no `interestForElement` |
@@ -370,6 +370,81 @@ items, skips disabled items, and closes after an item is chosen. Escape or a
 close button returns focus to the trigger. Without JavaScript, the native
 popover still opens; CSS anchor positioning places the panel where the browser
 supports it.
+
+## Calendar, DatePicker and ContextMenu
+
+`Calendar` renders a month grid for `Month` (`"YYYY-MM"`), or the month of
+`Selected`, or the current month. `Selected` is `"YYYY-MM-DD"`; `Today` marks
+a day with `aria-current="date"` and defaults to the current date. `WeekStart`
+sets the first column (the zero value is Sunday), `Name` adds a hidden input
+with the selected date, `Label` names the group and `Attrs` is spread on the
+root `<div>`. With `ui.js`, the previous and next buttons change the month,
+a day click selects a date, and ArrowLeft, ArrowRight, ArrowUp, ArrowDown,
+Home, End, PageUp and PageDown move focus across days and months. Each
+selection dispatches a bubbling `ui:calendar:select` event on the calendar.
+When `Name` is set, a selection also dispatches `input` and `change` events on
+the hidden input:
+
+```go
+@ui.Calendar(ui.CalendarProps{
+	ID:       "due-date",
+	Label:    "Due date",
+	Month:    "2026-12",
+	Selected: "2026-12-18",
+	Name:     "due",
+})
+```
+
+`DatePicker` is a date field that opens a `Calendar` in a native popover.
+`Value` is `"YYYY-MM-DD"`; an empty or invalid value shows `Placeholder`
+("Pick a date"). `Name` and `Value` drive a hidden input, and `InputAttrs` is
+spread on that input. `Invalid` sets `aria-invalid` on the trigger, and
+`Disabled` disables the trigger and hidden input. Browsers do not validate
+hidden inputs, so validate the date on the server or in form code. With
+`ui.js`, opening the panel focuses the selected day (or today), choosing a day
+updates the hidden input and trigger text, closes the panel and returns focus
+to the trigger. Choosing a day fires `input` and `change` on the hidden input
+and a bubbling `ui:datepicker:change` event on the root. Escape closes the
+panel and returns focus without changing the value. `Attrs` is spread on the
+root `<div>`:
+
+```go
+@ui.DatePicker(ui.DatePickerProps{
+	ID:          "start-date",
+	Label:       "Start date",
+	Name:        "start",
+	Value:       "2026-12-18",
+	Placeholder: "Pick a date",
+})
+```
+
+`ContextMenu` wraps an area and opens a `role="menu"` panel at the pointer on
+right click. `Items` takes the same `DropdownMenuItem` values as
+`DropdownMenu`: `Href` makes a link, `Label` without `Href` a button,
+`Separator` a rule, and `Disabled`, `Icon`, `Shortcut` and `Danger` style the
+entry. `Label` names the menu ("Context menu") and `ID` names the panel. The
+root is focusable through `tabindex="0"`; pass `tabindex` in `Attrs` to change
+it. With `ui.js`, Shift+F10 or the ContextMenu key opens the menu next to the
+focused element, and opening a menu closes any other open context menu.
+ArrowDown, ArrowUp, Home and End move over enabled items. Escape or choosing
+an item closes the menu, and focus returns to the element that opened it. Tab
+or focus leaving the menu closes it and leaves focus outside the menu. The
+panel stays inside the viewport. Without `ui.js` the menu does not open:
+
+```go
+@ui.ContextMenu(ui.ContextMenuProps{
+	ID:    "row-actions",
+	Label: "Row actions",
+	Items: []ui.DropdownMenuItem{
+		{Label: "Duplicate", Shortcut: "Ctrl+D"},
+		{Label: "Archive"},
+		{Separator: true},
+		{Label: "Delete", Danger: true},
+	},
+}) {
+	@ui.Card(ui.CardProps{Title: "Report", Subtitle: "Right-click for actions."})
+}
+```
 
 ## Disclosure, selection, scrolling and layout
 
@@ -549,27 +624,41 @@ Head: ui.Alpine(ui.AlpineOptions{Plugins: []string{"morph"}})
 `<script type="module">`). It:
 
 1. initialises the OPUI toast manager and indeterminate checkboxes (both need
-   JavaScript-only DOM APIs); `ToastManager` renders `#toast-manager` **without**
-   OPUI's `popover` attribute, and `ui.css` keeps it displayed: an open popover
+   JavaScript-only DOM APIs), and re-applies indeterminate checkboxes after
+   htmx swaps; `ToastManager` renders `#toast-manager` **without** OPUI's
+   `popover` attribute, and `ui.css` keeps it displayed: an open popover
    light-dismisses on the next click (hiding queued toasts) and swallows Escape
    before it can close an open dialog;
-2. re-applies `data-indeterminate` after htmx swaps;
-3. provides an invoker-commands fallback so `commandfor` / `command` triggers
+2. provides an invoker-commands fallback so `commandfor` / `command` triggers
    work in browsers without native support;
-4. implements `data-ui-busy`, which sets `aria-busy` on a target while a form
+3. implements `data-ui-busy`, which sets `aria-busy` on a target while a form
    submits — OPUI renders a spinner for `[aria-busy="true"]`;
-5. keeps a `Range`'s `<output>` in step with its input (OPUI has no script for
+4. keeps a `Range`'s `<output>` in step with its input (OPUI has no script for
    it), including ranges swapped in by htmx;
-6. handles tooltip click-to-pin and dismissal: a click keeps a hint open, a
+5. handles tooltip click-to-pin and dismissal: a click keeps a hint open, a
    second click or Escape closes it, and it stays hidden until hover and focus
    leave the tooltip;
-7. positions `Popover` and `DropdownMenu` panels inside the viewport, keeps
+6. remembers the collapsed state of the block sidebar icon rail across page
+   loads and htmx swaps;
+7. keeps block sidebar popovers and submenu dropdowns inside the viewport,
+   places them next to their trigger when CSS anchor positioning is not
+   supported, repositioning after htmx swaps and keeping dropdown
+   `aria-expanded` in step;
+8. returns focus to a DataTable Columns button after a hide or show link
+   swaps the table;
+9. positions `Popover` and `DropdownMenu` panels inside the viewport, keeps
    their trigger `aria-expanded` in step, gives `DropdownMenu` arrow-key
-   navigation, and returns focus to the trigger on close or item choice,
-   including after htmx swaps;
-8. filters and selects `Combobox` options with keyboard support, and resizes
-   `Resizable` panels by pointer drag or separator keys, including after htmx
-   swaps.
+   navigation, and closes a menu after an item is chosen;
+10. keeps the block Resource List Page bulk action bar in step with the
+    selected row checkboxes, including after htmx swaps;
+11. filters and selects `Combobox` options with keyboard support, and resizes
+    `Resizable` panels by pointer drag or separator keys, including after htmx
+    swaps;
+12. renders `Calendar` months with month buttons, selection and arrow-key
+    navigation, and keeps `DatePicker` open, selection, hidden value and trigger
+    text in step;
+13. opens `ContextMenu` at the pointer or from the keyboard, keeps it inside
+    the viewport, and returns focus to the element that opened it.
 
 ```html
 <form data-ui-busy="#results" ...>

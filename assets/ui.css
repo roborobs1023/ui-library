@@ -550,7 +550,7 @@
   }
 
   :where(.ui-dropdown-item-danger) {
-    color: var(--critical);
+    color: light-dark(oklch(from var(--critical) calc(l - 0.03) c h), oklch(from var(--critical) calc(l + 0.25) calc(c * 0.85) h));
   }
 
   :where(.ui-dropdown-item-danger:not(.ui-dropdown-item-disabled):hover) {
@@ -925,3 +925,200 @@
     cursor: row-resize;
   }
 }
+
+  /* Calendar */
+  :where(.ui-calendar) {
+    --ui-calendar-cell: 2.25rem;
+    color: var(--text-primary);
+    display: grid;
+    gap: var(--size-2);
+    inline-size: calc(var(--ui-calendar-cell) * 7);
+    max-inline-size: 100%;
+  }
+
+  :where(.ui-calendar-header) {
+    align-items: center;
+    display: grid;
+    gap: var(--size-2);
+    grid-template-columns: auto 1fr auto;
+  }
+
+  :where(.ui-calendar-title) {
+    font-size: var(--font-size-05, 0.875rem);
+    font-weight: var(--font-weight-6);
+    line-height: 1.3;
+    margin: 0;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  :where(.ui-calendar-nav) {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-2);
+    block-size: 2rem;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: inline-flex;
+    inline-size: 2rem;
+    justify-content: center;
+    padding: 0;
+  }
+
+  :where(.ui-calendar-nav:hover) {
+    background: var(--surface-tonal);
+  }
+
+  :where(.ui-calendar-nav:focus-visible) {
+    outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, currentColor);
+    outline-offset: 2px;
+  }
+
+  :where(.ui-calendar-nav svg) {
+    block-size: var(--size-4);
+    inline-size: var(--size-4);
+  }
+
+  :where(.ui-calendar-grid) {
+    border-collapse: collapse;
+    inline-size: 100%;
+    table-layout: fixed;
+  }
+
+  :where(.ui-calendar-grid th) {
+    color: var(--text-muted);
+    font-size: var(--font-size-00, 0.75rem);
+    font-weight: var(--font-weight-5);
+    padding-block: var(--size-1);
+    text-align: center;
+  }
+
+  :where(.ui-calendar-grid td) {
+    padding: 0;
+    text-align: center;
+  }
+
+  :where(.ui-calendar-day) {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-2);
+    block-size: var(--ui-calendar-cell);
+    color: var(--text-primary);
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    font-size: var(--font-size-05, 0.875rem);
+    font-variant-numeric: tabular-nums;
+    inline-size: var(--ui-calendar-cell);
+    justify-content: center;
+    padding: 0;
+  }
+
+  :where(.ui-calendar-day:hover) {
+    background: var(--surface-tonal);
+  }
+
+  :where(.ui-calendar-day:focus-visible) {
+    outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, currentColor);
+    outline-offset: 0;
+  }
+
+  :where(.ui-calendar-day[aria-pressed="true"]) {
+    background: var(--primary);
+    color: var(--primary-contrast);
+    font-weight: var(--font-weight-6);
+  }
+
+  :where(.ui-calendar-day[aria-current="date"]:not([aria-pressed="true"])) {
+    box-shadow: inset 0 0 0 1px var(--primary);
+    font-weight: var(--font-weight-6);
+  }
+
+  /* DatePicker */
+  :where(.ui-datepicker) {
+    display: grid;
+    gap: var(--size-1);
+    inline-size: min(18rem, 100%);
+    max-inline-size: 100%;
+  }
+
+  :where(.ui-datepicker-anchor) {
+    inline-size: 100%;
+  }
+
+  :where(.ui-datepicker-trigger) {
+    align-items: center;
+    background: var(--surface-default);
+    border: var(--field-border-width, 1px) solid var(--field-border-color);
+    border-radius: var(--field-border-radius, var(--radius-2));
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    font: inherit;
+    font-size: var(--font-size-05, 0.875rem);
+    gap: var(--size-2);
+    inline-size: 100%;
+    justify-content: space-between;
+    min-block-size: var(--field-size, 2.5rem);
+    padding: var(--size-2) var(--size-3);
+    text-align: start;
+  }
+
+  :where(.ui-datepicker-trigger:hover) {
+    background: var(--surface-tonal);
+  }
+
+  :where(.ui-datepicker-trigger:focus-visible) {
+    outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, currentColor);
+    outline-offset: 2px;
+  }
+
+  :where(.ui-datepicker-trigger:disabled) {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  :where(.ui-datepicker-trigger[aria-invalid="true"]) {
+    border-color: var(--critical);
+  }
+
+  :where(.ui-datepicker-trigger-label) {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :where(.ui-datepicker-placeholder) {
+    color: var(--text-muted);
+  }
+
+  :where(.ui-datepicker-icon) {
+    block-size: var(--size-4);
+    flex: none;
+    inline-size: var(--size-4);
+    opacity: 0.8;
+  }
+
+  :where(.ui-datepicker-panel) {
+    inline-size: max-content;
+    max-inline-size: min(20rem, calc(100vw - 1rem));
+    padding: var(--size-3);
+  }
+
+  /* ContextMenu */
+  :where(.ui-context-menu) {
+    border-radius: var(--radius-2);
+  }
+
+  :where(.ui-context-menu:focus-visible) {
+    outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, currentColor);
+    outline-offset: 2px;
+  }
+
+  :where(.ui-context-menu-panel) {
+    margin: 0;
+    position: fixed;
+  }

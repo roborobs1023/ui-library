@@ -1,0 +1,88 @@
+package ui
+
+templ calendarView(p CalendarProps, d calendarData) {
+	<div
+		class="ui-calendar"
+		id={ d.id }
+		data-ui-calendar="true"
+		data-ui-calendar-month={ d.monthValue }
+		data-ui-calendar-selected={ d.selected }
+		data-ui-calendar-today={ d.today }
+		data-ui-calendar-week-start={ d.weekStartValue }
+		role="group"
+		aria-label={ calendarLabel(p.Label) }
+		{ p.Attrs... }
+	>
+		if d.name != "" {
+			<input type="hidden" class="ui-calendar-value" name={ d.name } value={ d.selected }/>
+		}
+		<div class="ui-calendar-header">
+			<button type="button" class="ui-calendar-nav" data-ui-calendar-prev aria-label="Previous month">
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					width="16"
+					height="16"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="m15 18-6-6 6-6"/>
+				</svg>
+			</button>
+			<h2 class="ui-calendar-title" id={ d.id + "-title" } aria-live="polite">{ d.title }</h2>
+			<button type="button" class="ui-calendar-nav" data-ui-calendar-next aria-label="Next month">
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					width="16"
+					height="16"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="m9 18 6-6-6-6"/>
+				</svg>
+			</button>
+		</div>
+		<table class="ui-calendar-grid" aria-labelledby={ d.id + "-title" }>
+			<thead>
+				<tr>
+					for _, wd := range d.weekdays {
+						<th scope="col" abbr={ wd.long }>{ wd.short }</th>
+					}
+				</tr>
+			</thead>
+			<tbody>
+				for _, week := range d.weeks {
+					<tr>
+						for _, cell := range week {
+							if cell.empty {
+								<td class="ui-calendar-empty" aria-hidden="true"></td>
+							} else {
+								<td>
+									<button
+										type="button"
+										class="ui-calendar-day"
+										data-ui-calendar-day={ cell.date }
+										aria-label={ cell.label }
+										aria-pressed={ boolAttr(cell.selected) }
+										if cell.today {
+											aria-current="date"
+										}
+									>{ cell.text }</button>
+								</td>
+							}
+						}
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

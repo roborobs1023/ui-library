@@ -2,7 +2,7 @@
  * ui.js — the library's only script.
  *
  * It is an ES module loaded by ui.Links (or your own <script type="module">).
- * It does eleven small things that CSS cannot:
+ * It does thirteen small things that CSS cannot:
  *
  * 1. Initialises the Open Props UI toast manager and indeterminate checkboxes
  *    (both need JavaScript-only DOM APIs), and re-applies indeterminate
@@ -34,6 +34,10 @@
  * 11. Filters and selects Combobox options with keyboard support, and resizes
  *     Resizable panels by pointer drag or separator keys, including after htmx
  *     swaps.
+ * 12. Renders Calendar months, selection and arrow-key navigation, and keeps
+ *     DatePicker open, selection, hidden value and trigger text in step.
+ * 13. Opens ContextMenu at the pointer or from the keyboard, keeps it inside
+ *     the viewport, and returns focus to the element that opened it.
  *
  * `ToastManager` renders #toast-manager without OPUI's `popover` attribute, so
  * there is no popover to open here; ui.css keeps the container displayed. See
@@ -494,8 +498,10 @@ function initSidebarPopovers() {
 }
 
 const FLOATING_POPOVER_ANCHOR_SELECTOR = ".ui-popover-anchor, .ui-dropdown-anchor, .ui-combobox"
-const FLOATING_POPOVER_SELECTOR = ".ui-popover, .ui-dropdown-menu, .ui-combobox-panel"
-const FLOATING_MENU_SELECTOR = ".ui-dropdown-menu"
+const CONTEXT_MENU_PANEL_SELECTOR = ".ui-context-menu-panel"
+const FLOATING_POPOVER_SELECTOR =
+  ".ui-popover, .ui-dropdown-menu:not(.ui-context-menu-panel), .ui-combobox-panel"
+const FLOATING_MENU_SELECTOR = ".ui-dropdown-menu:not(.ui-context-menu-panel)"
 const COMBOBOX_SELECTOR = ".ui-combobox"
 const COMBOBOX_PANEL_SELECTOR = ".ui-combobox-panel"
 const FLOATING_POPOVER_MARGIN = 8
@@ -1177,6 +1183,494 @@ function initResizable() {
   })
 }
 
+const CALENDAR_SELECTOR = ".ui-calendar"
+const DATE_PICKER_SELECTOR = ".ui-datepicker"
+const DATE_PICKER_PANEL_SELECTOR = ".ui-datepicker-panel"
+const CONTEXT_MENU_SELECTOR = ".ui-context-menu"
+const CONTEXT_MENU_FOCUSABLE_SELECTOR =
+  "a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])"
+const CONTEXT_MENU_MARGIN = 8
+
+function padNumber(value) {
+  return String(value).padStart(2, "0")
+}
+
+function calendarUTCDate(year, monthIndex, day) {
+  const date = new Date(0)
+  date.setUTCFullYear(year, monthIndex, day)
+  return date
+}
+
+function calendarDateFromISO(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? "")
+  if (!match) return null
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const date = calendarUTCDate(year, month - 1, day)
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null
+  }
+  return date
+}
+
+function calendarISODate(date) {
+  const year = String(date.getUTCFullYear()).padStart(4, "0")
+  return `${year}-${padNumber(date.getUTCMonth() + 1)}-${padNumber(date.getUTCDate())}`
+}
+
+function calendarTodayISO() {
+  const now = new Date()
+  return `${now.getFullYear()}-${padNumber(now.getMonth() + 1)}-${padNumber(now.getDate())}`
+}
+
+const CALENDAR_MONTH_FORMAT = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+})
+const CALENDAR_DAY_FORMAT = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  timeZone: "UTC",
+})
+const DATE_LONG_FORMAT = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  timeZone: "UTC",
+})
+
+function calendarMonthDate(monthValue) {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthValue ?? "")
+  if (!match) return null
+  const year = Number(match[1])
+  const month = Number(match[2])
+  if (month < 1 || month > 12) return null
+  return calendarUTCDate(year, month - 1, 1)
+}
+
+function calendarMonthShift(monthValue, delta) {
+  const month = calendarMonthDate(monthValue)
+  if (!month) return monthValue
+  const shifted = calendarUTCDate(month.getUTCFullYear(), month.getUTCMonth() + delta, 1)
+  const year = String(shifted.getUTCFullYear()).padStart(4, "0")
+  return `${year}-${padNumber(shifted.getUTCMonth() + 1)}`
+}
+
+function calendarRoot(el) {
+  return el instanceof Element ? el.closest(CALENDAR_SELECTOR) : null
+}
+
+function calendarWeekStart(root) {
+  const value = Number.parseInt(root.dataset.uiCalendarWeekStart ?? "0", 10)
+  return Number.isFinite(value) && value >= 0 && value <= 6 ? value : 0
+}
+
+function renderCalendarMonth(root, monthValue) {
+  const month = calendarMonthDate(monthValue)
+  if (!month) return
+  root.dataset.uiCalendarMonth = monthValue
+  const title = root.querySelector(".ui-calendar-title")
+  if (title) title.textContent = CALENDAR_MONTH_FORMAT.format(month)
+  const tbody = root.querySelector(".ui-calendar-grid tbody")
+  if (!tbody) return
+  const selected = root.dataset.uiCalendarSelected ?? ""
+  const today = root.dataset.uiCalendarToday ?? ""
+  const weekStart = calendarWeekStart(root)
+  const daysInMonth = calendarUTCDate(month.getUTCFullYear(), month.getUTCMonth() + 1, 0).getUTCDate()
+  const offset = (month.getUTCDay() - weekStart + 7) % 7
+  const weekCount = Math.ceil((offset + daysInMonth) / 7)
+  const fragment = document.createDocumentFragment()
+  for (let week = 0; week < weekCount; week += 1) {
+    const row = document.createElement("tr")
+    for (let column = 0; column < 7; column += 1) {
+      const cell = document.createElement("td")
+      const day = week * 7 + column - offset + 1
+      if (day < 1 || day > daysInMonth) {
+        cell.className = "ui-calendar-empty"
+        cell.setAttribute("aria-hidden", "true")
+      } else {
+        const date = calendarUTCDate(month.getUTCFullYear(), month.getUTCMonth(), day)
+        const iso = calendarISODate(date)
+        const button = document.createElement("button")
+        button.type = "button"
+        button.className = "ui-calendar-day"
+        button.dataset.uiCalendarDay = iso
+        button.setAttribute("aria-label", CALENDAR_DAY_FORMAT.format(date))
+        button.setAttribute("aria-pressed", iso === selected ? "true" : "false")
+        if (iso === today) button.setAttribute("aria-current", "date")
+        button.textContent = String(day)
+        cell.append(button)
+      }
+      row.append(cell)
+    }
+    fragment.append(row)
+  }
+  tbody.replaceChildren(fragment)
+}
+
+function calendarFocusDate(root, iso) {
+  if (!iso) return false
+  const month = iso.slice(0, 7)
+  if (root.dataset.uiCalendarMonth !== month) renderCalendarMonth(root, month)
+  const button = [...root.querySelectorAll(".ui-calendar-day")].find(
+    (item) => item.dataset.uiCalendarDay === iso,
+  )
+  if (!(button instanceof HTMLElement)) return false
+  button.focus({ preventScroll: true })
+  return true
+}
+
+function calendarSetSelected(root, iso) {
+  root.dataset.uiCalendarSelected = iso
+  root.querySelectorAll(".ui-calendar-day").forEach((button) => {
+    button.setAttribute("aria-pressed", button.dataset.uiCalendarDay === iso ? "true" : "false")
+  })
+  const input = root.querySelector(":scope > .ui-calendar-value")
+  if (input instanceof HTMLInputElement) {
+    input.value = iso
+    input.dispatchEvent(new Event("input", { bubbles: true }))
+    input.dispatchEvent(new Event("change", { bubbles: true }))
+  }
+  root.dispatchEvent(new CustomEvent("ui:calendar:select", { bubbles: true, detail: { date: iso } }))
+}
+
+function calendarShiftMonth(date, delta) {
+  const month = calendarUTCDate(date.getUTCFullYear(), date.getUTCMonth() + delta, 1)
+  const days = calendarUTCDate(month.getUTCFullYear(), month.getUTCMonth() + 1, 0).getUTCDate()
+  month.setUTCDate(Math.min(date.getUTCDate(), days))
+  return month
+}
+
+function calendarMoveFocus(root, button, event) {
+  const current = calendarDateFromISO(button.dataset.uiCalendarDay ?? "")
+  if (!current) return false
+  const weekStart = calendarWeekStart(root)
+  let target = null
+  switch (event.key) {
+    case "ArrowLeft":
+      target = new Date(current)
+      target.setUTCDate(target.getUTCDate() - 1)
+      break
+    case "ArrowRight":
+      target = new Date(current)
+      target.setUTCDate(target.getUTCDate() + 1)
+      break
+    case "ArrowUp":
+      target = new Date(current)
+      target.setUTCDate(target.getUTCDate() - 7)
+      break
+    case "ArrowDown":
+      target = new Date(current)
+      target.setUTCDate(target.getUTCDate() + 7)
+      break
+    case "Home": {
+      const delta = (current.getUTCDay() - weekStart + 7) % 7
+      target = new Date(current)
+      target.setUTCDate(target.getUTCDate() - delta)
+      break
+    }
+    case "End": {
+      const delta = (current.getUTCDay() - weekStart + 7) % 7
+      target = new Date(current)
+      target.setUTCDate(target.getUTCDate() + (6 - delta))
+      break
+    }
+    case "PageUp":
+      target = calendarShiftMonth(current, -1)
+      break
+    case "PageDown":
+      target = calendarShiftMonth(current, 1)
+      break
+    default:
+      return false
+  }
+  event.preventDefault()
+  return calendarFocusDate(root, calendarISODate(target))
+}
+
+function initCalendars() {
+  document.addEventListener("click", (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const root = calendarRoot(target)
+    if (!root) return
+    const nav = target.closest(".ui-calendar-nav")
+    if (nav && root.contains(nav)) {
+      const delta = nav.hasAttribute("data-ui-calendar-prev")
+        ? -1
+        : nav.hasAttribute("data-ui-calendar-next")
+          ? 1
+          : 0
+      if (delta !== 0) renderCalendarMonth(root, calendarMonthShift(root.dataset.uiCalendarMonth ?? "", delta))
+      return
+    }
+    const day = target.closest(".ui-calendar-day")
+    if (!day || !root.contains(day)) return
+    const iso = day.dataset.uiCalendarDay ?? ""
+    if (iso) calendarSetSelected(root, iso)
+  })
+
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented) return
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const button = target.closest(".ui-calendar-day")
+    if (!button) return
+    const root = calendarRoot(button)
+    if (root) calendarMoveFocus(root, button, event)
+  })
+}
+
+function datePickerRoot(el) {
+  return el instanceof Element ? el.closest(DATE_PICKER_SELECTOR) : null
+}
+
+function openDatePicker(panel) {
+  const root = datePickerRoot(panel)
+  if (!root) return
+  const calendar = panel.querySelector(CALENDAR_SELECTOR)
+  if (!(calendar instanceof HTMLElement)) return
+  const input = root.querySelector(":scope > .ui-datepicker-value")
+  const parsed = input instanceof HTMLInputElement ? calendarDateFromISO(input.value) : null
+  const selected = parsed ? calendarISODate(parsed) : ""
+  const today = calendar.dataset.uiCalendarToday || calendarTodayISO()
+  const targetMonth = (selected || today).slice(0, 7)
+  if (calendar.dataset.uiCalendarMonth !== targetMonth) renderCalendarMonth(calendar, targetMonth)
+  window.requestAnimationFrame(() => {
+    if (!panel.matches(":popover-open")) return
+    const focusDate = selected || today
+    if (calendarFocusDate(calendar, focusDate)) return
+    calendar.querySelector(".ui-calendar-day")?.focus({ preventScroll: true })
+  })
+}
+
+function initDatePickers() {
+  document.addEventListener(
+    "toggle",
+    (event) => {
+      const panel = event.target
+      if (!(panel instanceof HTMLElement) || !panel.matches(DATE_PICKER_PANEL_SELECTOR)) return
+      if (event.newState === "open") openDatePicker(panel)
+    },
+    true,
+  )
+
+  document.addEventListener("ui:calendar:select", (event) => {
+    const calendar = event.target instanceof Element ? event.target.closest(CALENDAR_SELECTOR) : null
+    if (!calendar) return
+    const panel = calendar.closest(DATE_PICKER_PANEL_SELECTOR)
+    if (!panel) return
+    const root = datePickerRoot(panel)
+    if (!root) return
+    const date =
+      typeof event.detail?.date === "string" ? event.detail.date : (calendar.dataset.uiCalendarSelected ?? "")
+    if (!date) return
+    const input = root.querySelector(":scope > .ui-datepicker-value")
+    if (input instanceof HTMLInputElement) {
+      input.value = date
+      input.dispatchEvent(new Event("input", { bubbles: true }))
+      input.dispatchEvent(new Event("change", { bubbles: true }))
+    }
+    const trigger = root.querySelector(".ui-datepicker-trigger")
+    const label = root.querySelector(".ui-datepicker-trigger-label")
+    if (label instanceof HTMLElement) {
+      const parsed = calendarDateFromISO(date)
+      label.textContent = parsed ? DATE_LONG_FORMAT.format(parsed) : date
+      label.classList.remove("ui-datepicker-placeholder")
+    }
+    root.dispatchEvent(new CustomEvent("ui:datepicker:change", { bubbles: true, detail: { value: date } }))
+    if (panel instanceof HTMLElement && popoverOpen(panel) && typeof panel.hidePopover === "function") {
+      panel.hidePopover()
+    }
+    trigger?.focus()
+  })
+}
+
+function contextMenuPanel(root) {
+  const panel = root?.querySelector(":scope > .ui-context-menu-panel")
+  return panel instanceof HTMLElement ? panel : null
+}
+
+function contextMenuFocusable(el) {
+  if (!(el instanceof HTMLElement)) return null
+  return el.matches(CONTEXT_MENU_FOCUSABLE_SELECTOR) ? el : null
+}
+
+function contextMenuReturnTarget(root, event) {
+  const active = document.activeElement
+  if (
+    active instanceof HTMLElement &&
+    active !== root &&
+    root.contains(active) &&
+    !active.closest(CONTEXT_MENU_PANEL_SELECTOR)
+  ) {
+    return active
+  }
+  const target =
+    event.target instanceof Element
+      ? contextMenuFocusable(event.target.closest(CONTEXT_MENU_FOCUSABLE_SELECTOR))
+      : null
+  if (target && root.contains(target)) return target
+  return root
+}
+
+function positionContextMenu(panel, x, y) {
+  const margin = CONTEXT_MENU_MARGIN
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth
+  const viewportHeight = document.documentElement.clientHeight || window.innerHeight
+  const maxWidth = Math.max(0, viewportWidth - margin * 2)
+  const maxHeight = Math.max(0, viewportHeight - margin * 2)
+  panel.style.position = "fixed"
+  panel.style.inset = "auto"
+  panel.style.margin = "0"
+  panel.style.maxInlineSize = `min(20rem, ${Math.round(maxWidth)}px)`
+  panel.style.maxBlockSize = `${Math.round(maxHeight)}px`
+  const width = Math.min(panel.offsetWidth, maxWidth)
+  const height = Math.min(panel.scrollHeight, maxHeight)
+  const left = Math.max(margin, Math.min(x, viewportWidth - margin - width))
+  const top = Math.max(margin, Math.min(y, viewportHeight - margin - height))
+  panel.style.left = `${Math.round(left)}px`
+  panel.style.top = `${Math.round(top)}px`
+}
+
+let contextMenuReturnFocus = null
+
+function contextMenuOpenPanels() {
+  return [...document.querySelectorAll(CONTEXT_MENU_PANEL_SELECTOR + ":popover-open")].filter(
+    (panel) => panel instanceof HTMLElement,
+  )
+}
+
+function hideContextMenuPanel(panel) {
+  if (panel instanceof HTMLElement && popoverOpen(panel) && typeof panel.hidePopover === "function") {
+    panel.hidePopover()
+  }
+}
+
+function closeContextMenu(panel, restoreFocus) {
+  const target =
+    restoreFocus && contextMenuReturnFocus instanceof HTMLElement ? contextMenuReturnFocus : null
+  contextMenuReturnFocus = null
+  hideContextMenuPanel(panel)
+  if (target && target.isConnected) {
+    window.setTimeout(() => target.focus({ preventScroll: true }), 0)
+  }
+}
+
+function openContextMenu(root, x, y, returnFocus) {
+  const panel = contextMenuPanel(root)
+  if (!panel) return
+  contextMenuOpenPanels().forEach((open) => {
+    if (open !== panel) hideContextMenuPanel(open)
+  })
+  contextMenuReturnFocus = returnFocus instanceof HTMLElement ? returnFocus : root
+  if (!popoverOpen(panel) && typeof panel.showPopover === "function") panel.showPopover()
+  positionContextMenu(panel, x, y)
+  window.requestAnimationFrame(() => {
+    if (!popoverOpen(panel)) return
+    const item = floatingMenuItems(panel)[0]
+    if (item) item.focus({ preventScroll: true })
+    else panel.focus({ preventScroll: true })
+  })
+}
+
+function initContextMenus() {
+  document.addEventListener("contextmenu", (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    if (target.closest(CONTEXT_MENU_PANEL_SELECTOR)) return
+    const root = target.closest(CONTEXT_MENU_SELECTOR)
+    if (!root) return
+    event.preventDefault()
+    openContextMenu(root, event.clientX, event.clientY, contextMenuReturnTarget(root, event))
+  })
+
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented) return
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const panel = target.closest(CONTEXT_MENU_PANEL_SELECTOR)
+    if (panel) {
+      if (!popoverOpen(panel)) return
+      const items = floatingMenuItems(panel)
+      const current = items.indexOf(target.closest('[role="menuitem"]'))
+      switch (event.key) {
+        case "ArrowDown":
+          event.preventDefault()
+          focusFloatingMenuItem(panel, current < 0 ? 0 : current + 1)
+          break
+        case "ArrowUp":
+          event.preventDefault()
+          focusFloatingMenuItem(panel, current < 0 ? -1 : current - 1)
+          break
+        case "Home":
+          event.preventDefault()
+          focusFloatingMenuItem(panel, 0)
+          break
+        case "End":
+          event.preventDefault()
+          focusFloatingMenuItem(panel, items.length - 1)
+          break
+        case "Escape":
+          event.preventDefault()
+          closeContextMenu(panel, true)
+          break
+        case "Tab": {
+          const returnFocus = contextMenuReturnFocus
+          contextMenuReturnFocus = null
+          hideContextMenuPanel(panel)
+          if (returnFocus instanceof HTMLElement && returnFocus.isConnected) {
+            returnFocus.focus({ preventScroll: true })
+          }
+          break
+        }
+      }
+      return
+    }
+    if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return
+    const root = target.closest(CONTEXT_MENU_SELECTOR)
+    if (!root) return
+    event.preventDefault()
+    const returnFocus = contextMenuReturnTarget(root, event)
+    const rect = (returnFocus !== root ? returnFocus : root).getBoundingClientRect()
+    openContextMenu(root, rect.left, rect.bottom, returnFocus)
+  })
+
+  document.addEventListener("focusout", (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const panel = target.closest(CONTEXT_MENU_PANEL_SELECTOR)
+    if (!panel || !popoverOpen(panel)) return
+    const next = event.relatedTarget
+    if (next instanceof Node && panel.contains(next)) return
+    closeContextMenu(panel, false)
+  })
+
+  document.addEventListener("pointerdown", (event) => {
+    const target = event.target
+    if (!(target instanceof Element) || target.closest(CONTEXT_MENU_PANEL_SELECTOR)) return
+    contextMenuOpenPanels().forEach((panel) => closeContextMenu(panel, false))
+  })
+
+  document.addEventListener("click", (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const item = target.closest(CONTEXT_MENU_PANEL_SELECTOR + ' [role="menuitem"]')
+    if (!item || item.getAttribute("aria-disabled") === "true") return
+    const panel = item.closest(CONTEXT_MENU_PANEL_SELECTOR)
+    if (!panel || !popoverOpen(panel)) return
+    closeContextMenu(panel, true)
+  })
+}
+
 const TABLE_COLUMNS_LINK_SELECTOR = "a[data-ui-table-columns-toggle]"
 let tableColumnsFocusID = ""
 
@@ -1215,3 +1709,6 @@ initFloatingPopovers()
 initComboboxes()
 initResizable()
 initResourceBulk()
+initCalendars()
+initDatePickers()
+initContextMenus()

@@ -1,0 +1,30 @@
+package ui
+
+templ contextMenuView(p ContextMenuProps, id string, children ...templ.Component) {
+	<div
+		class="ui-context-menu"
+		data-ui-context-menu="true"
+		if !contextMenuHasTabIndex(p.Attrs) {
+			tabindex="0"
+		}
+		{ p.Attrs... }
+	>
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+		<div
+			class="ui-dropdown-menu ui-context-menu-panel"
+			id={ id }
+			popover="manual"
+			tabindex="-1"
+			role="menu"
+			aria-label={ contextMenuLabel(p.Label) }
+		>
+			@menuItemList(p.Items)
+		</div>
+	</div>
+}

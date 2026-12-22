@@ -20,40 +20,48 @@ templ DropdownMenu(p DropdownMenuProps) {
 			role="menu"
 			aria-label={ dropdownLabel(p.Label) }
 		>
-			for _, item := range p.Items {
-				if item.Separator {
-					<hr class="ui-dropdown-separator" role="separator"/>
-				} else if item.Disabled {
-					<span
-						class={ dropdownItemClass(item) }
-						role="menuitem"
-						aria-disabled="true"
-						{ item.Attrs... }
-					>
-						@dropdownMenuItemContent(item)
-					</span>
-				} else if item.Href != "" {
-					<a
-						class={ dropdownItemClass(item) }
-						href={ item.Href }
-						role="menuitem"
-						{ item.Attrs... }
-					>
-						@dropdownMenuItemContent(item)
-					</a>
-				} else {
-					<button
-						type="button"
-						class={ dropdownItemClass(item) }
-						role="menuitem"
-						{ item.Attrs... }
-					>
-						@dropdownMenuItemContent(item)
-					</button>
-				}
-			}
+			@menuItemList(p.Items)
 		</div>
 	</span>
+}
+
+templ menuItemList(items []DropdownMenuItem) {
+	for _, item := range items {
+		@menuItem(item)
+	}
+}
+
+templ menuItem(item DropdownMenuItem) {
+	if item.Separator {
+		<hr class="ui-dropdown-separator" role="separator"/>
+	} else if item.Disabled {
+		<span
+			class={ dropdownItemClass(item) }
+			role="menuitem"
+			aria-disabled="true"
+			{ item.Attrs... }
+		>
+			@dropdownMenuItemContent(item)
+		</span>
+	} else if item.Href != "" {
+		<a
+			class={ dropdownItemClass(item) }
+			href={ item.Href }
+			role="menuitem"
+			{ item.Attrs... }
+		>
+			@dropdownMenuItemContent(item)
+		</a>
+	} else {
+		<button
+			type="button"
+			class={ dropdownItemClass(item) }
+			role="menuitem"
+			{ item.Attrs... }
+		>
+			@dropdownMenuItemContent(item)
+		</button>
+	}
 }
 
 templ dropdownMenuItemContent(item DropdownMenuItem) {

@@ -31,6 +31,8 @@ templ galleryPage(items []string, theme string) {
 				sectionPrimitives())
 			@demoSection("composites", "Collapsible, Combobox, ScrollArea and Resizable", "Native disclosure, searchable selection, keyboard-scrollable content and draggable split panels.",
 				sectionComposites())
+			@demoSection("calendar", "Calendar, DatePicker and ContextMenu", "A month calendar, a date field that opens it in a popover, and a right-click menu on any area.",
+				sectionCalendar())
 			@demoSection("htmx", "htmx 4", "Live requests: morph swap, append, and a 422 that swaps like any other response.",
 				sectionHTMX(items))
 			@demoSection("alpine", "Alpine.js", "x-data, @click and x-show passed through Attrs; Alpine is loaded from a CDN.",
@@ -590,6 +592,39 @@ templ sectionComposites() {
 			{Size: 70, MinSize: 20, Content: ui.Card(ui.CardProps{Title: "Editor", Variant: ui.VariantTonal}, ui.Paragraph(ui.ParagraphProps{Text: "Panels keep their sizes while you resize."}))},
 		},
 	})
+}
+
+templ sectionCalendar() {
+	<div class="gallery-grid">
+		@ui.Calendar(ui.CalendarProps{
+			ID:       "demo-calendar",
+			Label:    "Demo calendar",
+			Month:    "2026-12",
+			Selected: "2026-12-18",
+			Today:    "2026-12-18",
+		})
+		<div class="gallery-stack">
+			@ui.DatePicker(ui.DatePickerProps{
+				ID:          "demo-datepicker",
+				Label:       "Start date",
+				Name:        "start",
+				Value:       "2026-12-18",
+				Placeholder: "Pick a date",
+			})
+			@ui.ContextMenu(ui.ContextMenuProps{
+				ID:    "demo-context-menu",
+				Label: "Card actions",
+				Items: []ui.DropdownMenuItem{
+					{Label: "Copy", Shortcut: "Ctrl+C"},
+					{Label: "Duplicate", Shortcut: "Ctrl+D"},
+					{Separator: true},
+					{Label: "Delete", Danger: true},
+				},
+			}) {
+				@ui.Card(ui.CardProps{Title: "Right-click area", Subtitle: "Right-click here or press Shift+F10 for actions."})
+			}
+		</div>
+	</div>
 }
 
 templ richTooltipContent() {

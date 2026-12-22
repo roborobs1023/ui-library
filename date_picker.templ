@@ -1,0 +1,78 @@
+package ui
+
+templ datePickerView(p DatePickerProps, id string, value string) {
+	<div class="ui-datepicker" data-ui-datepicker="true" { p.Attrs... }>
+		<input
+			type="hidden"
+			class="ui-datepicker-value"
+			name={ p.Name }
+			value={ value }
+			disabled?={ p.Disabled }
+			{ p.InputAttrs... }
+		/>
+		if p.Label != "" {
+			<span class="ui-label" id={ id + "-label" }>{ p.Label }</span>
+		}
+		<span class="ui-popover-anchor ui-datepicker-anchor" style={ popoverAnchorStyle(id) }>
+			<button
+				type="button"
+				class="ui-datepicker-trigger"
+				id={ id + "-trigger" }
+				commandfor={ id + "-panel" }
+				command="toggle-popover"
+				aria-haspopup="dialog"
+				aria-controls={ id + "-panel" }
+				aria-expanded="false"
+				if p.Label != "" {
+					aria-labelledby={ id + "-label " + id + "-trigger-label" }
+				} else {
+					aria-label="Choose date"
+				}
+				if p.Invalid {
+					aria-invalid="true"
+				}
+				disabled?={ p.Disabled }
+			>
+				<span
+					class={ Class("ui-datepicker-trigger-label", on(value == "", "ui-datepicker-placeholder")) }
+					id={ id + "-trigger-label" }
+				>
+					if value != "" {
+						{ formatDateLongISO(value) }
+					} else {
+						{ datePickerPlaceholder(p.Placeholder) }
+					}
+				</span>
+				<svg
+					class="ui-datepicker-icon"
+					xmlns="http://www.w3.org/2000/svg"
+					width="16"
+					height="16"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<rect width="18" height="18" x="3" y="4" rx="2"/>
+					<path d="M16 2v4M8 2v4M3 10h18"/>
+				</svg>
+			</button>
+			<div
+				class="ui-popover ui-datepicker-panel"
+				id={ id + "-panel" }
+				popover="auto"
+				role="dialog"
+				if p.Label != "" {
+					aria-labelledby={ id + "-label" }
+				} else {
+					aria-label="Choose date"
+				}
+			>
+				@Calendar(CalendarProps{ID: id + "-calendar", Selected: value})
+			</div>
+		</span>
+	</div>
+}

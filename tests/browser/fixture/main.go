@@ -148,6 +148,39 @@ func fixturePrimitives(version int) templ.Component {
 				{Size: 50, MinSize: 20, Content: ui.Paragraph(ui.ParagraphProps{Text: "Second panel"})},
 			},
 		})),
+		mustRender(ui.Calendar(ui.CalendarProps{
+			ID:       "fixture-calendar",
+			Label:    "Fixture calendar",
+			Month:    "2026-12",
+			Selected: "2026-12-18",
+			Today:    "2026-12-18",
+			Name:     "fixture-calendar-date",
+		})),
+		mustRender(ui.DatePicker(ui.DatePickerProps{
+			ID:          "fixture-datepicker",
+			Label:       "Fixture date",
+			Name:        "fixture-date",
+			Value:       "2026-12-18",
+			Placeholder: "Pick a date",
+		})),
+		mustRender(ui.ContextMenu(ui.ContextMenuProps{
+			ID:    "fixture-context-menu",
+			Label: "Fixture actions",
+			Items: []ui.DropdownMenuItem{
+				{Label: "Duplicate", Shortcut: "Ctrl+D"},
+				{Label: "Archive"},
+				{Separator: true},
+				{Label: "Delete", Danger: true},
+			},
+		}, ui.Paragraph(ui.ParagraphProps{Text: "Right-click area"}))),
+		mustRender(ui.ContextMenu(ui.ContextMenuProps{
+			ID:    "fixture-context-menu-2",
+			Label: "Fixture secondary actions",
+			Attrs: templ.Attributes{"tabindex": "-1"},
+			Items: []ui.DropdownMenuItem{
+				{Label: "Pin"},
+			},
+		}, ui.Paragraph(ui.ParagraphProps{Text: "Second right-click area"}))),
 	}, "")
 	return templ.Raw(fmt.Sprintf(`<div class="fixture-stack" data-swap-version="%d">%s</div>`, version, body))
 }

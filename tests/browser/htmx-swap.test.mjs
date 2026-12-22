@@ -1409,6 +1409,309 @@ test("Collapsible, Combobox, ScrollArea and Resizable work after an htmx swap", 
     );
     const endWidth = (await panels.nth(0).boundingBox()).width;
     assert.ok(endWidth > homeWidth + 20, "End widens the first panel to its limit");
+    await region.locator("#fixture-calendar [data-ui-calendar-next]").click();
+    await page.waitForFunction(
+      () => document.querySelector("#fixture-calendar .ui-calendar-title")?.textContent === "January 2027",
+    );
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test("Calendar, DatePicker and ContextMenu work with pointer and keyboard", async () => {
+  const { context, page, errors } = await fixturePage({ path: "/primitives" });
+  try {
+    const region = page.locator("#primitives-region");
+    const calendar = region.locator("#fixture-calendar");
+    await calendar.scrollIntoViewIfNeeded();
+    assert.equal(await calendar.locator(".ui-calendar-title").innerText(), "December 2026");
+    assert.equal(
+      await calendar.locator('[data-ui-calendar-day="2026-12-18"]').getAttribute("aria-pressed"),
+      "true",
+      "the selected day starts pressed",
+    );
+
+    await calendar.locator("[data-ui-calendar-next]").click();
+    await page.waitForFunction(
+      () => document.querySelector("#fixture-calendar .ui-calendar-title")?.textContent === "January 2027",
+    );
+    assert.equal(
+      await calendar.locator('[data-ui-calendar-day="2027-01-18"]').getAttribute("aria-pressed"),
+      "false",
+      "the selection stays with its date after month navigation",
+    );
+    await calendar.locator("[data-ui-calendar-prev]").click();
+    await page.waitForFunction(
+      () => document.querySelector("#fixture-calendar .ui-calendar-title")?.textContent === "December 2026",
+    );
+
+    await calendar.locator('[data-ui-calendar-day="2026-12-18"]').focus();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(
+      await isFocused(calendar.locator('[data-ui-calendar-day="2026-12-19"]')),
+      true,
+      "ArrowRight moves to the next day",
+    );
+    await page.keyboard.press("ArrowDown");
+    assert.equal(
+      await isFocused(calendar.locator('[data-ui-calendar-day="2026-12-26"]')),
+      true,
+      "ArrowDown moves to the next week",
+    );
+    await page.keyboard.press("Home");
+    assert.equal(
+      await isFocused(calendar.locator('[data-ui-calendar-day="2026-12-20"]')),
+      true,
+      "Home moves to the first day of the week",
+    );
+    await page.keyboard.press("End");
+    assert.equal(
+      await isFocused(calendar.locator('[data-ui-calendar-day="2026-12-26"]')),
+      true,
+      "End moves to the last day of the week",
+    );
+    await page.keyboard.press("PageDown");
+    await page.waitForFunction(
+      () => document.querySelector("#fixture-calendar .ui-calendar-title")?.textContent === "January 2027",
+    );
+    assert.equal(
+      await isFocused(calendar.locator('[data-ui-calendar-day="2027-01-26"]')),
+      true,
+      "PageDown moves to the same day in the next month",
+    );
+    await page.keyboard.press("PageUp");
+    await page.waitForFunction(
+      () => document.querySelector("#fixture-calendar .ui-calendar-title")?.textContent === "December 2026",
+    );
+    assert.equal(
+      await isFocused(calendar.locator('[data-ui-calendar-day="2026-12-26"]')),
+      true,
+      "PageUp moves back to the previous month",
+    );
+    await calendar.locator('[data-ui-calendar-day="2026-12-24"]').click();
+    assert.equal(
+      await calendar.locator('[data-ui-calendar-day="2026-12-24"]').getAttribute("aria-pressed"),
+      "true",
+      "clicking a day selects it",
+    );
+    assert.equal(
+      await calendar.locator('[data-ui-calendar-day="2026-12-18"]').getAttribute("aria-pressed"),
+      "false",
+      "clicking a day clears the previous selection",
+    );
+    assert.equal(await calendar.locator(".ui-calendar-value").inputValue(), "2026-12-24");
+    const datePicker = region.locator(".ui-datepicker");
+    const dateTrigger = datePicker.locator("#fixture-datepicker-trigger");
+    const datePanel = page.locator("#fixture-datepicker-panel");
+    await datePicker.scrollIntoViewIfNeeded();
+    assert.equal(await dateTrigger.locator(".ui-datepicker-trigger-label").innerText(), "December 18, 2026");
+    assert.equal(await datePicker.locator(".ui-datepicker-value").inputValue(), "2026-12-18");
+    await page.evaluate(() => {
+      window.__datePickerEvents = [];
+      const root = document.getElementById("fixture-datepicker-trigger").closest(".ui-datepicker");
+      root.addEventListener("ui:datepicker:change", (event) => {
+        window.__datePickerEvents.push("picker:" + event.detail.value);
+      });
+      root.querySelector(".ui-datepicker-value").addEventListener("change", () => {
+        window.__datePickerEvents.push("input-change");
+      });
+    });
+    await dateTrigger.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(
+      () =>
+        document.getElementById("fixture-datepicker-panel")?.matches(":popover-open") &&
+        document.activeElement?.dataset?.uiCalendarDay === "2026-12-18",
+    );
+    assert.equal(await dateTrigger.getAttribute("aria-expanded"), "true");
+    assertInsideViewport(await datePanel.boundingBox(), page.viewportSize(), "date picker panel");
+    await datePanel.locator("[data-ui-calendar-next]").click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#fixture-datepicker-calendar .ui-calendar-title")?.textContent === "January 2027",
+    );
+    await datePanel.locator("[data-ui-calendar-prev]").click();
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#fixture-datepicker-calendar .ui-calendar-title")?.textContent === "December 2026",
+    );
+    await datePanel.locator('[data-ui-calendar-day="2026-12-24"]').click();
+    await page.waitForFunction(() => {
+      if (document.getElementById("fixture-datepicker-panel")?.matches(":popover-open")) return false;
+      const trigger = document.getElementById("fixture-datepicker-trigger");
+      return trigger?.getAttribute("aria-expanded") === "false" && document.activeElement === trigger;
+    });
+    assert.equal(await dateTrigger.locator(".ui-datepicker-trigger-label").innerText(), "December 24, 2026");
+    assert.equal(await datePicker.locator(".ui-datepicker-value").inputValue(), "2026-12-24");
+    await page.waitForFunction(() =>
+      window.__datePickerEvents?.includes("input-change") && window.__datePickerEvents?.includes("picker:2026-12-24"),
+    );
+    assert.equal(
+      await datePanel.locator('[data-ui-calendar-day="2026-12-24"]').getAttribute("aria-pressed"),
+      "true",
+      "the chosen day stays selected",
+    );
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(
+      () =>
+        document.getElementById("fixture-datepicker-panel")?.matches(":popover-open") &&
+        document.activeElement?.dataset?.uiCalendarDay === "2026-12-24",
+    );
+    await page.keyboard.press("ArrowRight");
+    assert.equal(
+      await isFocused(datePanel.locator('[data-ui-calendar-day="2026-12-25"]')),
+      true,
+      "ArrowRight moves within the date picker",
+    );
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => {
+      if (document.getElementById("fixture-datepicker-panel")?.matches(":popover-open")) return false;
+      const trigger = document.getElementById("fixture-datepicker-trigger");
+      return trigger?.getAttribute("aria-expanded") === "false" && document.activeElement === trigger;
+    });
+    assert.equal(await dateTrigger.locator(".ui-datepicker-trigger-label").innerText(), "December 25, 2026");
+    assert.equal(await datePicker.locator(".ui-datepicker-value").inputValue(), "2026-12-25");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.getElementById("fixture-datepicker-panel")?.matches(":popover-open"));
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      () =>
+        !document.getElementById("fixture-datepicker-panel")?.matches(":popover-open") &&
+        document.activeElement === document.getElementById("fixture-datepicker-trigger"),
+    );
+    assert.equal(await dateTrigger.locator(".ui-datepicker-trigger-label").innerText(), "December 25, 2026");
+    assert.equal(await datePicker.locator(".ui-datepicker-value").inputValue(), "2026-12-25");
+
+    const area = region.locator(".ui-context-menu").filter({ hasText: /^Right-click area/ });
+    const menu = region.locator('[role="menu"][aria-label="Fixture actions"]');
+    const enabledItems = menu.locator('[role="menuitem"]:not([aria-disabled="true"])');
+    const duplicate = enabledItems.filter({ hasText: "Duplicate" });
+    const archive = enabledItems.filter({ hasText: "Archive" });
+    const remove = enabledItems.filter({ hasText: "Delete" });
+    await area.scrollIntoViewIfNeeded();
+    const areaBox = await area.boundingBox();
+    const clickX = areaBox.x + areaBox.width / 2;
+    const clickY = areaBox.y + areaBox.height / 2;
+    await page.mouse.click(clickX, clickY, { button: "right" });
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
+          ?.matches(":popover-open") && document.activeElement?.textContent?.includes("Duplicate"),
+    );
+    const viewport = page.viewportSize();
+    const menuBox = await menu.boundingBox();
+    assertInsideViewport(menuBox, viewport, "context menu");
+    const expectedX = Math.max(8, Math.min(clickX, viewport.width - 8 - menuBox.width));
+    const expectedY = Math.max(8, Math.min(clickY, viewport.height - 8 - menuBox.height));
+    assert.ok(
+      Math.abs(menuBox.x - expectedX) <= 1 && Math.abs(menuBox.y - expectedY) <= 1,
+      `context menu opens at the pointer: box=${JSON.stringify(menuBox)} expected=(${expectedX}, ${expectedY})`,
+    );
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await isFocused(archive), true, "ArrowDown moves to the next enabled context menu item");
+    await page.keyboard.press("End");
+    assert.equal(await isFocused(remove), true, "End moves to the last context menu item");
+    await page.keyboard.press("Home");
+    assert.equal(await isFocused(duplicate), true, "Home moves to the first context menu item");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      () =>
+        !document
+          .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
+          ?.matches(":popover-open") && document.activeElement?.classList.contains("ui-context-menu"),
+    );
+    assert.equal(await isFocused(area), true, "Escape returns focus to the context menu area");
+    await area.focus();
+    await page.keyboard.press("Shift+F10");
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
+          ?.matches(":popover-open") && document.activeElement?.textContent?.includes("Duplicate"),
+    );
+    assertInsideViewport(await menu.boundingBox(), viewport, "keyboard context menu");
+    await archive.click();
+    await page.waitForFunction(
+      () =>
+        !document
+          .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
+          ?.matches(":popover-open") && document.activeElement?.classList.contains("ui-context-menu"),
+    );
+    assert.equal(await isFocused(area), true, "choosing a context menu item returns focus to the area");
+
+    await page.keyboard.press("Shift+F10");
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
+          ?.matches(":popover-open") && document.activeElement?.textContent?.includes("Duplicate"),
+    );
+    await page.keyboard.press("Tab");
+    await page.waitForFunction(
+      () =>
+        !document
+          .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
+          ?.matches(":popover-open") && !document.activeElement?.closest(".ui-context-menu-panel"),
+    );
+    assert.equal(await isFocused(area), false, "Tab moves focus out of the context menu area");
+
+    await area.focus();
+    await page.keyboard.press("Shift+F10");
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
+          ?.matches(":popover-open") && document.activeElement?.textContent?.includes("Duplicate"),
+    );
+    await archive.click({ modifiers: ["Control"] });
+    await page.waitForFunction(
+      () =>
+        !document
+          .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
+          ?.matches(":popover-open") && document.activeElement?.classList.contains("ui-context-menu"),
+    );
+    assert.equal(await isFocused(area), true, "a modified item click closes the menu and returns focus");
+
+    const secondaryArea = region
+      .locator(".ui-context-menu")
+      .filter({ hasText: "Second right-click area" });
+    assert.equal(await secondaryArea.getAttribute("tabindex"), "-1");
+    assert.equal(await secondaryArea.evaluate((el) => el.tabIndex), -1, "Attrs tabindex overrides the default");
+    await area.focus();
+    await page.keyboard.press("Shift+F10");
+    await page.waitForFunction(() =>
+      document
+        .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
+        ?.matches(":popover-open"),
+    );
+    await secondaryArea.focus();
+    await page.keyboard.press("Shift+F10");
+    await page.waitForFunction(() => {
+      const first = document.querySelector(
+        '#primitives-region [role="menu"][aria-label="Fixture actions"]',
+      );
+      const second = document.querySelector(
+        '#primitives-region [role="menu"][aria-label="Fixture secondary actions"]',
+      );
+      return (
+        !first?.matches(":popover-open") &&
+        second?.matches(":popover-open") &&
+        document.activeElement?.textContent?.includes("Pin")
+      );
+    });
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => {
+      const second = document.querySelector(
+        '#primitives-region [role="menu"][aria-label="Fixture secondary actions"]',
+      );
+      return (
+        !second?.matches(":popover-open") &&
+        document.activeElement?.textContent?.includes("Second right-click area")
+      );
+    });
+    assert.equal(await isFocused(secondaryArea), true, "Escape returns focus to the overridden area");
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

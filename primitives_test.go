@@ -4,6 +4,7 @@ import (
 	"math"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/a-h/templ"
 )
@@ -276,6 +277,249 @@ func TestOverlayTriggerAttrs(t *testing.T) {
 			t.Errorf("PopoverClose output missing %q:\n%s", want, closeAttrs)
 		}
 	}
+}
+
+func TestCalendar(t *testing.T) {
+	out := renderComponent(t, Calendar(CalendarProps{
+		ID:        "cal",
+		Label:     "Availability",
+		Month:     "2026-12",
+		Selected:  "2026-12-18",
+		Today:     "2026-12-18",
+		Name:      "date",
+		WeekStart: time.Monday,
+		Attrs:     templ.Attributes{"data-test": "cal"},
+	}))
+	for _, want := range []string{
+		`class="ui-calendar"`,
+		`id="cal"`,
+		`data-ui-calendar="true"`,
+		`data-ui-calendar-month="2026-12"`,
+		`data-ui-calendar-selected="2026-12-18"`,
+		`data-ui-calendar-today="2026-12-18"`,
+		`data-ui-calendar-week-start="1"`,
+		`role="group"`,
+		`aria-label="Availability"`,
+		`data-test="cal"`,
+		`class="ui-calendar-value"`,
+		`name="date"`,
+		`value="2026-12-18"`,
+		`id="cal-title"`,
+		`aria-live="polite"`,
+		`>December 2026<`,
+		`<th scope="col" abbr="Monday">Mon</th>`,
+		`<th scope="col" abbr="Sunday">Sun</th>`,
+		`data-ui-calendar-day="2026-12-01"`,
+		`aria-label="Tuesday, December 1, 2026"`,
+		`data-ui-calendar-day="2026-12-18"`,
+		`aria-label="Friday, December 18, 2026"`,
+		`aria-label="Thursday, December 31, 2026"`,
+		`aria-pressed="true"`,
+		`aria-current="date"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("Calendar output missing %q:\n%s", want, out)
+		}
+	}
+	for _, tt := range []struct {
+		name  string
+		count int
+		want  int
+	}{
+		{"weekday headers", strings.Count(out, `scope="col"`), 7},
+		{"day buttons", strings.Count(out, `data-ui-calendar-day=`), 31},
+		{"empty cells", strings.Count(out, `class="ui-calendar-empty"`), 4},
+		{"selected days", strings.Count(out, `aria-pressed="true"`), 1},
+		{"today markers", strings.Count(out, `aria-current="date"`), 1},
+	} {
+		if tt.count != tt.want {
+			t.Errorf("Calendar %s = %d, want %d:\n%s", tt.name, tt.count, tt.want, out)
+		}
+	}
+
+	noName := renderComponent(t, Calendar(CalendarProps{Selected: "2026-12-18"}))
+	if strings.Contains(noName, `ui-calendar-value`) {
+		t.Errorf("Calendar without Name rendered a hidden input:\n%s", noName)
+	}
+	for _, want := range []string{`>December 2026<`, `<th scope="col" abbr="Sunday">Sun</th>`, `data-ui-calendar-week-start="0"`} {
+		if !strings.Contains(noName, want) {
+			t.Errorf("Calendar default month or Sunday start missing %q:\n%s", want, noName)
+		}
+	}
+
+	monthOverride := renderComponent(t, Calendar(CalendarProps{Month: "2026-11", Selected: "2026-12-18"}))
+	if !strings.Contains(monthOverride, `>November 2026<`) || strings.Contains(monthOverride, `aria-pressed="true"`) {
+		t.Errorf("Calendar explicit Month did not override Selected:\n%s", monthOverride)
+	}
+	if got := strings.Count(monthOverride, `data-ui-calendar-day=`); got != 30 {
+		t.Errorf("November 2026 days = %d, want 30:\n%s", got, monthOverride)
+	}
+}
+
+func TestDatePicker(t *testing.T) {
+	out := renderComponent(t, DatePicker(DatePickerProps{
+		ID:         "when",
+		Label:      "Start date",
+		Name:       "start",
+		Value:      "2026-12-18",
+		InputAttrs: templ.Attributes{"data-input": "date"},
+		Attrs:      templ.Attributes{"data-test": "dp"},
+	}))
+	for _, want := range []string{
+		`class="ui-datepicker"`,
+		`data-ui-datepicker="true"`,
+		`data-test="dp"`,
+		`class="ui-datepicker-value"`,
+		`name="start"`,
+		`value="2026-12-18"`,
+		`data-input="date"`,
+		`<span class="ui-label" id="when-label">Start date</span>`,
+		`class="ui-popover-anchor ui-datepicker-anchor"`,
+		`--ui-popover-anchor: --ui-popover-when`,
+		`id="when-trigger"`,
+		`commandfor="when-panel"`,
+		`command="toggle-popover"`,
+		`aria-haspopup="dialog"`,
+		`aria-controls="when-panel"`,
+		`aria-expanded="false"`,
+		`aria-labelledby="when-label when-trigger-label"`,
+		`id="when-trigger-label"`,
+		`>December 18, 2026<`,
+		`class="ui-popover ui-datepicker-panel"`,
+		`id="when-panel"`,
+		`popover="auto"`,
+		`role="dialog"`,
+		`aria-labelledby="when-label"`,
+		`id="when-calendar"`,
+		`data-ui-calendar-selected="2026-12-18"`,
+		`data-ui-calendar-month="2026-12"`,
+		`data-ui-calendar-day="2026-12-18"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("DatePicker output missing %q:\n%s", want, out)
+		}
+	}
+	if got := strings.Count(out, `type="hidden"`); got != 1 {
+		t.Errorf("DatePicker hidden inputs = %d, want 1:\n%s", got, out)
+	}
+	if strings.Contains(out, "aria-required") {
+		t.Errorf("DatePicker rendered aria-required on its trigger button:\n%s", out)
+	}
+	if strings.Contains(out, `ui-datepicker-placeholder`) {
+		t.Errorf("DatePicker with a value marks the label as placeholder:\n%s", out)
+	}
+
+	empty := renderComponent(t, DatePicker(DatePickerProps{
+		Value:       "not-a-date",
+		Placeholder: "Choose a day",
+		Invalid:     true,
+		Disabled:    true,
+	}))
+	for _, want := range []string{
+		`class="ui-datepicker-trigger-label ui-datepicker-placeholder"`,
+		`>Choose a day<`,
+		`aria-label="Choose date"`,
+		`aria-invalid="true"`,
+		`disabled`,
+		`value=""`,
+	} {
+		if !strings.Contains(empty, want) {
+			t.Errorf("empty DatePicker output missing %q:\n%s", want, empty)
+		}
+	}
+	triggerStart := strings.Index(empty, `<button type="button" class="ui-datepicker-trigger"`)
+	if triggerStart < 0 {
+		t.Fatalf("DatePicker trigger missing:\n%s", empty)
+	}
+	triggerEnd := strings.Index(empty[triggerStart:], ">")
+	if triggerEnd < 0 {
+		t.Fatalf("DatePicker trigger tag is not closed:\n%s", empty)
+	}
+	if strings.Contains(empty[triggerStart:triggerStart+triggerEnd], "aria-labelledby") {
+		t.Errorf("DatePicker without Label should use aria-label instead of aria-labelledby on the trigger:\n%s", empty)
+	}
+	if !strings.Contains(renderComponent(t, DatePicker(DatePickerProps{})), `>Pick a date<`) {
+		t.Error("DatePicker default placeholder missing")
+	}
+}
+
+func TestContextMenu(t *testing.T) {
+	out := renderComponent(t, ContextMenu(ContextMenuProps{
+		ID:    "row-ctx",
+		Label: "Row actions",
+		Attrs: templ.Attributes{"data-area": "row"},
+		Items: []DropdownMenuItem{
+			{Label: "Copy", Shortcut: "Ctrl+C"},
+			{Label: "Open", Href: "/row/1", Icon: Text("*")},
+			{Separator: true},
+			{Label: "Delete", Danger: true, Disabled: true},
+			{Label: "Refresh", Attrs: templ.Attributes{"hx-post": "/refresh"}},
+		},
+	}, Text("Right click me")))
+	for _, want := range []string{
+		`class="ui-context-menu"`,
+		`data-ui-context-menu="true"`,
+		`tabindex="0"`,
+		`data-area="row"`,
+		`Right click me`,
+		`class="ui-dropdown-menu ui-context-menu-panel"`,
+		`id="row-ctx"`,
+		`popover="manual"`,
+		`role="menu"`,
+		`aria-label="Row actions"`,
+		`class="ui-dropdown-item" role="menuitem"`,
+		`>Copy<`,
+		`class="ui-dropdown-shortcut">Ctrl+C</kbd>`,
+		`href="/row/1"`,
+		`>Open<`,
+		`<hr class="ui-dropdown-separator" role="separator">`,
+		`class="ui-dropdown-item ui-dropdown-item-disabled ui-dropdown-item-danger"`,
+		`aria-disabled="true"`,
+		`>Delete<`,
+		`hx-post="/refresh"`,
+		`>Refresh<`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("ContextMenu output missing %q:\n%s", want, out)
+		}
+	}
+	if got := strings.Count(out, `role="menuitem"`); got != 4 {
+		t.Errorf("ContextMenu menuitems = %d, want 4:\n%s", got, out)
+	}
+
+	plain := renderComponent(t, ContextMenu(ContextMenuProps{}))
+	if !strings.Contains(plain, `aria-label="Context menu"`) || !strings.Contains(plain, `id="ui-context-menu-`) {
+		t.Errorf("ContextMenu defaults missing:\n%s", plain)
+	}
+}
+
+func TestContextMenuTabIndexOverride(t *testing.T) {
+	rootTag := func(t *testing.T, out string) string {
+		t.Helper()
+		end := strings.Index(out, ">")
+		if end < 0 {
+			t.Fatalf("ContextMenu root tag is not closed:\n%s", out)
+		}
+		return strings.ToLower(out[:end+1])
+	}
+	check := func(t *testing.T, out, want string) {
+		t.Helper()
+		tag := rootTag(t, out)
+		if got := strings.Count(tag, "tabindex="); got != 1 {
+			t.Errorf("ContextMenu root tabindex count = %d, want 1:\n%s", got, tag)
+		}
+		if !strings.Contains(tag, `tabindex="`+want+`"`) {
+			t.Errorf("ContextMenu root tabindex = %q, want %q:\n%s", tag, want, out)
+		}
+	}
+
+	check(t, renderComponent(t, ContextMenu(ContextMenuProps{})), "0")
+	check(t, renderComponent(t, ContextMenu(ContextMenuProps{
+		Attrs: templ.Attributes{"tabindex": "-1"},
+	}, Text("Area"))), "-1")
+	check(t, renderComponent(t, ContextMenu(ContextMenuProps{
+		Attrs: templ.Attributes{"tabIndex": "-1"},
+	})), "-1")
 }
 
 func TestCollapsible(t *testing.T) {

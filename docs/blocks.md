@@ -899,7 +899,12 @@ with htmx 4. The tests check that:
   Clear selection, opens a detail drawer from a resource name and returns
   focus on Escape;
 - the narrow layout stacks table rows into labeled cards and opens the mobile
-  drawer, and a popover stays inside the viewport in dark mode.
+  drawer, and a popover stays inside the viewport in dark mode.;
+- Calendar month buttons, day selection and arrow, Home, End and Page keys
+  work, DatePicker opens its Calendar in a popover, selects a day, updates its
+  hidden input and returns focus, and ContextMenu opens at the pointer or from
+  Shift+F10, moves with the arrow keys, closes on Tab or a modified item click,
+  closes other open menus, returns focus, and supports a `tabindex` override.
 
 The fixture embeds a local copy of htmx 4.0.0 and serves it itself. For the
 demo, the tests serve that copy in place of the CDN htmx script and stub the

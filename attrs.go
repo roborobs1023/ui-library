@@ -206,7 +206,7 @@ type tooltipped interface {
 //	Excluded, Attrs on root <label>, no hint on hover or focus: ToggleButtonProps, TextFieldProps, TextareaProps, SelectProps, SelectMenuProps, CheckboxProps, RadioProps, SwitchProps, RangeProps
 //	Excluded, Attrs on root <div>, no hint on hover: ButtonGroupProps, ToggleGroupProps, CardProps, CalloutProps, BadgeProps, AvatarProps, AvatarGroupProps, FieldGroupProps, TabsProps, ProgressProps, DrawerHeaderProps, ThemeToggleProps
 //	Excluded, Attrs on root <div>, the manager element beside its template, no hint on hover: ToastManagerProps
-//	Excluded, Attrs on root <div>, no hint on hover: SkeletonProps, ComboboxProps, ScrollAreaProps, ResizableProps
+//	Excluded, Attrs on root <div>, no hint on hover: SkeletonProps, ComboboxProps, ScrollAreaProps, ResizableProps, CalendarProps, DatePickerProps, ContextMenuProps
 //	Excluded, Attrs on root <nav>, no interestForElement: BreadcrumbProps, PaginationProps
 //	Excluded, Attrs on root <kbd>, no interestForElement: KbdProps
 //	Excluded, Attrs on item root <a>, <span> or <button>, item attributes only: BreadcrumbItem, PaginationItem, DropdownMenuItem

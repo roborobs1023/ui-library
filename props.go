@@ -1,6 +1,10 @@
 package ui
 
-import "github.com/a-h/templ"
+import (
+	"time"
+
+	"github.com/a-h/templ"
+)
 
 // ButtonProps configures a Button. Type defaults to "button" so that buttons
 // inside forms do not submit unless asked to. Icon is rendered before the
@@ -643,6 +647,69 @@ type DropdownMenuProps struct {
 	Trigger  templ.Component
 	Items    []DropdownMenuItem
 	Attrs    templ.Attributes
+}
+
+// CalendarProps configures a month calendar. Month is "YYYY-MM"; an empty
+// Month uses the month of Selected, or the current month. Selected is
+// "YYYY-MM-DD". Today defaults to the current date and marks that day with
+// aria-current="date". WeekStart sets the first column; the zero value is
+// Sunday. Name adds a hidden input that submits the selected date. Label names
+// the calendar group ("Calendar"). Attrs is spread on the root <div>. With
+// ui.js, the previous and next buttons change the month, a day click selects a
+// date, and arrow keys, Home, End, PageUp and PageDown move focus. Without
+// ui.js the initial month renders and the buttons do not act.
+type CalendarProps struct {
+	ID        string
+	Label     string
+	Month     string
+	Selected  string
+	Today     string
+	Name      string
+	WeekStart time.Weekday
+	Attrs     templ.Attributes
+}
+
+// DatePickerProps configures a date field that opens a Calendar in a native
+// popover. Value is "YYYY-MM-DD"; an invalid or empty Value shows Placeholder
+// ("Pick a date"). Label is the visible field label. Name and Value drive a
+// hidden input for form submission, and InputAttrs is spread on that input.
+// ID is optional: a unique id is generated when empty and used for the
+// trigger, panel and calendar ids. Invalid sets aria-invalid on the trigger.
+// Disabled disables the trigger and hidden input. Browsers do not validate
+// hidden inputs, so validate the date on the server or in form code. Attrs is
+// spread on the root <div>. With ui.js, opening the panel focuses the selected
+// day, choosing a day updates the hidden input and trigger text, closes the
+// panel and returns focus to the trigger. Without ui.js the native popover
+// opens with the initial calendar.
+type DatePickerProps struct {
+	ID          string
+	Label       string
+	Name        string
+	Value       string
+	Placeholder string
+	Disabled    bool
+	Invalid     bool
+	InputAttrs  templ.Attributes
+	Attrs       templ.Attributes
+}
+
+// ContextMenuProps configures a menu that opens at the pointer on right click,
+// or on Shift+F10 or the ContextMenu key while focus is inside the area.
+// Items use the same fields as DropdownMenuItem: Href makes a link, Label a
+// button, Separator a rule, Disabled an inert entry, and Icon, Shortcut and
+// Danger style the entry. Label is the menu accessible name ("Context menu").
+// ID is optional and names the menu panel. The area content is passed as
+// children. The root is focusable by default through tabindex="0"; set
+// tabindex in Attrs to change that. Attrs is spread on the root <div>. ui.js
+// opens, positions and moves focus into the menu and returns focus to the
+// element that opened it on Escape or item choice. Tab or focus leaving the
+// menu closes it, and opening a menu closes any other open context menu.
+// Without ui.js the menu does not open.
+type ContextMenuProps struct {
+	ID    string
+	Label string
+	Items []DropdownMenuItem
+	Attrs templ.Attributes
 }
 
 // CollapsibleProps configures a native <details> disclosure. Summary is the
