@@ -1,0 +1,44 @@
+package ui
+
+templ Breadcrumb(p BreadcrumbProps) {
+	<nav class="ui-breadcrumb" aria-label={ breadcrumbLabel(p.Label) } { p.Attrs... }>
+		<ol class="ui-breadcrumb-list">
+			for i, item := range p.Items {
+				if i > 0 {
+					<li class="ui-breadcrumb-separator" role="presentation" aria-hidden="true">
+						{ breadcrumbSeparator(p.Separator) }
+					</li>
+				}
+				<li class="ui-breadcrumb-item">
+					if item.Ellipsis {
+						<span class="ui-breadcrumb-ellipsis" { item.Attrs... }>
+							<span aria-hidden="true">…</span>
+							<span class="ui-sr-only">More</span>
+						</span>
+					} else if item.Href != "" && !item.Current {
+						<a class="ui-breadcrumb-link" href={ item.Href } { item.Attrs... }>
+							@breadcrumbItemContent(item)
+						</a>
+					} else {
+						<span
+							class="ui-breadcrumb-page"
+							if item.Current || i == len(p.Items)-1 {
+								aria-current="page"
+							}
+							{ item.Attrs... }
+						>
+							@breadcrumbItemContent(item)
+						</span>
+					}
+				</li>
+			}
+		</ol>
+	</nav>
+}
+
+templ breadcrumbItemContent(item BreadcrumbItem) {
+	if item.Icon != nil {
+		<span class="ui-breadcrumb-icon" aria-hidden="true">@item.Icon</span>
+	}
+	<span>{ item.Label }</span>
+}

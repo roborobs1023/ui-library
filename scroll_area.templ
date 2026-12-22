@@ -1,0 +1,21 @@
+package ui
+
+templ ScrollArea(p ScrollAreaProps, children ...templ.Component) {
+	<div
+		class={ Class("ui-scroll-area", on(p.Horizontal, "ui-scroll-area-horizontal")) }
+		tabindex="0"
+		if p.Label != "" {
+			role="region"
+			aria-label={ p.Label }
+		}
+		{ p.Attrs... }
+	>
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ children... }
+		}
+	</div>
+}

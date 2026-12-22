@@ -83,6 +83,65 @@ func atoiDefault(s string) int {
 	return n
 }
 
+// demoNavbarProps builds the Navbar demo for one variant. Each demo keeps a
+// unique root id so the browser tests can target one navbar.
+func demoNavbarProps(variant blocks.NavbarVariant) blocks.NavbarProps {
+	return blocks.NavbarProps{
+		Variant:   variant,
+		Brand:     "Acme Inc.",
+		BrandHref: "#blocks-navbar",
+		Links: []blocks.NavItem{
+			{Title: "Product", Href: "#blocks-navbar", Active: variant == blocks.NavbarSimple},
+			{Title: "Features", Href: "#blocks-navbar"},
+			{Title: "Pricing", Href: "#blocks-navbar"},
+			{Title: "About", Href: "#blocks-navbar"},
+		},
+		Actions: []templ.Component{
+			ui.Button(ui.ButtonProps{Label: "Sign in", Variant: ui.VariantText, Size: ui.SizeSmall}),
+			ui.Button(ui.ButtonProps{Label: "Get started", Variant: ui.VariantFilled, Color: ui.ColorPrimary, Size: ui.SizeSmall}),
+		},
+		Breadcrumbs: []ui.BreadcrumbItem{
+			{Label: "Home", Href: "#blocks-navbar"},
+			{Label: "Components", Href: "#blocks-navbar"},
+			{Label: "Navbar", Current: true},
+		},
+		Menu: &blocks.NavbarMenu{
+			Label: "Account",
+			Items: []ui.DropdownMenuItem{
+				{Label: "Profile", Href: "#blocks-navbar"},
+				{Label: "Settings", Href: "#blocks-navbar"},
+				{Separator: true},
+				{Label: "Sign out", Href: "#blocks-navbar", Danger: true},
+			},
+		},
+		Attrs: templ.Attributes{"id": "navbar-" + string(variant) + "-demo"},
+	}
+}
+
+// demoResourceListProps maps the query string of /blocks to ResourceListPage
+// filter and table state. It uses the rl_ table prefix so its sorting, paging
+// and column visibility do not collide with the other demo tables.
+func demoResourceListProps(r *http.Request) blocks.ResourceListPageProps {
+	opts := blocks.DataTableStateOptions{ParamPrefix: "rl_"}
+	state := blocks.DataTableStateFromRequest(r, opts)
+	q := r.URL.Query()
+	baseURL := blocks.DataTableBaseURL(r, opts) + "#blocks-resource"
+	return blocks.ResourceListPageProps{
+		SearchValue:   q.Get("q"),
+		StatusValue:   q.Get("status"),
+		TypeValue:     q.Get("type"),
+		Sort:          state.Sort,
+		SortDir:       state.SortDir,
+		Page:          state.Page,
+		PageSize:      state.PageSize,
+		HiddenColumns: state.HiddenColumns,
+		BaseURL:       baseURL,
+		ParamPrefix:   opts.ParamPrefix,
+		BulkAction:    "/blocks#blocks-resource",
+		Attrs:         templ.Attributes{"id": "resource-list-demo"},
+	}
+}
+
 // demoDashboardProps maps the query string of /blocks to dashboard-01 state,
 // so the range links, table sorting, search and paging work without scripts.
 func demoDashboardProps(r *http.Request) blocks.DashboardProps {
@@ -120,12 +179,12 @@ var demoMembers = []demoMember{
 // demoDataTableProps drives the standalone DataTable demo. It uses the t_
 // parameter prefix so its state does not collide with the dashboard table.
 func demoDataTableProps(r *http.Request) blocks.DataTableProps {
-	q := r.URL.Query()
-	search := q.Get("t_q")
-	sortKey := q.Get("t_sort")
-	sortDir := q.Get("t_dir")
-	page := atoiDefault(q.Get("t_page"))
-	pageSize := atoiDefault(q.Get("t_per_page"))
+	opts := blocks.DataTableStateOptions{ParamPrefix: "t_"}
+	state := blocks.DataTableStateFromRequest(r, opts)
+	search := state.Search
+	sortKey := state.Sort
+	sortDir := state.SortDir
+	baseURL := blocks.DataTableBaseURL(r, opts) + "#blocks-table"
 
 	members := append([]demoMember(nil), demoMembers...)
 	if search != "" {
@@ -164,12 +223,18 @@ func demoDataTableProps(r *http.Request) blocks.DataTableProps {
 	}
 	rows := make([]blocks.DataRow, len(members))
 	for i, m := range members {
+		id := strconv.Itoa(i + 1)
 		rows[i] = blocks.DataRow{
-			ID: strconv.Itoa(i + 1),
+			ID: id,
 			Cells: map[string]templ.Component{
 				"name":   ui.Text(m.name),
 				"role":   ui.Text(m.role),
 				"status": ui.Chip(ui.ChipProps{Label: m.status, Variant: ui.VariantOutlined, Size: ui.SizeSmall}),
+			},
+			Actions: []blocks.DataTableRowAction{
+				{Label: "View profile", Href: "/blocks?t_member=" + id + "#blocks-table"},
+				{Label: "Archive", Action: "/blocks#blocks-table", Method: "get", Name: "t_action", Value: "archive-" + id},
+				{Label: "Remove", Action: "/blocks#blocks-table", Method: "get", Name: "t_action", Value: "remove-" + id, Destructive: true},
 			},
 		}
 	}
@@ -180,22 +245,47 @@ func demoDataTableProps(r *http.Request) blocks.DataTableProps {
 			{Key: "role", Label: "Role", Sortable: true},
 			{Key: "status", Label: "Status", Sortable: true},
 		},
-		Rows:              rows,
-		Toolbar:           ui.Chip(ui.ChipProps{Label: "All members", Variant: ui.VariantTonal, Size: ui.SizeSmall}),
-		Selectable:        true,
+		Rows:       rows,
+		Toolbar:    ui.Chip(ui.ChipProps{Label: "All members", Variant: ui.VariantTonal, Size: ui.SizeSmall}),
+		Selectable: true,
+		SelectionForm: &blocks.DataTableSelectionForm{
+			Action:      "/blocks#blocks-table",
+			Method:      "get",
+			SubmitLabel: "Archive selected",
+		},
+		ColumnVisibility:  true,
+		HiddenColumns:     state.HiddenColumns,
 		Search:            true,
 		SearchValue:       search,
 		SearchPlaceholder: "Search members...",
-		BaseURL:           "/blocks#blocks-table",
-		ParamPrefix:       "t_",
+		BaseURL:           baseURL,
+		ParamPrefix:       opts.ParamPrefix,
 		Sort:              sortKey,
 		SortDir:           sortDir,
-		Page:              page,
-		PageSize:          pageSize,
+		Page:              state.Page,
+		PageSize:          state.PageSize,
 		PageSizes:         []int{2, 4, 10},
 		EmptyText:         "No members found.",
 		Attrs:             templ.Attributes{"id": "blocks-table-demo"},
 	}
+}
+
+func scrollAreaDemoList() templ.Component {
+	labels := []string{
+		"Deployment finished",
+		"Preview link shared",
+		"Pull request merged",
+		"New comment from Ada",
+		"Theme changed to dark",
+		"Environment variables updated",
+		"Access token rotated",
+		"Backup completed",
+	}
+	items := make([]templ.Component, 0, len(labels))
+	for _, label := range labels {
+		items = append(items, ui.ListItem(ui.ListItemProps{Headline: label}))
+	}
+	return ui.List(ui.ListProps{Bordered: true}, items...)
 }
 
 func tabItems() []ui.TabItem {

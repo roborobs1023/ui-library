@@ -125,6 +125,52 @@ func AnchorTrigger(id string) templ.Attributes {
 	}
 }
 
+// PopoverTrigger returns the invoker attributes that toggle the popover or
+// dropdown menu with the given id: commandfor and command="toggle-popover",
+// aria-haspopup, aria-controls and aria-expanded. Spread them on the trigger's
+// Attrs:
+//
+//	@ui.Popover(ui.PopoverProps{
+//		ID: "share",
+//		Trigger: ui.Button(ui.ButtonProps{Label: "Share", Attrs: ui.PopoverTrigger("share")}),
+//	}) { ... }
+//
+// ui.js keeps aria-expanded in step as the popover opens and closes. An empty
+// id returns nil.
+func PopoverTrigger(id string) templ.Attributes {
+	return popoverTrigger(id, "dialog")
+}
+
+// DropdownMenuTrigger is PopoverTrigger for a DropdownMenu: it sets
+// aria-haspopup="menu" and points at the menu with the given id. An empty id
+// returns nil.
+func DropdownMenuTrigger(id string) templ.Attributes {
+	return popoverTrigger(id, "menu")
+}
+
+func popoverTrigger(id, haspopup string) templ.Attributes {
+	if id == "" {
+		return nil
+	}
+	return templ.Attributes{
+		"commandfor":    id,
+		"command":       "toggle-popover",
+		"aria-haspopup": haspopup,
+		"aria-controls": id,
+		"aria-expanded": "false",
+	}
+}
+
+// PopoverClose returns the invoker attributes that close the popover or
+// dropdown menu with the given id: commandfor and command="hide-popover".
+// Spread them on a close button inside the panel. An empty id returns nil.
+func PopoverClose(id string) templ.Attributes {
+	if id == "" {
+		return nil
+	}
+	return templ.Attributes{"commandfor": id, "command": "hide-popover"}
+}
+
 // tooltipped is implemented by the props of the components whose root element
 // the browser accepts as an interest invoker: a <button> or an <a href>. The
 // method is unexported, so this package owns the whole set and any other props
@@ -160,8 +206,13 @@ type tooltipped interface {
 //	Excluded, Attrs on root <label>, no hint on hover or focus: ToggleButtonProps, TextFieldProps, TextareaProps, SelectProps, SelectMenuProps, CheckboxProps, RadioProps, SwitchProps, RangeProps
 //	Excluded, Attrs on root <div>, no hint on hover: ButtonGroupProps, ToggleGroupProps, CardProps, CalloutProps, BadgeProps, AvatarProps, AvatarGroupProps, FieldGroupProps, TabsProps, ProgressProps, DrawerHeaderProps, ThemeToggleProps
 //	Excluded, Attrs on root <div>, the manager element beside its template, no hint on hover: ToastManagerProps
-//	Excluded, Attrs on root <span>, no hint on hover: SpinnerProps, AnchorProps, TooltipProps
-//	Excluded, Attrs on root <details>, whose summary showed no hint on hover: AccordionProps
+//	Excluded, Attrs on root <div>, no hint on hover: SkeletonProps, ComboboxProps, ScrollAreaProps, ResizableProps
+//	Excluded, Attrs on root <nav>, no interestForElement: BreadcrumbProps, PaginationProps
+//	Excluded, Attrs on root <kbd>, no interestForElement: KbdProps
+//	Excluded, Attrs on item root <a>, <span> or <button>, item attributes only: BreadcrumbItem, PaginationItem, DropdownMenuItem
+//	Excluded, Attrs on item root <div>, item attributes only: ResizablePanel
+//	Excluded, Attrs on root <span>, no hint on hover: SpinnerProps, AnchorProps, TooltipProps, PopoverProps, DropdownMenuProps
+//	Excluded, Attrs on root <details>, whose summary showed no hint on hover: AccordionProps, CollapsibleProps
 //	Excluded, Attrs on root <dialog>, no interestForElement: DialogProps, DrawerProps
 //	Excluded, Attrs on root <table>, no interestForElement: TableProps
 //	Excluded, Attrs on root <ul>, no interestForElement: ListProps
@@ -176,11 +227,11 @@ type tooltipped interface {
 //	Excluded, no Attrs, root <meta>: MetadataProps
 //	Excluded, no Attrs, root <style>: AlpineOptions
 //	Excluded, no Attrs, root <link>: AssetOptions
-//	Excluded, no Attrs, no element: SelectOption, TabItem, ToastOptions
+//	Excluded, no Attrs, no element: SelectOption, TabItem, ToastOptions, ComboboxOption
 //
 // So ButtonProps, IconButtonProps and ChipProps with Href trigger; every other
 // props type with Attrs carries the field but cannot trigger; DocumentProps,
-// MetadataProps, AlpineOptions, AssetOptions and the three item types have no
+// MetadataProps, AlpineOptions, AssetOptions and the four item types have no
 // Attrs. A Chip without Href renders a div and returns a plain chip.
 // ButtonGroup is a div and ToggleButton is a label, so put the tooltip on a
 // button inside them. A disabled Button or IconButton keeps its disabled

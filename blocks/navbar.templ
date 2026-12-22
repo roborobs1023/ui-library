@@ -1,0 +1,165 @@
+package blocks
+
+import ui "github.com/roborobs1023/ui-library"
+
+templ navbarView(d navbarViewData) {
+	<header
+		class={ ui.Class(
+			"ui-block-navbar",
+			on(d.variant == NavbarSimple, "ui-block-navbar-simple"),
+			on(d.variant == NavbarCentered, "ui-block-navbar-centered"),
+			on(d.variant == NavbarActionBar, "ui-block-navbar-action-bar"),
+		) }
+		{ d.attrs... }
+	>
+		<div class="ui-block-navbar-inner">
+			<a class="ui-block-navbar-brand" href={ d.brandHref }>
+				<span class="ui-block-navbar-brand-mark" aria-hidden="true">
+					if d.brandIcon != nil {
+						@d.brandIcon
+					}
+				</span>
+				<span>{ d.brand }</span>
+			</a>
+			if len(d.links) > 0 {
+				<nav class="ui-block-navbar-links" aria-label={ d.navLabel }>
+					<ul class="ui-block-navbar-link-list">
+						for _, item := range d.links {
+							<li class="ui-block-navbar-link-item">
+								<a
+									class={ ui.Class("ui-block-navbar-link", on(item.Active, "ui-block-navbar-link-active")) }
+									href={ sidebarHref(item.Href) }
+									if item.Active {
+										aria-current="page"
+									}
+								>
+									if item.Icon != nil {
+										<span class="ui-block-navbar-link-icon" aria-hidden="true">@item.Icon</span>
+									}
+									<span>{ item.Title }</span>
+									if item.Badge != "" {
+										<span class="ui-block-navbar-badge">{ item.Badge }</span>
+									}
+								</a>
+							</li>
+						}
+					</ul>
+				</nav>
+			}
+			<div class="ui-block-navbar-end">
+				if d.hasActions() {
+					<div class="ui-block-navbar-actions">
+						if d.showTheme {
+							@ui.ThemeToggle(ui.ThemeToggleProps{})
+						}
+						for _, action := range d.actions {
+							@action
+						}
+						if d.menu != nil {
+							@navbarMenu(*d.menu, d.menu.desktopID)
+						}
+					</div>
+				}
+				if d.hasDrawer() {
+					<span class="ui-block-navbar-trigger">
+						@ui.Button(ui.ButtonProps{
+							Label:   "Menu",
+							Icon:    sidebarMenuIcon(),
+							Variant: ui.VariantOutlined,
+							Size:    ui.SizeSmall,
+							Attrs:   shellTriggerAttrs(d.drawerID),
+						})
+					</span>
+				}
+			</div>
+		</div>
+		if len(d.breadcrumbs) > 0 {
+			<div class="ui-block-navbar-breadcrumb">
+				@ui.Breadcrumb(ui.BreadcrumbProps{Label: d.breadcrumbLabel, Items: d.breadcrumbs})
+			</div>
+		}
+		if d.hasDrawer() {
+			@ui.Drawer(ui.DrawerProps{ID: d.drawerID, Title: d.mobileTitle}) {
+				<div class="ui-block-navbar-mobile">
+					if len(d.links) > 0 {
+						<nav class="ui-block-navbar-mobile-nav" aria-label={ d.navLabel }>
+							<ul class="ui-block-navbar-mobile-list">
+								for _, item := range d.links {
+									<li>
+										<a
+											class={ ui.Class("ui-block-navbar-mobile-link", on(item.Active, "ui-block-navbar-mobile-link-active")) }
+											href={ sidebarHref(item.Href) }
+											if item.Active {
+												aria-current="page"
+											}
+										>
+											if item.Icon != nil {
+												<span class="ui-block-navbar-link-icon" aria-hidden="true">@item.Icon</span>
+											}
+											<span>{ item.Title }</span>
+											if item.Badge != "" {
+												<span class="ui-block-navbar-badge">{ item.Badge }</span>
+											}
+										</a>
+									</li>
+								}
+							</ul>
+						</nav>
+					}
+					if d.hasActions() {
+						<div class="ui-block-navbar-mobile-footer">
+							if d.showTheme {
+								<div class="ui-block-navbar-mobile-theme">
+									@ui.ThemeToggle(ui.ThemeToggleProps{})
+								</div>
+							}
+							if d.hasMobileActions() {
+								<div class="ui-block-navbar-mobile-actions">
+									for _, action := range d.actions {
+										@action
+									}
+									if d.menu != nil {
+										@navbarMenu(*d.menu, d.menu.mobileID)
+									}
+								</div>
+							}
+						</div>
+					}
+				</div>
+			}
+		}
+	</header>
+}
+
+templ navbarMenu(m navbarMenuData, id string) {
+	@ui.DropdownMenu(ui.DropdownMenuProps{
+		ID:       id,
+		Label:    m.label,
+		AlignEnd: true,
+		Trigger: ui.Button(ui.ButtonProps{
+			Label:   m.label,
+			Icon:    navbarChevronIcon(),
+			Variant: ui.VariantOutlined,
+			Size:    ui.SizeSmall,
+			Attrs:   ui.DropdownMenuTrigger(id),
+		}),
+		Items: m.items,
+	})
+}
+
+templ navbarChevronIcon() {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width="16"
+		height="16"
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="2"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		aria-hidden="true"
+	>
+		<path d="m6 9 6 6 6-6"/>
+	</svg>
+}

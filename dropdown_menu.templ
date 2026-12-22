@@ -1,0 +1,67 @@
+package ui
+
+templ DropdownMenu(p DropdownMenuProps) {
+	<span
+		class={ Class("ui-dropdown-anchor", on(p.AlignEnd, "ui-dropdown-align-end")) }
+		if p.ID != "" {
+			style={ dropdownAnchorStyle(p.ID) }
+		}
+		{ p.Attrs... }
+	>
+		if p.Trigger != nil {
+			@p.Trigger
+		}
+		<div
+			class="ui-dropdown-menu"
+			if p.ID != "" {
+				id={ p.ID }
+			}
+			popover="auto"
+			role="menu"
+			aria-label={ dropdownLabel(p.Label) }
+		>
+			for _, item := range p.Items {
+				if item.Separator {
+					<hr class="ui-dropdown-separator" role="separator"/>
+				} else if item.Disabled {
+					<span
+						class={ dropdownItemClass(item) }
+						role="menuitem"
+						aria-disabled="true"
+						{ item.Attrs... }
+					>
+						@dropdownMenuItemContent(item)
+					</span>
+				} else if item.Href != "" {
+					<a
+						class={ dropdownItemClass(item) }
+						href={ item.Href }
+						role="menuitem"
+						{ item.Attrs... }
+					>
+						@dropdownMenuItemContent(item)
+					</a>
+				} else {
+					<button
+						type="button"
+						class={ dropdownItemClass(item) }
+						role="menuitem"
+						{ item.Attrs... }
+					>
+						@dropdownMenuItemContent(item)
+					</button>
+				}
+			}
+		</div>
+	</span>
+}
+
+templ dropdownMenuItemContent(item DropdownMenuItem) {
+	if item.Icon != nil {
+		<span class="ui-dropdown-item-icon" aria-hidden="true">@item.Icon</span>
+	}
+	<span class="ui-dropdown-item-label">{ item.Label }</span>
+	if item.Shortcut != "" {
+		<kbd class="ui-dropdown-shortcut">{ item.Shortcut }</kbd>
+	}
+}

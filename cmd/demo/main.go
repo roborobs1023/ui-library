@@ -7,6 +7,7 @@ package main
 import (
 	"flag"
 	"log"
+	"net"
 	"net/http"
 	"strconv"
 
@@ -33,8 +34,12 @@ func main() {
 	mux.HandleFunc("POST /demo/validate", validateHandler)
 	mux.HandleFunc("POST /demo/items", itemsHandler)
 
-	log.Printf("ui-library demo listening on http://%s", *addr)
-	if err := http.ListenAndServe(*addr, mux); err != nil {
+	ln, err := net.Listen("tcp", *addr)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("ui-library demo listening on http://%s", ln.Addr().String())
+	if err := http.Serve(ln, mux); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -44,7 +49,7 @@ func galleryHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func blocksHandler(w http.ResponseWriter, r *http.Request) {
-	render(w, r, http.StatusOK, blocksPage(ui.ThemeFromCookie(r), demoDashboardProps(r), demoDataTableProps(r)))
+	render(w, r, http.StatusOK, blocksPage(ui.ThemeFromCookie(r), demoDashboardProps(r), demoResourceListProps(r), demoDataTableProps(r)))
 }
 
 // blocksSubmitHandler keeps demo credentials out of the URL and returns to the

@@ -14,7 +14,7 @@ import (
 	blocks "github.com/roborobs1023/ui-library/blocks"
 )
 
-func blocksPage(theme string, dash blocks.DashboardProps, table blocks.DataTableProps) templ.Component {
+func blocksPage(theme string, dash blocks.DashboardProps, resource blocks.ResourceListPageProps, table blocks.DataTableProps) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -47,7 +47,7 @@ func blocksPage(theme string, dash blocks.DashboardProps, table blocks.DataTable
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = ui.Overline("Phase 0 to 3 blocks").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Overline("Library blocks").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -57,7 +57,7 @@ func blocksPage(theme string, dash blocks.DashboardProps, table blocks.DataTable
 			}
 			templ_7745c5c3_Err = ui.Paragraph(ui.ParagraphProps{
 				Size: ui.SizeLarge,
-				Text: "Auth, sidebar, dashboard and layout blocks built from ui components. This page shows dashboard-01, the shared Chart and DataTable primitives, login-01 to login-05, signup-01 to signup-05 and sidebar-01 to sidebar-16. Resize the window to check the narrow layout and mobile sidebar drawer, and use the theme switch to check light and dark.",
+				Text: "Auth, sidebar, dashboard, resource list, navbar and layout blocks built from ui components. This page shows the Resource List Page block, the Navbar variants, dashboard-01, the shared Chart and DataTable primitives, login-01 to login-05, signup-01 to signup-05 and sidebar-01 to sidebar-16. Resize the window to check the narrow layout, the Navbar mobile menu and the mobile sidebar drawer, and use the theme switch to check light and dark.",
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -78,7 +78,17 @@ func blocksPage(theme string, dash blocks.DashboardProps, table blocks.DataTable
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = demoSection("blocks-dashboard", "Dashboard block", "Dashboard renders dashboard-01 with an inset AppShell sidebar, a sticky Documents header, four stat cards, a Total Visitors area chart with range links and the Documents data table with views, search, sorting and paging. The links and forms use normal URLs; the /blocks handler reads range, q, sort, dir, page and per_page to show the server-rendered state.",
+			templ_7745c5c3_Err = demoSection("blocks-navbar", "Navbar block", "Navbar renders simple, centered and action-bar variants. The simple layout places the brand and links on the left with the theme toggle, actions, account menu and mobile Menu button on the right; the centered layout centers the links between the brand and actions; the action-bar layout styles the links as compact actions. Each variant shows a Breadcrumb trail below the bar. Below 48rem the links, actions, account DropdownMenu and theme toggle move into the mobile drawer built from Drawer, Button and ThemeToggle.",
+				sectionBlocksNavbar()).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = demoSection("blocks-resource", "Resource list page block", "ResourceListPage composes PageHeader, a filter bar, a DataTable, a bulk action bar and a right-aligned detail drawer per resource. The filter bar submits q, status and type as a normal GET form. Row checkboxes drive the bulk action bar: it shows the selected count, Archive and Delete submit buttons tied to the DataTable selection form, and Clear selection unchecks the rows. Each resource name opens its detail drawer; Close and Escape close it. Table sorting, paging and rows per page use the rl_ query prefix and keep the filters in BaseURL. The /blocks handler reads q, status, type and the rl_ table state so the page works without scripts.",
+				sectionBlocksResource(resource)).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = demoSection("blocks-dashboard", "Dashboard block", "Dashboard renders dashboard-01 with an inset AppShell sidebar, a sticky Documents header, four stat cards, a Total Visitors area chart with range links and the Documents data table with views, search, sorting and paging. The links and forms use normal URLs, and with htmx the table controls swap only the table; the /blocks handler reads range, q, sort, dir, page and per_page to show the server-rendered state.",
 				sectionBlocksDashboard(dash)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -113,12 +123,12 @@ func blocksPage(theme string, dash blocks.DashboardProps, table blocks.DataTable
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = demoSection("blocks-chart", "Chart primitive", "Chart renders a server-rendered SVG area, line or bar chart with a legend and a visually hidden data table for screen readers. This demo shows all three variants with sample visitor data.",
+			templ_7745c5c3_Err = demoSection("blocks-chart", "Chart primitive", "Chart draws an area, line or bar chart with Chart.js 4.6.3. Hover or tap a point to show the label, each series value and total. Click a legend item to hide or show a series. The page loads /ui/chart.umd.min.js and /ui/chartjs.js. The hidden data table stays for screen readers, but the plot needs JavaScript.",
 				sectionBlocksChart()).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = demoSection("blocks-table", "DataTable primitive", "DataTable wraps ui.Table with a toolbar, search form, sortable headings, row selection, rows per page, page links and an empty state. This demo reads its own t_ query parameters from /blocks so every control works without scripts.",
+			templ_7745c5c3_Err = demoSection("blocks-table", "DataTable primitive", "DataTable wraps ui.Table with a toolbar, search form, sortable headings, row selection, rows per page, page links and an empty state. This demo reads its own t_ query parameters from /blocks so every control works without scripts, and with htmx sorting, paging, rows per page, search and the Columns menu swap only the table. The selection form submits checked rows to /blocks as selected values. The Columns button opens a native popover that toggles columns through the t_hide query parameter, and each row has a native popover menu with profile, archive and remove actions.",
 				sectionBlocksTable(table)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -187,6 +197,75 @@ func demoVariant(name string, note string, content templ.Component) templ.Compon
 	})
 }
 
+func sectionBlocksNavbar() templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"gallery-stack\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = demoVariant("navbar-simple", "Simple navbar with brand, links, breadcrumb trail, actions and account menu",
+			blocks.Navbar(demoNavbarProps(blocks.NavbarSimple))).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = demoVariant("navbar-centered", "Centered links between the brand and actions, with breadcrumb trail and account menu",
+			blocks.Navbar(demoNavbarProps(blocks.NavbarCentered))).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = demoVariant("navbar-action-bar", "Action bar with links styled as compact actions, breadcrumb trail and account menu",
+			blocks.Navbar(demoNavbarProps(blocks.NavbarActionBar))).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+func sectionBlocksResource(resource blocks.ResourceListPageProps) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = blocks.ResourceListPage(resource).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
 func sectionBlocksDashboard(dash blocks.DashboardProps) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -229,19 +308,20 @@ func sectionBlocksChart() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"gallery-grid\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<div class=\"gallery-grid\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		templ_7745c5c3_Err = blocks.Chart(blocks.ChartProps{
 			Variant:     blocks.ChartArea,
 			Title:       "Area chart",
-			Description: "Stacked monthly visitors for Desktop and Mobile.",
+			Description: "Stacked monthly visitors for Desktop and Mobile; hover a point to inspect it.",
 			Labels:      []string{"January", "February", "March", "April", "May", "June"},
 			Series: []blocks.ChartSeries{
-				{Name: "Desktop", Values: []float64{186, 305, 237, 73, 209, 214}},
+				{Name: "Desktop", Colors: []string{"var(--primary)", "var(--warning)", "var(--success)", "var(--info)", "var(--primary)", "var(--warning)"}, Values: []float64{186, 305, 237, 73, 209, 214}},
 				{Name: "Mobile", Values: []float64{80, 200, 120, 190, 130, 140}},
 			},
+			Attrs: templ.Attributes{"id": "chart-area-demo"},
 		}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -249,12 +329,13 @@ func sectionBlocksChart() templ.Component {
 		templ_7745c5c3_Err = blocks.Chart(blocks.ChartProps{
 			Variant:     blocks.ChartLine,
 			Title:       "Line chart",
-			Description: "Monthly visitors as lines with a shared scale.",
+			Description: "Monthly visitors as lines; hover a point to inspect it.",
 			Labels:      []string{"January", "February", "March", "April", "May", "June"},
 			Series: []blocks.ChartSeries{
-				{Name: "Desktop", Values: []float64{186, 305, 237, 73, 209, 214}},
+				{Name: "Desktop", Color: "var(--primary)", Values: []float64{186, 305, 237, 73, 209, 214}},
 				{Name: "Mobile", Values: []float64{80, 200, 120, 190, 130, 140}},
 			},
+			Attrs: templ.Attributes{"id": "chart-line-demo"},
 		}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -262,17 +343,18 @@ func sectionBlocksChart() templ.Component {
 		templ_7745c5c3_Err = blocks.Chart(blocks.ChartProps{
 			Variant:     blocks.ChartBar,
 			Title:       "Bar chart",
-			Description: "Quarterly new and returning customers.",
+			Description: "Quarterly new and returning customers; each New bar has its own color.",
 			Labels:      []string{"Q1", "Q2", "Q3", "Q4"},
 			Series: []blocks.ChartSeries{
-				{Name: "New", Values: []float64{320, 410, 380, 520}},
-				{Name: "Returning", Values: []float64{210, 260, 300, 340}},
+				{Name: "New", Colors: []string{"var(--primary)", "var(--warning)", "var(--success)", "var(--info)"}, Values: []float64{320, 410, 380, 520}},
+				{Name: "Returning", Color: "var(--text-muted)", Values: []float64{210, 260, 300, 340}},
 			},
+			Attrs: templ.Attributes{"id": "chart-bar-demo"},
 		}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -322,7 +404,7 @@ func sectionBlocksSidebar() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<div class=\"gallery-stack\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<div class=\"gallery-stack\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -406,7 +488,7 @@ func sectionBlocksSidebar() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -431,7 +513,7 @@ func sectionBlocksShell() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<div class=\"gallery-stack\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<div class=\"gallery-stack\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -458,7 +540,7 @@ func sectionBlocksShell() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Var9 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_Var11 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 			if !templ_7745c5c3_IsBuffer {
@@ -491,11 +573,11 @@ func sectionBlocksShell() templ.Component {
 				Size:    ui.SizeSmall,
 			}),
 			Attrs: templ.Attributes{"id": "shell-primitive"},
-		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var9), templ_7745c5c3_Buffer)
+		}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -520,7 +602,7 @@ func shellDemoSidebar() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<div class=\"ui-content gallery-stack\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<div class=\"ui-content gallery-stack\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -532,7 +614,7 @@ func shellDemoSidebar() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Var11 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_Var13 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 			if !templ_7745c5c3_IsBuffer {
@@ -558,11 +640,11 @@ func shellDemoSidebar() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = ui.List(ui.ListProps{}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ui.List(ui.ListProps{}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -587,7 +669,7 @@ func shellDemoContent() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<div class=\"gallery-stack\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<div class=\"gallery-stack\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -598,7 +680,7 @@ func shellDemoContent() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div class=\"gallery-grid\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<div class=\"gallery-grid\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -610,7 +692,7 @@ func shellDemoContent() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -635,7 +717,7 @@ func sectionBlocksLogin() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<div class=\"gallery-stack\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<div class=\"gallery-stack\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -664,7 +746,7 @@ func sectionBlocksLogin() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -689,7 +771,7 @@ func sectionBlocksSignup() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<div class=\"gallery-stack\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<div class=\"gallery-stack\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -718,7 +800,7 @@ func sectionBlocksSignup() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -743,7 +825,7 @@ func sectionBlocksAuth() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var16 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_Var18 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 			if !templ_7745c5c3_IsBuffer {
@@ -755,7 +837,7 @@ func sectionBlocksAuth() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Var17 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_Var19 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 				if !templ_7745c5c3_IsBuffer {
@@ -767,7 +849,7 @@ func sectionBlocksAuth() templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Var18 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+				templ_7745c5c3_Var20 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 					templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 					templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 					if !templ_7745c5c3_IsBuffer {
@@ -793,7 +875,7 @@ func sectionBlocksAuth() templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = ui.Form(ui.FormProps{Action: "#", Method: "post"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var18), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ui.Form(ui.FormProps{Action: "#", Method: "post"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var20), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -803,13 +885,13 @@ func sectionBlocksAuth() templ.Component {
 				Title:       "Sign in",
 				Description: "Use your email and password.",
 				Footer:      ui.Text("Need an account? Sign up."),
-			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)
+			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var19), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = blocks.AuthLayout(blocks.AuthLayoutProps{Muted: true, Media: true}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = blocks.AuthLayout(blocks.AuthLayoutProps{Muted: true, Media: true}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var18), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -834,7 +916,7 @@ func sectionBlocksLayout() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<div class=\"gallery-stack\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<div class=\"gallery-stack\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -849,7 +931,7 @@ func sectionBlocksLayout() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<div class=\"gallery-grid\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<div class=\"gallery-grid\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -865,7 +947,7 @@ func sectionBlocksLayout() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -880,7 +962,7 @@ func sectionBlocksLayout() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

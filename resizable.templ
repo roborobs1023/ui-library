@@ -1,0 +1,39 @@
+package ui
+
+templ resizableView(p ResizableProps, sizes []float64) {
+	<div
+		class={ Class("ui-resizable", on(p.Vertical, "ui-resizable-vertical")) }
+		data-ui-resizable="true"
+		{ p.Attrs... }
+	>
+		for i, panel := range p.Panels {
+			<div
+				class="ui-resizable-panel"
+				data-ui-resizable-panel="true"
+				data-ui-resizable-min={ num(resizableMin(panel.MinSize)) }
+				data-ui-resizable-max={ num(resizableMax(panel)) }
+				style={ "--ui-resizable-size: " + num(sizes[i]) }
+				{ panel.Attrs... }
+			>
+				if panel.Content != nil {
+					@panel.Content
+				}
+			</div>
+			if i < len(p.Panels)-1 {
+				<div
+					class="ui-resizable-handle"
+					role="separator"
+					aria-orientation={ resizableOrientation(p.Vertical) }
+					aria-valuemin="0"
+					aria-valuemax="100"
+					aria-valuenow={ resizablePosition(sizes, i) }
+					aria-label={ resizableHandleLabel(i) }
+					tabindex="0"
+					data-ui-resizable-handle={ num(float64(i)) }
+				>
+					<span class="ui-resizable-handle-grip" aria-hidden="true"></span>
+				</div>
+			}
+		}
+	</div>
+}

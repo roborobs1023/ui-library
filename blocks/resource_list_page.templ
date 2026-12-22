@@ -1,0 +1,140 @@
+package blocks
+
+import ui "github.com/roborobs1023/ui-library"
+
+templ resourceListView(d resourceListViewData) {
+	<div class="ui-block-resource" data-ui-resource { d.attrs... }>
+		@PageHeader(PageHeaderProps{
+			Title:       d.title,
+			Description: d.description,
+			Actions:     d.headerActions,
+		})
+		<form class="ui-block-resource-filters" role="search" method="get" action={ d.filterAction }>
+			for _, field := range d.filterHidden {
+				<input type="hidden" name={ field.name } value={ field.value }/>
+			}
+			<div class="ui-block-resource-filter-fields">
+				@ui.TextField(ui.TextFieldProps{
+					Label:       d.searchLabel,
+					Name:        d.searchName,
+					Type:        "search",
+					Value:       d.searchValue,
+					Placeholder: d.searchPlaceholder,
+					Small:       true,
+					InputAttrs:  templ.Attributes{"autocomplete": "off"},
+				})
+				@ui.Select(ui.SelectProps{
+					Label:    "Status",
+					Name:     d.statusName,
+					Selected: d.statusValue,
+					Options:  d.statusOptions,
+					Small:    true,
+				})
+				@ui.Select(ui.SelectProps{
+					Label:    "Type",
+					Name:     d.typeName,
+					Selected: d.typeValue,
+					Options:  d.typeOptions,
+					Small:    true,
+				})
+			</div>
+			<div class="ui-block-resource-filter-actions">
+				@ui.Button(ui.ButtonProps{
+					Label:   "Apply filters",
+					Type:    "submit",
+					Variant: ui.VariantFilled,
+					Color:   ui.ColorPrimary,
+					Size:    ui.SizeSmall,
+				})
+				if d.showClear {
+					<a class="ui-button ui-text ui-small" href={ d.clearHref }>Clear</a>
+				}
+			</div>
+		</form>
+		@resourceBulkBar(d.bulk)
+		@DataTable(d.table)
+		for _, item := range d.items {
+			@resourceDetailDrawer(item)
+		}
+	</div>
+}
+
+templ resourceNameCell(item resourceViewItem) {
+	<button type="button" class="ui-block-resource-name" { shellTriggerAttrs(item.drawerID)... }>{ item.Name }</button>
+}
+
+templ resourceBulkBar(b resourceBulkView) {
+	<div class="ui-block-resource-bulk" data-ui-resource-bulk aria-live="polite" hidden?={ b.hidden }>
+		<p class="ui-block-resource-bulk-count" data-ui-resource-bulk-count>{ resourceSelectedLabel(b.count) }</p>
+		<div class="ui-block-resource-bulk-actions">
+			for _, action := range b.actions {
+				<button
+					type="submit"
+					class={ ui.Class(
+						"ui-button",
+						"ui-small",
+						on(action.destructive, "ui-filled"),
+						on(action.destructive, "ui-critical"),
+						on(!action.destructive, "ui-outlined"),
+					) }
+					form={ b.selectionFormID }
+					name={ b.field }
+					value={ action.value }
+				>{ action.label }</button>
+			}
+			<button type="button" class="ui-button ui-text ui-small" data-ui-resource-clear>Clear selection</button>
+		</div>
+	</div>
+}
+
+templ resourceDetailDrawer(item resourceViewItem) {
+	@ui.Drawer(ui.DrawerProps{
+		ID:     item.drawerID,
+		Title:  item.Name,
+		Side:   ui.DrawerInlineEnd,
+		Footer: []templ.Component{
+			ui.Button(ui.ButtonProps{
+				Label:   "Close",
+				Variant: ui.VariantOutlined,
+				Size:    ui.SizeSmall,
+				Attrs:   ui.DialogClose(item.drawerID),
+			}),
+		},
+	}) {
+		<div class="ui-block-resource-detail">
+			if item.Description != "" {
+				<p class="ui-block-resource-detail-description">{ item.Description }</p>
+			}
+			<dl class="ui-block-resource-detail-list">
+				@resourceDetailRowText("Status", item.Status, true)
+				@resourceDetailRowText("Type", item.Type, false)
+				@resourceDetailRowText("Owner", item.Owner, false)
+				@resourceDetailRowText("Updated", item.Updated, false)
+				@resourceDetailRowText("ID", item.ID, false)
+				for _, detail := range item.Details {
+					@resourceDetailRowText(detail.Label, detail.Value, false)
+				}
+			</dl>
+		</div>
+	}
+}
+
+templ resourceDetailRowText(label, value string, chip bool) {
+	if label == "" || value == "" {
+		<div class="ui-block-resource-detail-row">
+			<dt class="ui-block-resource-detail-term">{ label }</dt>
+			<dd class="ui-block-resource-detail-value"></dd>
+		</div>
+	} else {
+		<div class="ui-block-resource-detail-row">
+			<dt class="ui-block-resource-detail-term">{ label }</dt>
+			<dd class="ui-block-resource-detail-value">
+				if chip {
+					@ui.Chip(ui.ChipProps{Label: value, Variant: ui.VariantOutlined, Size: ui.SizeSmall})
+				} else {
+					{ value }
+				}
+			</dd>
+		</div>
+	}
+}

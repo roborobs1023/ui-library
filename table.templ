@@ -11,8 +11,8 @@ templ Table(p TableProps) {
 		if len(p.HeadCells) > 0 {
 			<thead>
 				<tr>
-					for _, cell := range p.HeadCells {
-						<th scope="col">@cell</th>
+					for i, cell := range p.HeadCells {
+						<th scope="col" { tableHeadCellAttrs(p.HeadCellAttrs, i)... }>@cell</th>
 					}
 				</tr>
 			</thead>

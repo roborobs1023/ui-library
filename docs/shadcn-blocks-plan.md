@@ -171,7 +171,7 @@ Apply these rules to every block:
 | Radix Tabs | Existing CSS-only `ui.Tabs` |
 | Radix Tooltip, HoverCard | Existing `ui.Tooltip` and hover `ui.Anchor` |
 | Sonner toasts | Existing `ui.ToastManager` |
-| Recharts charts | New server-rendered SVG chart primitive with an accessible data table |
+| Recharts charts | New Chart.js chart primitive on a canvas with an accessible data table |
 | Lucide React icons | Inline SVG `templ` components using `currentColor`; record the icon license if copied |
 | React state for sidebar, menus, filters | CSS state first; a small dependency-free script in `ui.js` only when needed |
 | Client-side table sorting and filtering | Prefer server-side htmx; add a small progressive script only for local data |
@@ -258,9 +258,9 @@ Build `Sidebar` and `AppShell`, then the 16 sidebar blocks as variants.
 Build `dashboard-01` from the sidebar, page header, stat cards, chart and
 data table primitives.
 
-- Add a server-rendered SVG chart primitive with bar, line and area
-  variants. Include a visually hidden data table or a visible table
-  fallback for screen readers.
+- Add a Chart.js chart primitive with bar, line and area variants. Include a
+  visually hidden data table for screen readers, and load the vendored
+  Chart.js assets.
 - Add a `DataTable` wrapper around `ui.Table` with toolbar, search,
   column headings, pagination and empty state. Prefer htmx for sorting
   and paging; keep a small local script optional.
@@ -304,7 +304,8 @@ A block is done when:
 - React, Radix UI, Base UI, Tailwind, PostCSS or a Node build pipeline.
 - Copying upstream block source or Tailwind class strings.
 - Authentication, database, session or form-handling logic.
-- A charting library or a client-side data grid.
+- A client-side data grid or a charting framework beyond the vendored
+  Chart.js build.
 - Paid or third-party block collections.
 - The `preview` registry entries.
 
@@ -315,7 +316,7 @@ A block is done when:
 | Tailwind layouts do not map one-to-one to native CSS | Use tokens and layout primitives; accept a close visual match, not pixel parity |
 | Radix focus management and collision handling are hard to match | Use native `dialog`, `popover` and `details`; test keyboard and screen reader paths |
 | 16 sidebar variants cause duplicated CSS | Build one `Sidebar` primitive with variants and shared state rules |
-| Charts need a new primitive | Keep charts to server-rendered SVG with a data-table fallback |
+| Charts need a new primitive | Use the vendored Chart.js build on a canvas with a data-table fallback |
 | CSS grows without a build step | Keep one `blocks.css` file, low-specificity `:where()` rules and local custom properties |
 | Block CSS affects core components | Prefix every class with `ui-block-` and keep rules in the `ui` layer |
 | Copied icons or markup need attribution | Record source and license in `assets/VENDOR.md`; rewrite markup and CSS |

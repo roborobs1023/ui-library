@@ -1,0 +1,99 @@
+package ui
+
+templ comboboxView(p ComboboxProps, id string, selectedValue string, selectedLabel string, selectedIndex int) {
+	<div
+		class="ui-combobox"
+		data-ui-combobox="true"
+		style={ comboboxAnchorStyle(id) }
+		{ p.Attrs... }
+	>
+		<input
+			type="hidden"
+			class="ui-combobox-value"
+			name={ p.Name }
+			value={ selectedValue }
+			disabled?={ p.Disabled }
+			{ p.InputAttrs... }
+		/>
+		<button
+			type="button"
+			class="ui-combobox-trigger"
+			id={ id + "-trigger" }
+			commandfor={ id + "-panel" }
+			command="toggle-popover"
+			aria-haspopup="listbox"
+			aria-controls={ id + "-listbox" }
+			aria-expanded="false"
+			aria-label={ comboboxLabel(p.Label) }
+			if p.Required {
+				aria-required="true"
+			}
+			disabled?={ p.Disabled }
+		>
+			<span class={ Class("ui-combobox-trigger-label", on(selectedIndex < 0, "ui-combobox-placeholder")) }>{ selectedLabel }</span>
+			<svg
+				class="ui-combobox-chevron"
+				xmlns="http://www.w3.org/2000/svg"
+				width="16"
+				height="16"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="m6 9 6 6 6-6"/>
+			</svg>
+		</button>
+		<div class="ui-combobox-panel" id={ id + "-panel" } popover="auto">
+			<input
+				type="search"
+				class="ui-combobox-search"
+				id={ id + "-search" }
+				role="combobox"
+				aria-controls={ id + "-listbox" }
+				aria-expanded="false"
+				aria-autocomplete="list"
+				aria-label={ comboboxSearchLabel(p.Label) }
+				placeholder={ comboboxSearchPlaceholder(p.SearchPlaceholder) }
+				autocomplete="off"
+				spellcheck="false"
+			/>
+			<ul class="ui-combobox-list" id={ id + "-listbox" } role="listbox" aria-label={ comboboxLabel(p.Label) }>
+				for i, option := range p.Options {
+					<li
+						class={ Class("ui-combobox-option", on(option.Disabled, "ui-combobox-option-disabled")) }
+						id={ comboboxOptionID(id, i) }
+						role="option"
+						data-value={ option.Value }
+						data-label={ option.Label }
+						aria-selected={ boolAttr(i == selectedIndex) }
+						if option.Disabled {
+							aria-disabled="true"
+						}
+					>
+						<span class="ui-combobox-option-label">{ option.Label }</span>
+						<svg
+							class="ui-combobox-check"
+							xmlns="http://www.w3.org/2000/svg"
+							width="16"
+							height="16"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M20 6 9 17l-5-5"/>
+						</svg>
+					</li>
+				}
+			</ul>
+			<p class="ui-combobox-empty" hidden?={ len(p.Options) > 0 }>{ comboboxEmpty(p.EmptyText) }</p>
+		</div>
+	</div>
+}

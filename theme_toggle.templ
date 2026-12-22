@@ -49,18 +49,24 @@ templ ThemeToggle(p ThemeToggleProps) {
 			chosen() {
 				return document.cookie.includes(this.key + "=")
 			},
-			// Bind every switch that is not bound yet. Called once per emitted
-			// component, so Switches added later by htmx are not covered.
+			// Sync every switch to the current theme. Delegated change handling
+			// below also covers switches that htmx swaps in later.
 			init() {
 				document.querySelectorAll("input[data-ui-theme]").forEach((input) => {
-					if (input.dataset.uiThemeBound) return
-					input.dataset.uiThemeBound = "true"
 					input.checked = this.initial()
-					input.addEventListener("change", () => {
-						this.apply(input.checked)
-						this.remember(input.checked)
-					})
 				})
+			},
+			listen() {
+				if (this.listening) return
+				this.listening = true
+				document.addEventListener("change", (event) => {
+					const input = event.target
+					if (!(input instanceof HTMLInputElement) || !input.matches("input[data-ui-theme]")) return
+					this.apply(input.checked)
+					this.remember(input.checked)
+				})
+				document.addEventListener("htmx:after:swap", () => this.init())
+				document.addEventListener("htmx:after:process", () => this.init())
 			},
 			// Follow the OS only while the visitor has not chosen a theme.
 			watch() {
@@ -76,6 +82,7 @@ templ ThemeToggle(p ThemeToggleProps) {
 			},
 		}
 		window.uiTheme.watch()
+		window.uiTheme.listen()
 		window.uiTheme.init()
 	</script>
 }

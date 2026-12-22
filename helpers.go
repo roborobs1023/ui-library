@@ -84,6 +84,15 @@ func ariaPressed(v bool) string {
 // are not boolean attributes, such as aria-* or data-*.
 func boolAttr(v bool) string { return ariaPressed(v) }
 
+// tableHeadCellAttrs returns the attributes for a rich header cell, or nil
+// when none are set.
+func tableHeadCellAttrs(attrs []templ.Attributes, col int) templ.Attributes {
+	if col >= len(attrs) {
+		return nil
+	}
+	return attrs[col]
+}
+
 // tableCellAttrs returns the data-label attribute for a stacked cell, or nil
 // when the label is missing.
 func tableCellAttrs(labels [][]string, row, col int) templ.Attributes {
@@ -342,6 +351,260 @@ func drawerClosedBy(v string) string {
 	default:
 		return "any"
 	}
+}
+
+// breadcrumbLabel defaults the breadcrumb nav accessible name.
+func breadcrumbLabel(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "Breadcrumb"
+	}
+	return s
+}
+
+// breadcrumbSeparator defaults the separator between breadcrumb items.
+func breadcrumbSeparator(s string) string {
+	if s == "" {
+		return "/"
+	}
+	return s
+}
+
+// paginationLabel defaults the pagination nav accessible name.
+func paginationLabel(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "Pagination"
+	}
+	return s
+}
+
+// paginationItemLabel returns the visible text for a pagination item, giving
+// Previous and Next their default labels.
+func paginationItemLabel(item PaginationItem) string {
+	if item.Label != "" {
+		return item.Label
+	}
+	switch item.Kind {
+	case PaginationPrevious:
+		return "Previous"
+	case PaginationNext:
+		return "Next"
+	}
+	return ""
+}
+
+// dropdownItemClass returns the shared classes for one dropdown menu entry.
+func dropdownItemClass(item DropdownMenuItem) string {
+	return Class(
+		"ui-dropdown-item",
+		on(item.Disabled, "ui-dropdown-item-disabled"),
+		on(item.Danger, "ui-dropdown-item-danger"),
+	)
+}
+
+// dropdownLabel defaults the dropdown menu accessible name.
+func dropdownLabel(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "Menu"
+	}
+	return s
+}
+
+// popoverRole defaults the popover panel role to dialog.
+func popoverRole(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "dialog"
+	}
+	return s
+}
+
+// cssAnchorName turns an id into a dashed ident for CSS anchor-name. It keeps
+// ASCII letters, digits, hyphens and underscores, and replaces other runes
+// with a hyphen so any id makes a valid anchor name.
+func cssAnchorName(prefix, id string) string {
+	var b strings.Builder
+	b.WriteString("--")
+	b.WriteString(prefix)
+	for _, r := range id {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-', r == '_':
+			b.WriteRune(r)
+		default:
+			b.WriteByte('-')
+		}
+	}
+	return b.String()
+}
+
+// popoverAnchorStyle returns the custom property that names the popover anchor
+// used by CSS anchor positioning, or "" when the id is empty.
+func popoverAnchorStyle(id string) string {
+	if id == "" {
+		return ""
+	}
+	return "--ui-popover-anchor: " + cssAnchorName("ui-popover-", id)
+}
+
+// dropdownAnchorStyle returns the custom property that names the dropdown
+// anchor used by CSS anchor positioning, or "" when the id is empty.
+func dropdownAnchorStyle(id string) string {
+	if id == "" {
+		return ""
+	}
+	return "--ui-dropdown-anchor: " + cssAnchorName("ui-dropdown-", id)
+}
+
+// comboboxLabel defaults the combobox accessible name.
+func comboboxLabel(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "Options"
+	}
+	return s
+}
+
+// comboboxSearchLabel names the search input from the combobox label.
+func comboboxSearchLabel(s string) string {
+	return "Search " + comboboxLabel(s)
+}
+
+// comboboxPlaceholder defaults the trigger text when nothing is selected.
+func comboboxPlaceholder(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "Select an option"
+	}
+	return s
+}
+
+// comboboxSearchPlaceholder defaults the search input placeholder.
+func comboboxSearchPlaceholder(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "Search..."
+	}
+	return s
+}
+
+// comboboxEmpty defaults the empty-results message.
+func comboboxEmpty(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "No results."
+	}
+	return s
+}
+
+// comboboxOptionID returns the id of one option in a combobox listbox.
+func comboboxOptionID(id string, index int) string {
+	return id + "-option-" + strconv.Itoa(index)
+}
+
+// comboboxAnchorStyle returns the custom property that names the combobox
+// anchor used by CSS anchor positioning, or "" when the id is empty.
+func comboboxAnchorStyle(id string) string {
+	if id == "" {
+		return ""
+	}
+	return "--ui-combobox-anchor: " + cssAnchorName("ui-combobox-", id)
+}
+
+// resizableMin clamps a panel minimum share to 0-100.
+func resizableMin(v float64) float64 {
+	if v < 0 {
+		return 0
+	}
+	if v > 100 {
+		return 100
+	}
+	return v
+}
+
+// resizableMax returns a panel maximum share, defaulting to 100 and never
+// below the panel minimum.
+func resizableMax(panel ResizablePanel) float64 {
+	min := resizableMin(panel.MinSize)
+	max := panel.MaxSize
+	if max <= 0 || max > 100 {
+		max = 100
+	}
+	if max < min {
+		max = min
+	}
+	return max
+}
+
+// resizableOrientation returns the aria-orientation of the handles.
+func resizableOrientation(vertical bool) string {
+	if vertical {
+		return "vertical"
+	}
+	return "horizontal"
+}
+
+// resizableHandleLabel names the separator between two panels.
+func resizableHandleLabel(index int) string {
+	return fmt.Sprintf("Resize panel %d and %d", index+1, index+2)
+}
+
+// resizablePosition returns the separator position before handle as a rounded
+// percentage of the group.
+func resizablePosition(sizes []float64, handle int) string {
+	total := 0.0
+	for _, size := range sizes {
+		total += size
+	}
+	if total <= 0 {
+		return "0"
+	}
+	before := 0.0
+	for i := 0; i <= handle && i < len(sizes); i++ {
+		before += sizes[i]
+	}
+	return fmt.Sprintf("%.0f", before/total*100)
+}
+
+// resizableSizes normalizes panel sizes to 100. Zero sizes share the space
+// left by the sized panels equally. Invalid totals fall back to equal shares.
+func resizableSizes(panels []ResizablePanel) []float64 {
+	n := len(panels)
+	if n == 0 {
+		return nil
+	}
+	sizes := make([]float64, n)
+	remaining := 100.0
+	zeros := 0
+	for i, panel := range panels {
+		if panel.Size > 0 {
+			sizes[i] = panel.Size
+			remaining -= panel.Size
+		} else {
+			zeros++
+		}
+	}
+	if zeros > 0 {
+		if remaining <= 0 {
+			for i := range sizes {
+				sizes[i] = 100 / float64(n)
+			}
+			return sizes
+		}
+		share := remaining / float64(zeros)
+		for i, panel := range panels {
+			if panel.Size <= 0 {
+				sizes[i] = share
+			}
+		}
+	}
+	total := 0.0
+	for _, size := range sizes {
+		total += size
+	}
+	if total <= 0 {
+		for i := range sizes {
+			sizes[i] = 100 / float64(n)
+		}
+		return sizes
+	}
+	for i := range sizes {
+		sizes[i] = sizes[i] / total * 100
+	}
+	return sizes
 }
 
 // safeSeverity returns an OPUI toast severity, defaulting to "info".

@@ -1,0 +1,13 @@
+package ui
+
+templ Kbd(p KbdProps, children ...templ.Component) {
+	<kbd class="ui-kbd" { p.Attrs... }>
+		if len(children) > 0 {
+			for _, child := range children {
+				@child
+			}
+		} else {
+			{ p.Text }
+		}
+	</kbd>
+}

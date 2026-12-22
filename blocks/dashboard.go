@@ -288,6 +288,9 @@ func buildDashboardData(p DashboardProps) dashboardData {
 		Page:              p.Page,
 		PageSize:          p.PageSize,
 		EmptyText:         "No results.",
+		Attrs: templ.Attributes{
+			"id": "ui-block-dashboard-table",
+		},
 	}
 
 	return dashboardData{

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	stdhtml "html"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -2179,6 +2180,652 @@ func TestAppShellRightDrawer(t *testing.T) {
 	}
 }
 
+func TestNavbarVariants(t *testing.T) {
+	variants := map[NavbarVariant]string{
+		NavbarSimple:    "simple",
+		NavbarCentered:  "centered",
+		NavbarActionBar: "action-bar",
+	}
+	for variant, want := range variants {
+		if string(variant) != want {
+			t.Errorf("navbar variant = %q, want %q", variant, want)
+		}
+	}
+
+	idRe := regexp.MustCompile(`navbar-menu-[0-9]+`)
+	normalize := func(html string) string { return idRe.ReplaceAllString(html, "navbar-menu-ID") }
+	if normalize(render(t, Navbar(NavbarProps{}))) != normalize(render(t, Navbar(NavbarProps{Variant: NavbarSimple}))) {
+		t.Error("zero Navbar variant should render simple")
+	}
+
+	tests := []struct {
+		name    string
+		props   NavbarProps
+		want    []string
+		notWant []string
+	}{
+		{
+			name:  "simple",
+			props: NavbarProps{},
+			want: []string{
+				`class="ui-block-navbar ui-block-navbar-simple"`,
+				`class="ui-block-navbar-brand"`,
+				`Acme Inc.`,
+				`href="#"`,
+				`class="ui-block-navbar-links" aria-label="Primary"`,
+				`>Product<`,
+				`>Features<`,
+				`>Pricing<`,
+				`>About<`,
+				`ui-block-navbar-actions`,
+				`data-ui-theme="toggle"`,
+				`>Sign in</button>`,
+				`>Get started</button>`,
+				`ui-block-navbar-trigger`,
+				`Menu</button>`,
+				`command="show-modal"`,
+				`aria-haspopup="dialog"`,
+				`aria-controls="navbar-menu-`,
+				`ui-drawer`,
+				`>Menu</h2>`,
+				`ui-block-navbar-mobile`,
+				`ui-block-navbar-mobile-nav`,
+				`ui-block-navbar-mobile-link`,
+				`ui-block-navbar-mobile-footer`,
+				`ui-block-navbar-mobile-theme`,
+				`ui-block-navbar-mobile-actions`,
+				`>Sign in</button>`,
+				`>Get started</button>`,
+			},
+			notWant: []string{`ui-block-navbar-centered`, `ui-block-navbar-action-bar`},
+		},
+		{
+			name:  "centered",
+			props: NavbarProps{Variant: NavbarCentered},
+			want:  []string{`class="ui-block-navbar ui-block-navbar-centered"`},
+			notWant: []string{
+				`ui-block-navbar-simple`, `ui-block-navbar-action-bar`,
+			},
+		},
+		{
+			name:  "action bar",
+			props: NavbarProps{Variant: NavbarActionBar},
+			want:  []string{`class="ui-block-navbar ui-block-navbar-action-bar"`},
+			notWant: []string{
+				`ui-block-navbar-simple`, `ui-block-navbar-centered`,
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			html := render(t, Navbar(tt.props))
+			for _, want := range tt.want {
+				if !strings.Contains(html, want) {
+					t.Errorf("Navbar output missing %q:\n%s", want, html)
+				}
+			}
+			for _, no := range tt.notWant {
+				if strings.Contains(html, no) {
+					t.Errorf("Navbar output should not contain %q:\n%s", no, html)
+				}
+			}
+			for _, piece := range []string{`>Product<`, `>Features<`, `>Pricing<`, `>About<`} {
+				if got := strings.Count(html, piece); got != 2 {
+					t.Errorf("Navbar links %q rendered %d times, want 2 (desktop and mobile)", piece, got)
+				}
+			}
+			if got := strings.Count(html, `Menu</button>`); got != 1 {
+				t.Errorf("Navbar mobile menu buttons = %d, want 1", got)
+			}
+			if got := strings.Count(html, `data-ui-theme="toggle"`); got != 2 {
+				t.Errorf("Navbar theme toggles = %d, want 2 (bar and drawer)", got)
+			}
+			if got := strings.Count(html, `command="show-modal"`); got != 1 {
+				t.Errorf("Navbar mobile drawer triggers = %d, want 1", got)
+			}
+			trigger := regexp.MustCompile(`(?s)<button\b[^>]*command="show-modal"[^>]*>.*?</button>`).FindString(html)
+			match := regexp.MustCompile(`commandfor="(navbar-menu-[0-9]+)"`).FindStringSubmatch(trigger)
+			if len(match) != 2 {
+				t.Fatalf("Navbar mobile trigger has no drawer target: %s", trigger)
+			}
+			drawerID := match[1]
+			for _, want := range []string{
+				`id="` + drawerID + `"`,
+				`aria-labelledby="` + drawerID + `-title"`,
+				`>Menu</h2>`,
+			} {
+				if !strings.Contains(html, want) {
+					t.Errorf("Navbar mobile drawer missing %q:\n%s", want, html)
+				}
+			}
+			if !strings.Contains(trigger, `aria-controls="`+drawerID+`"`) {
+				t.Errorf("Navbar mobile trigger missing aria-controls for %q: %s", drawerID, trigger)
+			}
+			if !strings.Contains(trigger, `aria-haspopup="dialog"`) {
+				t.Errorf("Navbar mobile trigger missing aria-haspopup: %s", trigger)
+			}
+		})
+	}
+}
+
+func TestNavbarOptions(t *testing.T) {
+	html := render(t, Navbar(NavbarProps{
+		Variant:     NavbarCentered,
+		Brand:       "Example",
+		BrandHref:   "/home",
+		BrandIcon:   ui.Text("mark"),
+		NavLabel:    "Site",
+		MobileTitle: "Site menu",
+		Links: []NavItem{
+			{Title: "Home", Href: "/", Active: true, Icon: ui.Text("icon"), Badge: "3"},
+			{Title: "Docs", Href: "/docs"},
+		},
+		Actions: []templ.Component{
+			ui.Button(ui.ButtonProps{Label: "Contact"}),
+		},
+		Attrs: templ.Attributes{"id": "site-nav", "data-nav": "1"},
+	}))
+	for _, want := range []string{
+		`id="site-nav"`,
+		`data-nav="1"`,
+		`ui-block-navbar-centered`,
+		`href="/home"`,
+		`Example`,
+		`>mark<`,
+		`aria-label="Site"`,
+		`ui-block-navbar-link-active`,
+		`aria-current="page"`,
+		`>icon<`,
+		`ui-block-navbar-badge">3</span>`,
+		`href="/docs"`,
+		`Contact`,
+		`>Site menu</h2>`,
+		`ui-block-navbar-mobile-link-active`,
+		`ui-block-navbar-mobile-link`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("Navbar options output missing %q:\n%s", want, html)
+		}
+	}
+	for _, no := range []string{`>Product<`, `>Pricing<`, `>Sign in</button>`, `>Get started</button>`} {
+		if strings.Contains(html, no) {
+			t.Errorf("Navbar options output should not contain %q:\n%s", no, html)
+		}
+	}
+	if got := strings.Count(html, `>Contact</button>`); got != 2 {
+		t.Errorf("custom Navbar action button rendered %d times, want 2 (desktop and mobile)", got)
+	}
+
+	noTheme := render(t, Navbar(NavbarProps{
+		Links:         []NavItem{{Title: "Home", Href: "/"}},
+		Actions:       []templ.Component{},
+		NoThemeToggle: true,
+	}))
+	if strings.Contains(noTheme, `data-ui-theme="toggle"`) || strings.Contains(noTheme, `ui-block-navbar-mobile-theme`) {
+		t.Errorf("NoThemeToggle should hide both theme toggles:\n%s", noTheme)
+	}
+	if strings.Contains(noTheme, `ui-block-navbar-actions`) || strings.Contains(noTheme, `ui-block-navbar-mobile-actions`) {
+		t.Errorf("NoThemeToggle with empty Actions should hide the action containers:\n%s", noTheme)
+	}
+
+	empty := render(t, Navbar(NavbarProps{Links: []NavItem{}, Actions: []templ.Component{}}))
+	for _, no := range []string{
+		`ui-block-navbar-links`, `ui-block-navbar-mobile-nav`,
+		`ui-block-navbar-mobile-actions`, `>Product<`, `>Sign in</button>`,
+	} {
+		if strings.Contains(empty, no) {
+			t.Errorf("Empty Links and Actions should hide %q:\n%s", no, empty)
+		}
+	}
+	if !strings.Contains(empty, `data-ui-theme="toggle"`) {
+		t.Errorf("Navbar should still render the theme toggle when links and actions are empty:\n%s", empty)
+	}
+
+	bare := render(t, Navbar(NavbarProps{Links: []NavItem{}, Actions: []templ.Component{}, NoThemeToggle: true}))
+	for _, no := range []string{`ui-block-navbar-trigger`, `ui-drawer`, `command="show-modal"`} {
+		if strings.Contains(bare, no) {
+			t.Errorf("Empty Navbar without theme toggle should hide %q:\n%s", no, bare)
+		}
+	}
+}
+
+func TestNavbarBreadcrumbAndMenu(t *testing.T) {
+	html := render(t, Navbar(NavbarProps{
+		Brand:           "Example",
+		Links:           []NavItem{},
+		Actions:         []templ.Component{},
+		NoThemeToggle:   true,
+		BreadcrumbLabel: "Location",
+		Breadcrumbs: []ui.BreadcrumbItem{
+			{Label: "Home", Href: "/"},
+			{Ellipsis: true},
+			{Label: "Settings", Current: true},
+		},
+		Menu: &NavbarMenu{
+			Label: "Account",
+			Items: []ui.DropdownMenuItem{
+				{Label: "Profile", Href: "/profile"},
+				{Separator: true},
+				{Label: "Sign out", Danger: true},
+			},
+		},
+		Attrs: templ.Attributes{"id": "nav-menu"},
+	}))
+	for _, want := range []string{
+		`id="nav-menu"`,
+		`class="ui-block-navbar-breadcrumb"`,
+		`class="ui-breadcrumb" aria-label="Location"`,
+		`href="/"`,
+		`>Home<`,
+		`ui-breadcrumb-ellipsis`,
+		`aria-current="page"`,
+		`>Settings<`,
+		`class="ui-block-navbar-actions"`,
+		`class="ui-block-navbar-mobile-actions"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("Navbar breadcrumb/menu output missing %q:\n%s", want, html)
+		}
+	}
+	for _, piece := range []string{
+		`>Account</button>`, `aria-haspopup="menu"`, `command="toggle-popover"`,
+		`role="menu"`, `aria-label="Account"`, `href="/profile"`, `>Sign out<`,
+		`ui-dropdown-separator`,
+	} {
+		if got := strings.Count(html, piece); got != 2 {
+			t.Errorf("Navbar menu %q rendered %d times, want 2 (desktop and mobile)", piece, got)
+		}
+	}
+	menuIDs := regexp.MustCompile(`commandfor="(navbar-actions-[0-9]+)"`).FindAllStringSubmatch(html, -1)
+	if len(menuIDs) != 2 {
+		t.Fatalf("Navbar menu triggers = %d, want 2:\n%s", len(menuIDs), html)
+	}
+	if menuIDs[0][1] == menuIDs[1][1] {
+		t.Errorf("Navbar desktop and mobile menus share id %q", menuIDs[0][1])
+	}
+	for _, match := range menuIDs {
+		id := match[1]
+		for _, want := range []string{`id="` + id + `"`, `aria-controls="` + id + `"`, `commandfor="` + id + `"`} {
+			if got := strings.Count(html, want); got != 1 {
+				t.Errorf("Navbar menu target %q rendered %d times, want 1", want, got)
+			}
+		}
+	}
+
+	defaults := render(t, Navbar(NavbarProps{
+		Links:         []NavItem{},
+		Actions:       []templ.Component{},
+		NoThemeToggle: true,
+		Menu:          &NavbarMenu{Items: []ui.DropdownMenuItem{{Label: "Profile"}}},
+	}))
+	for _, want := range []string{`>Actions</button>`, `aria-label="Actions"`} {
+		if got := strings.Count(defaults, want); got != 2 {
+			t.Errorf("default Navbar menu %q rendered %d times, want 2", want, got)
+		}
+	}
+
+	emptyMenu := render(t, Navbar(NavbarProps{
+		Brand:         "Example",
+		Links:         []NavItem{},
+		Actions:       []templ.Component{},
+		NoThemeToggle: true,
+		Breadcrumbs:   []ui.BreadcrumbItem{{Label: "Home", Href: "/"}},
+		Menu:          &NavbarMenu{Label: "Empty"},
+	}))
+	for _, no := range []string{
+		`ui-block-navbar-trigger`, `ui-drawer`, `ui-dropdown-menu`, `ui-block-navbar-actions`,
+	} {
+		if strings.Contains(emptyMenu, no) {
+			t.Errorf("Navbar with an empty menu should hide %q:\n%s", no, emptyMenu)
+		}
+	}
+	if !strings.Contains(emptyMenu, `ui-block-navbar-breadcrumb`) {
+		t.Errorf("Navbar breadcrumb should render without a menu:\n%s", emptyMenu)
+	}
+}
+
+func TestResourceListPageDefault(t *testing.T) {
+	html := render(t, ResourceListPage(ResourceListPageProps{}))
+	for _, want := range []string{
+		`class="ui-block-resource" data-ui-resource`,
+		`<h1 class="ui-h1">Resources</h1>`,
+		`View, filter and manage resources in your workspace.`,
+		`>Export</button>`,
+		`>New resource</button>`,
+		`class="ui-block-resource-filters" role="search" method="get"`,
+		`name="q"`,
+		`type="search"`,
+		`placeholder="Search resources..."`,
+		`Search resources`,
+		`name="status"`,
+		`>All statuses<`,
+		`>Active<`,
+		`>Draft<`,
+		`>Archived<`,
+		`name="type"`,
+		`>All types<`,
+		`>Report<`,
+		`>Dataset<`,
+		`>Document<`,
+		`>Apply filters</button>`,
+		`data-label="Name"`,
+		`data-label="Status"`,
+		`data-label="Type"`,
+		`data-label="Owner"`,
+		`data-label="Updated"`,
+		`>Quarterly report<`,
+		`>Customer list<`,
+		`>0 selected<`,
+		`name="bulk_action"`,
+		`value="archive"`,
+		`value="delete"`,
+		`>Archive</button>`,
+		`>Delete</button>`,
+		`Clear selection`,
+		`name="selected"`,
+		`>Quarterly report</h2>`,
+		`Q4 revenue summary and outlook for the leadership team.`,
+		`>Region<`,
+		`>Global<`,
+		`>Format<`,
+		`>PDF<`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("ResourceListPage output missing %q:\n%s", want, html)
+		}
+	}
+	if strings.Contains(html, `>Clear</a>`) {
+		t.Errorf("ResourceListPage without active filters should hide the Clear link:\n%s", html)
+	}
+	if strings.Contains(html, `ui-block-table-search`) {
+		t.Errorf("ResourceListPage filter bar replaces the DataTable search form:\n%s", html)
+	}
+	bulkTag := regexp.MustCompile(`<div class="ui-block-resource-bulk"[^>]*>`).FindString(html)
+	if bulkTag == "" || !strings.Contains(bulkTag, "hidden") {
+		t.Errorf("ResourceListPage bulk bar should start hidden without selected rows: %q", bulkTag)
+	}
+	if got := strings.Count(html, `class="ui-block-resource-name"`); got != 8 {
+		t.Errorf("ResourceListPage name triggers = %d, want 8", got)
+	}
+	if got := strings.Count(html, `class="ui-drawer`); got != 8 {
+		t.Errorf("ResourceListPage detail drawers = %d, want 8", got)
+	}
+	tableMatch := regexp.MustCompile(`id="(ui-block-resource-table-[a-z0-9]+)"`).FindStringSubmatch(html)
+	if len(tableMatch) != 2 {
+		t.Fatal("ResourceListPage table id missing")
+	}
+	tableID := tableMatch[1]
+	selectionFormID := tableID + "-selection"
+	for _, want := range []string{
+		`id="` + selectionFormID + `"`,
+		`class="ui-block-table-selection"`,
+		`method="post"`,
+		`name="selected"`,
+		`form="` + selectionFormID + `"`,
+		`form="` + selectionFormID + `" name="bulk_action" value="archive"`,
+		`form="` + selectionFormID + `" name="bulk_action" value="delete"`,
+		`hx-target="#` + tableID + `"`,
+		`hx-select="#` + tableID + `"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("ResourceListPage output missing %q:\n%s", want, html)
+		}
+	}
+	if got := strings.Count(html, `form="`+selectionFormID+`"`); got != 10 {
+		// 8 row checkboxes and the 2 bulk action buttons.
+		t.Errorf("ResourceListPage selection form references = %d, want 10", got)
+	}
+	trigger := regexp.MustCompile(`(?s)<button type="button" class="ui-block-resource-name"[^>]*>Quarterly report</button>`).FindString(html)
+	match := regexp.MustCompile(`commandfor="([^"]+)"`).FindStringSubmatch(trigger)
+	if len(match) != 2 || !strings.HasPrefix(match[1], tableID+"-detail-res-101-") {
+		t.Fatalf("ResourceListPage name trigger has no deterministic drawer target: %s", trigger)
+	}
+	drawerID := match[1]
+	for _, want := range []string{
+		`command="show-modal"`,
+		`aria-haspopup="dialog"`,
+		`aria-controls="` + drawerID + `"`,
+	} {
+		if !strings.Contains(trigger, want) {
+			t.Errorf("ResourceListPage name trigger missing %q: %s", want, trigger)
+		}
+	}
+	for _, want := range []string{
+		`id="` + drawerID + `"`,
+		`aria-labelledby="` + drawerID + `-title"`,
+		`ui-inline-end`,
+		`commandfor="` + drawerID + `"`,
+		`>Close</button>`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("ResourceListPage detail drawer missing %q:\n%s", want, html)
+		}
+	}
+}
+
+func TestResourceListPageFiltersAndState(t *testing.T) {
+	items := []ResourceItem{
+		{ID: "a", Name: "Beta", Description: "second", Status: "Draft", Type: "Doc", Owner: "Zed", Updated: "2026-01-02", Details: []ResourceDetail{{Label: "Size", Value: "2 MB"}}},
+		{ID: "b", Name: "Alpha", Description: "first", Status: "Active", Type: "Sheet", Owner: "Amy", Updated: "2026-01-03"},
+		{ID: "c", Name: "Gamma", Description: "third", Status: "Draft", Type: "Doc", Owner: "Bob", Updated: "2026-01-01"},
+	}
+	order := func(html string) []string {
+		var out []string
+		for _, match := range regexp.MustCompile(`class="ui-block-resource-name"[^>]*>([^<]+)</button>`).FindAllStringSubmatch(html, -1) {
+			out = append(out, match[1])
+		}
+		return out
+	}
+
+	search := render(t, ResourceListPage(ResourceListPageProps{Items: items, SearchValue: "first"}))
+	if got := order(search); len(got) != 1 || got[0] != "Alpha" {
+		t.Errorf("ResourceListPage search order = %v, want [Alpha]", got)
+	}
+	if !strings.Contains(search, `>Clear</a>`) {
+		t.Errorf("ResourceListPage active search should show the Clear link:\n%s", search)
+	}
+	if strings.Contains(search, `>Beta</h2>`) && !strings.Contains(search, `>Alpha</h2>`) {
+		t.Error("ResourceListPage filters should also restrict detail drawers")
+	}
+
+	status := render(t, ResourceListPage(ResourceListPageProps{Items: items, StatusValue: "draft"}))
+	if got := order(status); strings.Join(got, ",") != "Beta,Gamma" {
+		t.Errorf("ResourceListPage status order = %v, want [Beta Gamma]", got)
+	}
+	typ := render(t, ResourceListPage(ResourceListPageProps{Items: items, TypeValue: "doc"}))
+	if got := order(typ); strings.Join(got, ",") != "Beta,Gamma" {
+		t.Errorf("ResourceListPage type order = %v, want [Beta Gamma]", got)
+	}
+	both := render(t, ResourceListPage(ResourceListPageProps{Items: items, SearchValue: "third", StatusValue: "Draft", StatusOptions: []string{"Open"}, TypeOptions: []string{"Note"}}))
+	if got := order(both); len(got) != 1 || got[0] != "Gamma" {
+		t.Errorf("ResourceListPage combined filter order = %v, want [Gamma]", got)
+	}
+	for _, want := range []string{`>All statuses<`, `>Open<`, `>All types<`, `>Note<`} {
+		if !strings.Contains(both, want) {
+			t.Errorf("ResourceListPage custom options missing %q", want)
+		}
+	}
+	for _, no := range []string{`>Active<`, `>Sheet<`} {
+		if strings.Contains(both, no) {
+			t.Errorf("ResourceListPage custom options should not contain %q", no)
+		}
+	}
+
+	asc := render(t, ResourceListPage(ResourceListPageProps{Items: items, Sort: "name"}))
+	if got := order(asc); strings.Join(got, ",") != "Alpha,Beta,Gamma" {
+		t.Errorf("ResourceListPage name ascending order = %v", got)
+	}
+	desc := render(t, ResourceListPage(ResourceListPageProps{Items: items, Sort: "updated", SortDir: "desc"}))
+	if got := order(desc); strings.Join(got, ",") != "Alpha,Beta,Gamma" {
+		t.Errorf("ResourceListPage updated descending order = %v", got)
+	}
+	unknown := render(t, ResourceListPage(ResourceListPageProps{Items: items, Sort: "unknown"}))
+	if got := order(unknown); strings.Join(got, ",") != "Beta,Alpha,Gamma" {
+		t.Errorf("ResourceListPage unknown sort order = %v", got)
+	}
+
+	paged := render(t, ResourceListPage(ResourceListPageProps{
+		Items:             items,
+		SearchValue:       "a",
+		StatusValue:       "Draft",
+		TypeValue:         "Doc",
+		Sort:              "name",
+		SortDir:           "desc",
+		Page:              1,
+		PageSize:          2,
+		HiddenColumns:     []string{"owner"},
+		ParamPrefix:       "rl_",
+		BaseURL:           "/files?q=beta&status=draft&type=doc&range=7d#list",
+		BulkAction:        "/files/bulk",
+		SearchPlaceholder: "Find files...",
+	}))
+	form := regexp.MustCompile(`(?s)<form class="ui-block-resource-filters".*?</form>`).FindString(paged)
+	if form == "" {
+		t.Fatal("ResourceListPage filter form missing")
+	}
+	for _, want := range []string{
+		`action="/files"`,
+		`<input type="hidden" name="range" value="7d">`,
+		`<input type="hidden" name="rl_sort" value="name">`,
+		`<input type="hidden" name="rl_dir" value="desc">`,
+		`<input type="hidden" name="rl_per_page" value="2">`,
+		`<input type="hidden" name="rl_hide" value="owner">`,
+		`placeholder="Find files..."`,
+	} {
+		if !strings.Contains(form, want) {
+			t.Errorf("ResourceListPage filter form missing %q: %s", want, form)
+		}
+	}
+	for _, no := range []string{
+		`name="q" value="beta"`, `name="status" value="draft"`, `name="type" value="doc"`, `name="page"`,
+	} {
+		if strings.Contains(form, `<input type="hidden"`+no) {
+			t.Errorf("ResourceListPage filter form should not send hidden %q: %s", no, form)
+		}
+	}
+	if !strings.Contains(form, `name="q"`) || !strings.Contains(form, `value="a"`) ||
+		!strings.Contains(form, `value="Draft" selected`) || !strings.Contains(form, `value="Doc" selected`) {
+		t.Errorf("ResourceListPage filter form should keep current values: %s", form)
+	}
+	clear := regexp.MustCompile(`<a[^>]*href="([^"]+)"[^>]*>Clear</a>`).FindStringSubmatch(paged)
+	if len(clear) != 2 {
+		t.Fatal("ResourceListPage Clear link missing")
+	}
+	clearURL, err := url.Parse(stdhtml.UnescapeString(clear[1]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if clearURL.Path != "/files" || clearURL.Fragment != "list" || clearURL.Query().Has("q") || clearURL.Query().Has("status") || clearURL.Query().Has("type") {
+		t.Errorf("ResourceListPage Clear href = %q, want /files?range=7d#list without filters", clear[1])
+	}
+	if clearURL.Query().Get("range") != "7d" {
+		t.Errorf("ResourceListPage Clear href should keep other params: %q", clear[1])
+	}
+	if got := strings.Count(paged, `ui-block-table-select`); got < 3 {
+		t.Errorf("ResourceListPage paged table select cells = %d, want header plus 2 rows", got)
+	}
+	if !strings.Contains(paged, `action="/files/bulk"`) ||
+		!strings.Contains(paged, `rl_sort=name`) ||
+		!strings.Contains(paged, `rl_dir=asc`) {
+		t.Errorf("ResourceListPage paged table should use the bulk action and keep rl_ sort state:\n%s", paged)
+	}
+	if got := strings.Count(paged, `<td data-label="Name">`); got != 2 {
+		t.Errorf("ResourceListPage page 1 name cells = %d, want 2", got)
+	}
+
+	empty := render(t, ResourceListPage(ResourceListPageProps{Items: items, SearchValue: "nothing-matches"}))
+	if !strings.Contains(empty, `No resources found.`) || strings.Contains(empty, `class="ui-drawer`) {
+		t.Errorf("ResourceListPage empty filter should show the empty state and no drawers:\n%s", empty)
+	}
+	if !strings.Contains(empty, `>Clear</a>`) {
+		t.Error("ResourceListPage empty filter result should still show Clear")
+	}
+}
+
+func TestResourceListPageOptions(t *testing.T) {
+	html := render(t, ResourceListPage(ResourceListPageProps{
+		Title:       "Files",
+		Description: "All workspace files.",
+		Items: []ResourceItem{
+			{ID: "one", Name: "One", Status: "Open", Type: "Note", Selected: true, Details: []ResourceDetail{{Label: "Size", Value: "2 MB"}}},
+			{ID: "two", Name: "Two", Status: "Open", Type: "Note"},
+		},
+		HeaderActions: []templ.Component{},
+		BulkActions:   []ResourceBulkAction{{Label: "Move", Value: "move"}, {Label: "", Value: "skip"}, {Label: "Drop", Value: "drop", Destructive: true}},
+		BulkField:     "op",
+		BulkAction:    "/files/bulk",
+		BulkMethod:    "delete",
+		SelectionName: "ids",
+		Attrs:         templ.Attributes{"id": "files-page"},
+	}))
+	for _, want := range []string{
+		`id="files-page"`,
+		`<h1 class="ui-h1">Files</h1>`,
+		`All workspace files.`,
+		`>1 selected<`,
+		`name="op" value="move"`,
+		`name="op" value="drop"`,
+		`>Move</button>`,
+		`>Drop</button>`,
+		`ui-filled ui-critical`,
+		`checked`,
+		`action="/files/bulk"`,
+		`method="delete"`,
+		`name="ids"`,
+		`>Size<`,
+		`>2 MB<`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("ResourceListPage options output missing %q:\n%s", want, html)
+		}
+	}
+	for _, no := range []string{`>Export</button>`, `>New resource</button>`, `>Archive</button>`, `value="skip"`} {
+		if strings.Contains(html, no) {
+			t.Errorf("ResourceListPage options output should not contain %q:\n%s", no, html)
+		}
+	}
+	bulkTag := regexp.MustCompile(`<div class="ui-block-resource-bulk"[^>]*>`).FindString(html)
+	if bulkTag == "" || strings.Contains(bulkTag, "hidden") {
+		t.Errorf("ResourceListPage bulk bar should show with selected rows: %q", bulkTag)
+	}
+
+	empty := render(t, ResourceListPage(ResourceListPageProps{Items: []ResourceItem{}}))
+	if !strings.Contains(empty, `No resources found.`) {
+		t.Errorf("ResourceListPage empty items should show the empty table state:\n%s", empty)
+	}
+	if got := strings.Count(empty, `class="ui-drawer`); got != 0 {
+		t.Errorf("ResourceListPage empty items drawers = %d, want 0", got)
+	}
+	if strings.Contains(empty, `class="ui-block-resource-name"`) {
+		t.Error("ResourceListPage empty items should not render name triggers")
+	}
+
+	noBulk := render(t, ResourceListPage(ResourceListPageProps{
+		Items:       []ResourceItem{{ID: "one", Name: "One"}},
+		BulkActions: []ResourceBulkAction{},
+	}))
+	if strings.Contains(noBulk, `name="bulk_action"`) || !strings.Contains(noBulk, `Clear selection`) {
+		t.Errorf("ResourceListPage empty BulkActions should hide action buttons and keep Clear selection:\n%s", noBulk)
+	}
+
+	stableA := render(t, ResourceListPage(ResourceListPageProps{BaseURL: "/files?q=one#list"}))
+	stableB := render(t, ResourceListPage(ResourceListPageProps{BaseURL: "/files?q=two#list"}))
+	idA := regexp.MustCompile(`id="(ui-block-resource-table-[a-z0-9]+)"`).FindStringSubmatch(stableA)
+	idB := regexp.MustCompile(`id="(ui-block-resource-table-[a-z0-9]+)"`).FindStringSubmatch(stableB)
+	if len(idA) != 2 || len(idB) != 2 || idA[1] != idB[1] {
+		t.Errorf("ResourceListPage table id should not depend on filter query: %v %v", idA, idB)
+	}
+}
+
+func chartJSON(t *testing.T, html string) string {
+	t.Helper()
+	match := regexp.MustCompile(`data-ui-chartjs="([^"]*)"`).FindStringSubmatch(html)
+	if len(match) != 2 {
+		t.Fatalf("Chart canvas has no data attribute:\n%s", html)
+	}
+	return stdhtml.UnescapeString(match[1])
+}
+
 func TestChartVariants(t *testing.T) {
 	area := render(t, Chart(ChartProps{
 		Labels: []string{"Jan", "Feb", "Mar"},
@@ -2190,35 +2837,39 @@ func TestChartVariants(t *testing.T) {
 	}))
 	for _, want := range []string{
 		`<figure class="ui-block-chart" id="chart-1">`,
-		`ui-block-chart-plot`,
-		`role="img"`,
-		`aria-label="Chart"`,
-		`ui-block-chart-legend`,
-		`ui-block-chart-swatch ui-block-chart-tone-1`,
-		`ui-block-chart-swatch ui-block-chart-tone-2`,
-		`Desktop`,
-		`Mobile`,
-		`ui-block-chart-grid`,
-		`ui-block-chart-axis`,
-		`<span class="ui-block-chart-tick">Jan</span>`,
-		`class="ui-block-chart-area ui-block-chart-tone-1"`,
-		`class="ui-block-chart-area ui-block-chart-tone-2"`,
-		`<td>Jan</td>`,
-		`<td>Feb</td>`,
-		`<td>Mar</td>`,
-		`<td>10</td>`,
+		`class="ui-block-chart-canvas"`,
+		`<canvas data-ui-chartjs="`,
+		`role="img" aria-label="Chart"`,
+		`Chart requires JavaScript.`,
 		`class="ui-block-chart-table"`,
 		`<caption>Chart data</caption>`,
 		`<th scope="col">Label</th>`,
 		`<th scope="col">Desktop</th>`,
 		`<th scope="col">Mobile</th>`,
+		`<td>Jan</td>`,
+		`<td>Feb</td>`,
+		`<td>Mar</td>`,
+		`<td>10</td>`,
 	} {
 		if !strings.Contains(area, want) {
 			t.Errorf("Chart area output missing %q:\n%s", want, area)
 		}
 	}
-	if got := strings.Count(area, `class="ui-block-chart-area `); got != 2 {
-		t.Errorf("area paths = %d, want 2", got)
+	data := chartJSON(t, area)
+	for _, want := range []string{
+		`"kind":"area"`,
+		`"labels":["Jan","Feb","Mar"]`,
+		`"name":"Desktop","values":[10,30,20]`,
+		`"name":"Mobile","values":[5,10,15]`,
+	} {
+		if !strings.Contains(data, want) {
+			t.Errorf("Chart area data missing %q: %s", want, data)
+		}
+	}
+	for _, no := range []string{`<svg`, `ui-block-chart-plot`, `ui-block-chart-legend`, `ui-block-chart-swatch`, `ui-block-chart-grid`, `ui-block-chart-axis`} {
+		if strings.Contains(area, no) {
+			t.Errorf("Chart area output should not contain %q:\n%s", no, area)
+		}
 	}
 
 	line := render(t, Chart(ChartProps{
@@ -2228,6 +2879,9 @@ func TestChartVariants(t *testing.T) {
 		Labels:      []string{"Jan", "Feb"},
 		Series:      []ChartSeries{{Name: "Desktop", Values: []float64{1, 2}}},
 	}))
+	if strings.Contains(chartJSON(t, line), `"color"`) || strings.Contains(chartJSON(t, line), `"colors"`) {
+		t.Errorf("Chart line data should omit empty colors: %s", chartJSON(t, line))
+	}
 	for _, want := range []string{
 		`ui-block-chart-caption`,
 		`ui-block-chart-title`,
@@ -2235,14 +2889,24 @@ func TestChartVariants(t *testing.T) {
 		`ui-block-chart-description`,
 		`Monthly visitors.`,
 		`aria-label="Visitors: Monthly visitors."`,
-		`class="ui-block-chart-line ui-block-chart-tone-1"`,
 		`<caption>Visitors</caption>`,
+		`<canvas data-ui-chartjs="`,
 	} {
 		if !strings.Contains(line, want) {
 			t.Errorf("Chart line output missing %q:\n%s", want, line)
 		}
 	}
-	for _, no := range []string{`ui-block-chart-area`, `ui-block-chart-legend`, `ui-block-chart-bar`} {
+	data = chartJSON(t, line)
+	for _, want := range []string{
+		`"kind":"line"`,
+		`"labels":["Jan","Feb"]`,
+		`"name":"Desktop","values":[1,2]`,
+	} {
+		if !strings.Contains(data, want) {
+			t.Errorf("Chart line data missing %q: %s", want, data)
+		}
+	}
+	for _, no := range []string{`<svg`, `ui-block-chart-legend`, `ui-block-chart-area`, `ui-block-chart-bar`} {
 		if strings.Contains(line, no) {
 			t.Errorf("Chart line output should not contain %q:\n%s", no, line)
 		}
@@ -2251,18 +2915,49 @@ func TestChartVariants(t *testing.T) {
 	bar := render(t, Chart(ChartProps{
 		Variant: ChartBar,
 		Labels:  []string{"Q1", "Q2"},
-		Series:  []ChartSeries{{Name: "New", Values: []float64{3, 4}}},
+		Series: []ChartSeries{
+			{Name: "New", Values: []float64{3, -4}},
+			{Name: "Returning", Values: []float64{1, 2}},
+		},
 	}))
-	if got := strings.Count(bar, `class="ui-block-chart-bar `); got != 2 {
-		t.Errorf("bar rects = %d, want 2", got)
+	data = chartJSON(t, bar)
+	for _, want := range []string{
+		`"kind":"bar"`,
+		`"labels":["Q1","Q2"]`,
+		`"name":"New","values":[3,0]`,
+		`"name":"Returning","values":[1,2]`,
+	} {
+		if !strings.Contains(data, want) {
+			t.Errorf("Chart bar data missing %q: %s", want, data)
+		}
 	}
-	if !strings.Contains(bar, `class="ui-block-chart-axis ui-block-chart-axis-bar"`) {
-		t.Errorf("Chart bar output should center the axis labels:\n%s", bar)
+	if !strings.Contains(bar, `<td>0</td>`) {
+		t.Errorf("Chart bar table should clamp negative values:\n%s", bar)
 	}
-	for _, no := range []string{`ui-block-chart-line`, `ui-block-chart-area`} {
+	for _, no := range []string{`<svg`, `ui-block-chart-line`, `ui-block-chart-area`} {
 		if strings.Contains(bar, no) {
 			t.Errorf("Chart bar output should not contain %q:\n%s", no, bar)
 		}
+	}
+
+	colored := render(t, Chart(ChartProps{
+		Variant: ChartBar,
+		Labels:  []string{"Q1", "Q2", "Q3"},
+		Series: []ChartSeries{
+			{Name: "New", Color: "#123456", Colors: []string{" var(--primary) ", "", "#abcdef", "ignored"}, Values: []float64{1, 2, 3}},
+			{Name: "Returning", Color: "  ", Values: []float64{4, 5, 6}},
+		},
+	}))
+	data = chartJSON(t, colored)
+	for _, want := range []string{
+		`"name":"New","color":"#123456","colors":["var(--primary)","","#abcdef"],"values":[1,2,3]`,
+	} {
+		if !strings.Contains(data, want) {
+			t.Errorf("Chart color data missing %q: %s", want, data)
+		}
+	}
+	if strings.Contains(data, `"name":"Returning","color"`) {
+		t.Errorf("Chart blank color should be omitted: %s", data)
 	}
 
 	empty := render(t, Chart(ChartProps{}))
@@ -2270,6 +2965,9 @@ func TestChartVariants(t *testing.T) {
 		if !strings.Contains(empty, want) {
 			t.Errorf("Empty Chart output missing %q:\n%s", want, empty)
 		}
+	}
+	if strings.Contains(empty, `data-ui-chartjs`) {
+		t.Errorf("Empty Chart should not render a canvas:\n%s", empty)
 	}
 }
 
@@ -2327,6 +3025,21 @@ func tableHref(t *testing.T, html, contains string) *url.URL {
 	return nil
 }
 
+func tablePageHref(t *testing.T, html, page string) *url.URL {
+	t.Helper()
+	for _, raw := range findHrefs(html) {
+		parsed, err := url.Parse(raw)
+		if err != nil {
+			t.Fatalf("parse href %q: %v", raw, err)
+		}
+		if parsed.Query().Get("page") == page {
+			return parsed
+		}
+	}
+	t.Fatalf("no page link for page %s in:\n%s", page, html)
+	return nil
+}
+
 func TestDataTableControls(t *testing.T) {
 	rows := make([]DataRow, 5)
 	for i := range rows {
@@ -2376,6 +3089,8 @@ func TestDataTableControls(t *testing.T) {
 		`<input type="hidden" name="per_page" value="2">`,
 		`ui-block-table-heading`,
 		`ui-block-table-align-end`,
+		`aria-sort="descending"`,
+		`aria-sort="none"`,
 		`sorted descending`,
 		`aria-label="Members"`,
 		`ui-block-table-select`,
@@ -2424,6 +3139,32 @@ func TestDataTableControls(t *testing.T) {
 	if strings.Contains(pageSizeForm, `<input type="hidden" name="page"`) {
 		t.Errorf("rows-per-page form should reset the page: %s", pageSizeForm)
 	}
+	if strings.Contains(pageSizeForm, `<input type="hidden" name="per_page"`) {
+		t.Errorf("rows-per-page form should send per_page only through the select: %s", pageSizeForm)
+	}
+	for name, form := range map[string]string{"search": searchForm, "rows-per-page": pageSizeForm} {
+		for _, want := range []string{
+			`hx-get="/docs"`,
+			`hx-target="#members-table"`,
+			`hx-select="#members-table"`,
+			`hx-swap="outerHTML"`,
+			`hx-push-url="true"`,
+		} {
+			if !strings.Contains(form, want) {
+				t.Errorf("%s form missing %q: %s", name, want, form)
+			}
+		}
+	}
+	for _, want := range []string{
+		`id="members-table-search"`,
+		`id="members-table-search-submit"`,
+		`id="members-table-per-page"`,
+		`id="members-table-apply"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("DataTable controls missing stable id %q:\n%s", want, html)
+		}
+	}
 	for _, want := range []string{
 		`<input type="hidden" name="range" value="30d">`,
 		`<input type="hidden" name="sort" value="name">`,
@@ -2450,6 +3191,97 @@ func TestDataTableControls(t *testing.T) {
 	if query.Has("page") {
 		t.Errorf("sort link should reset the page: %s", sortLink.String())
 	}
+	sortAnchor := regexp.MustCompile(`<a class="ui-block-table-sort"[^>]*>`).FindString(html)
+	if sortAnchor == "" {
+		t.Fatal("sort anchor missing")
+	}
+	unescaped := stdhtml.UnescapeString(sortAnchor)
+	for _, want := range []string{
+		`id="members-table-sort-name"`,
+		`hx-target="#members-table"`,
+		`hx-select="#members-table"`,
+		`hx-swap="outerHTML"`,
+	} {
+		if !strings.Contains(unescaped, want) {
+			t.Errorf("htmx sort anchor missing %q: %s", want, sortAnchor)
+		}
+	}
+	hrefMatch := regexp.MustCompile(`href="([^"]+)"`).FindStringSubmatch(unescaped)
+	hxGetMatch := regexp.MustCompile(`hx-get="([^"]+)"`).FindStringSubmatch(unescaped)
+	hxPushMatch := regexp.MustCompile(`hx-push-url="([^"]+)"`).FindStringSubmatch(unescaped)
+	if len(hrefMatch) != 2 || len(hxGetMatch) != 2 || len(hxPushMatch) != 2 {
+		t.Fatalf("htmx sort anchor missing href or htmx URLs: %s", unescaped)
+	}
+	wantAction, _, _ := strings.Cut(stdhtml.UnescapeString(hrefMatch[1]), "#")
+	if hxGetMatch[1] != wantAction {
+		t.Errorf("htmx sort hx-get = %q, want %q: %s", hxGetMatch[1], wantAction, unescaped)
+	}
+	if hxPushMatch[1] != hrefMatch[1] {
+		t.Errorf("htmx sort hx-push-url should keep the link href: %s", unescaped)
+	}
+	withoutIDProps := DataTableProps{
+		BaseURL: "/members",
+		Columns: []DataColumn{{Key: "name", Label: "Name", Sortable: true}},
+		Rows:    rows,
+	}
+	withoutID := render(t, DataTable(withoutIDProps))
+	idMatch := regexp.MustCompile(`<div class="ui-block-table" id="(ui-block-table-[a-z0-9]+)">`).FindStringSubmatch(withoutID)
+	if len(idMatch) != 2 {
+		t.Fatalf("table without an id should get a stable generated id:\n%s", withoutID)
+	}
+	generatedID := idMatch[1]
+	for _, want := range []string{
+		`id="` + generatedID + `-sort-name"`,
+		`hx-target="#` + generatedID + `"`,
+		`hx-select="#` + generatedID + `"`,
+	} {
+		if !strings.Contains(withoutID, want) {
+			t.Errorf("generated-id table missing %q:\n%s", want, withoutID)
+		}
+	}
+	if again := render(t, DataTable(withoutIDProps)); !strings.Contains(again, `id="`+generatedID+`"`) {
+		t.Errorf("generated table id should stay stable across renders:\n%s", again)
+	}
+	otherProps := withoutIDProps
+	otherProps.BaseURL = "/other"
+	if other := render(t, DataTable(otherProps)); strings.Contains(other, `id="`+generatedID+`"`) {
+		t.Errorf("different table identity should not reuse id %q:\n%s", generatedID, other)
+	}
+
+	noBase := DataTableProps{
+		Caption: "No base",
+		Columns: []DataColumn{{Key: "name", Label: "Name", Sortable: true}},
+		Rows:    rows,
+		Search:  true,
+	}
+	noBaseHTML := render(t, DataTable(noBase))
+	noBaseIDMatch := regexp.MustCompile(`<div class="ui-block-table" id="(ui-block-table-[a-z0-9]+)">`).FindStringSubmatch(noBaseHTML)
+	if len(noBaseIDMatch) != 2 {
+		t.Fatalf("table with empty BaseURL should get a generated id:\n%s", noBaseHTML)
+	}
+	noBaseID := noBaseIDMatch[1]
+	for _, pattern := range []string{
+		`<form class="ui-block-table-search"[^>]*>`,
+		`<form class="ui-block-table-pagesize"[^>]*>`,
+	} {
+		formTag := regexp.MustCompile(pattern).FindString(noBaseHTML)
+		if formTag == "" {
+			t.Fatalf("empty-BaseURL table missing form %q:\n%s", pattern, noBaseHTML)
+		}
+		for _, want := range []string{
+			`hx-get="?"`,
+			`hx-push-url="true"`,
+			`hx-target="#` + noBaseID + `"`,
+			`hx-select="#` + noBaseID + `"`,
+		} {
+			if !strings.Contains(formTag, want) {
+				t.Errorf("empty-BaseURL form missing %q: %s", want, formTag)
+			}
+		}
+		if !strings.Contains(formTag, `action=""`) {
+			t.Errorf("empty-BaseURL form should keep an empty action for the fallback: %s", formTag)
+		}
+	}
 
 	next := tableHref(t, html, "page=3")
 	nextQuery := next.Query()
@@ -2460,8 +3292,705 @@ func TestDataTableControls(t *testing.T) {
 			t.Errorf("page link query %s = %q, want %q", key, got, want)
 		}
 	}
+	nextAnchor := regexp.MustCompile(`<a class="ui-button ui-outlined ui-small"[^>]*id="members-table-page-next"[^>]*>`).FindString(html)
+	if nextAnchor == "" {
+		t.Fatalf("next page link missing stable id:\n%s", html)
+	}
+	for _, want := range []string{
+		`href="/docs?`, `hx-target="#members-table"`,
+		`hx-select="#members-table"`,
+		`hx-swap="outerHTML"`,
+		`hx-push-url="/docs?`, `#table"`,
+	} {
+		if !strings.Contains(nextAnchor, want) {
+			t.Errorf("next page link missing %q: %s", want, nextAnchor)
+		}
+	}
 	if strings.Contains(html, `aria-disabled="true"`) {
 		t.Errorf("page 2 of 3 should enable every page link:\n%s", html)
+	}
+}
+
+func TestDataTableStateFromRequest(t *testing.T) {
+	opts := DataTableStateOptions{ParamPrefix: "t_", DefaultPageSize: 25}
+
+	req := httptest.NewRequest("GET", "/members?t_q=ada&t_sort=name&t_dir=DESC&t_page=3&t_per_page=20&t_hide=role,status,role,,%20name%20&range=30d", nil)
+	state := DataTableStateFromRequest(req, opts)
+	if state.Search != "ada" || state.Sort != "name" || state.SortDir != "desc" {
+		t.Errorf("parsed search/sort = %+v, want ada/name/desc", state)
+	}
+	if state.Page != 3 || state.PageSize != 20 {
+		t.Errorf("parsed page/size = %d/%d, want 3/20", state.Page, state.PageSize)
+	}
+	if got := strings.Join(state.HiddenColumns, ","); got != "role,status,name" {
+		t.Errorf("parsed hidden columns = %q, want role,status,name", got)
+	}
+
+	defaults := DataTableStateFromRequest(httptest.NewRequest("GET", "/members?range=30d", nil), opts)
+	if defaults.Search != "" || defaults.Sort != "" || defaults.SortDir != "asc" || defaults.Page != 1 || defaults.PageSize != 25 || len(defaults.HiddenColumns) != 0 {
+		t.Errorf("default state = %+v, want empty state with page 1, size 25 and asc dir", defaults)
+	}
+
+	invalid := DataTableStateFromRequest(httptest.NewRequest("GET", "/members?t_page=bad&t_per_page=0&t_hide=", nil), opts)
+	if invalid.Page != 1 || invalid.PageSize != 25 || len(invalid.HiddenColumns) != 0 {
+		t.Errorf("invalid state = %+v, want page 1, size 25 and no hidden columns", invalid)
+	}
+
+	plain := DataTableStateFromRequest(httptest.NewRequest("GET", "/members?q=grace&sort=name&page=2&per_page=5&hide=status", nil), DataTableStateOptions{})
+	if plain.Search != "grace" || plain.Sort != "name" || plain.Page != 2 || plain.PageSize != 5 || strings.Join(plain.HiddenColumns, ",") != "status" {
+		t.Errorf("default prefix state = %+v, want q/sort/page/size/hide parsed", plain)
+	}
+	zero := DataTableStateFromRequest(httptest.NewRequest("GET", "/members", nil), DataTableStateOptions{})
+	if zero.Page != 1 || zero.PageSize != 10 || zero.SortDir != "asc" {
+		t.Errorf("zero options state = %+v, want page 1, size 10 and asc dir", zero)
+	}
+
+	custom := DataTableStateFromRequest(httptest.NewRequest("GET", "/members?t_term=ada&t_sort=name", nil), DataTableStateOptions{ParamPrefix: "t_", SearchName: "term"})
+	if custom.Search != "ada" || custom.Sort != "name" {
+		t.Errorf("custom search name state = %+v, want search ada and sort name", custom)
+	}
+
+	if nilState := DataTableStateFromRequest(nil, opts); nilState.Page != 1 || nilState.PageSize != 25 || nilState.SortDir != "asc" {
+		t.Errorf("nil request state = %+v, want defaults", nilState)
+	}
+}
+
+func TestDataTableBaseURL(t *testing.T) {
+	opts := DataTableStateOptions{ParamPrefix: "t_", SearchName: "term"}
+	req := httptest.NewRequest("GET", "/members?range=30d&t_term=ada&t_sort=name&t_dir=desc&t_page=2&t_per_page=20&t_hide=role&t_q=keep&sort=keep&view=grid", nil)
+	if got := DataTableBaseURL(req, opts); got != "/members?range=30d&sort=keep&t_q=keep&view=grid" {
+		t.Errorf("prefixed BaseURL = %q, want /members?range=30d&sort=keep&t_q=keep&view=grid", got)
+	}
+
+	defaults := httptest.NewRequest("GET", "/members?range=30d&q=ada&sort=name&dir=desc&page=2&per_page=20&hide=role&view=grid", nil)
+	if got := DataTableBaseURL(defaults, DataTableStateOptions{}); got != "/members?range=30d&view=grid" {
+		t.Errorf("default BaseURL = %q, want /members?range=30d&view=grid", got)
+	}
+	if got := DataTableBaseURL(httptest.NewRequest("GET", "/members", nil), opts); got != "/members" {
+		t.Errorf("plain BaseURL = %q, want /members", got)
+	}
+	withFragment := httptest.NewRequest("GET", "/members?range=30d&page=2", nil)
+	withFragment.URL.Fragment = "table"
+	if got := DataTableBaseURL(withFragment, DataTableStateOptions{}); got != "/members?range=30d" {
+		t.Errorf("fragment request BaseURL = %q, want /members?range=30d", got)
+	}
+	absolute := httptest.NewRequest("GET", "http://example.com/members?page=2&range=30d", nil)
+	if got := DataTableBaseURL(absolute, DataTableStateOptions{}); got != "/members?range=30d" {
+		t.Errorf("absolute request BaseURL = %q, want /members?range=30d", got)
+	}
+	if got := DataTableBaseURL(nil, opts); got != "" {
+		t.Errorf("nil request BaseURL = %q, want empty", got)
+	}
+}
+
+func TestDataTableServerPaging(t *testing.T) {
+	rows := []DataRow{
+		{
+			ID:       "s11",
+			Cells:    map[string]templ.Component{"name": ui.Text("Row 11")},
+			Selected: true,
+			Actions:  []DataTableRowAction{{Label: "Edit", Href: "/members/s11/edit"}},
+		},
+		{ID: "s12", Cells: map[string]templ.Component{"name": ui.Text("Row 12")}},
+		{ID: "s13", Cells: map[string]templ.Component{"name": ui.Text("Row 13")}},
+	}
+	columns := []DataColumn{{Key: "name", Label: "Name", Sortable: true}}
+	html := render(t, DataTable(DataTableProps{
+		Caption:    "Members",
+		Columns:    columns,
+		Rows:       rows,
+		Total:      23,
+		Page:       2,
+		PageSize:   5,
+		Selectable: true,
+		Search:     true,
+		BaseURL:    "/members?range=30d#table",
+	}))
+
+	for _, want := range []string{
+		"Row 11",
+		"Row 12",
+		"Row 13",
+		`ui-block-table-summary">1 of 23 row(s) selected.`,
+		`ui-block-table-pageinfo">Page 2 of 5`,
+		`<option value="5" selected>5</option>`,
+		`>Actions</span>`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("server-paged DataTable missing %q:\n%s", want, html)
+		}
+	}
+	if strings.Contains(html, "ui-block-table-page-disabled") {
+		t.Errorf("page 2 of 5 should enable every page link:\n%s", html)
+	}
+	for _, check := range []struct {
+		page  string
+		query string
+		want  string
+	}{
+		{"1", "range", "30d"},
+		{"3", "range", "30d"},
+		{"5", "per_page", "5"},
+	} {
+		link := tablePageHref(t, html, check.page)
+		if got := link.Query().Get(check.query); got != check.want {
+			t.Errorf("page link %s %s = %q, want %q", check.page, check.query, got, check.want)
+		}
+	}
+
+	client := render(t, DataTable(DataTableProps{
+		Columns:  columns,
+		Rows:     rows,
+		Page:     2,
+		PageSize: 2,
+	}))
+	for _, want := range []string{
+		"Row 13",
+		`ui-block-table-pageinfo">Page 2 of 2`,
+		`ui-block-table-summary">1 of 3 row(s) selected.`,
+	} {
+		if !strings.Contains(client, want) {
+			t.Errorf("client-paged DataTable missing %q:\n%s", want, client)
+		}
+	}
+	for _, no := range []string{"Row 11", "Row 12"} {
+		if strings.Contains(client, no) {
+			t.Errorf("client-paged table should slice rows and omit %q:\n%s", no, client)
+		}
+	}
+
+	empty := render(t, DataTable(DataTableProps{
+		Columns:  columns,
+		Total:    23,
+		Page:     5,
+		PageSize: 5,
+	}))
+	for _, want := range []string{
+		"No results.",
+		`ui-block-table-summary">0 of 23 row(s) selected.`,
+		`ui-block-table-pageinfo">Page 5 of 5`,
+	} {
+		if !strings.Contains(empty, want) {
+			t.Errorf("empty server-paged DataTable missing %q:\n%s", want, empty)
+		}
+	}
+	if got := strings.Count(empty, `aria-disabled="true"`); got != 2 {
+		t.Errorf("empty server-paged disabled page links = %d, want 2", got)
+	}
+
+	clamped := render(t, DataTable(DataTableProps{
+		Columns:  columns,
+		Rows:     rows,
+		Total:    23,
+		Page:     9,
+		PageSize: 5,
+	}))
+	if !strings.Contains(clamped, `ui-block-table-pageinfo">Page 5 of 5`) {
+		t.Errorf("server-paged page past the end should clamp to page 5:\n%s", clamped)
+	}
+
+	zeroPage := render(t, DataTable(DataTableProps{
+		Columns:  columns,
+		Rows:     rows,
+		Page:     0,
+		PageSize: 2,
+	}))
+	for _, want := range []string{
+		"Row 11",
+		"Row 12",
+		`ui-block-table-pageinfo">Page 1 of 2`,
+	} {
+		if !strings.Contains(zeroPage, want) {
+			t.Errorf("client-paged page 0 missing %q:\n%s", want, zeroPage)
+		}
+	}
+	if strings.Contains(zeroPage, "Row 13") {
+		t.Errorf("client-paged page 0 should show the first page:\n%s", zeroPage)
+	}
+
+	bigTotal := int(^uint(0) >> 1)
+	big := render(t, DataTable(DataTableProps{
+		Columns:  columns,
+		Total:    bigTotal,
+		PageSize: 2,
+	}))
+	wantBig := "Page 1 of " + strconv.Itoa((bigTotal-1)/2+1)
+	if !strings.Contains(big, wantBig) {
+		t.Errorf("large server-paged total missing %q:\n%s", wantBig, big)
+	}
+}
+
+func selectionFormHTML(html string) string {
+	return regexp.MustCompile(`(?s)<form class="ui-block-table-selection"[^>]*>.*?</form>`).FindString(html)
+}
+
+func TestDataTableSelectionForm(t *testing.T) {
+	rows := []DataRow{
+		{ID: "m1", Cells: map[string]templ.Component{"name": ui.Text("Ada")}, Selected: true},
+		{ID: "m2", Cells: map[string]templ.Component{"name": ui.Text("Grace")}},
+	}
+	html := render(t, DataTable(DataTableProps{
+		Caption:    "Members",
+		Columns:    []DataColumn{{Key: "name", Label: "Name"}},
+		Rows:       rows,
+		Selectable: true,
+		SelectionForm: &DataTableSelectionForm{
+			ID:          "archive-form",
+			Action:      "/members/archive",
+			Method:      "post",
+			Name:        "member",
+			SubmitLabel: "Archive",
+			Attrs:       templ.Attributes{"hx-post": "/members/archive"},
+		},
+	}))
+	form := selectionFormHTML(html)
+	if form == "" {
+		t.Fatal("selection form missing")
+	}
+	for _, want := range []string{
+		`id="archive-form"`,
+		`action="/members/archive"`,
+		`method="post"`,
+		`hx-post="/members/archive"`,
+		`type="submit"`,
+		`>Archive</button>`,
+	} {
+		if !strings.Contains(form, want) {
+			t.Errorf("selection form missing %q: %s", want, form)
+		}
+	}
+	for _, want := range []string{
+		`name="member" value="m1" checked form="archive-form"`,
+		`name="member" value="m2" form="archive-form"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("selection DataTable missing %q:\n%s", want, html)
+		}
+	}
+	if got := strings.Count(html, `form="archive-form"`); got != 2 {
+		t.Errorf("checkbox form links = %d, want 2 row boxes only (Select all stays out):\n%s", got, html)
+	}
+}
+
+func TestDataTableSelectionFormDefaults(t *testing.T) {
+	rows := []DataRow{{ID: "a", Cells: map[string]templ.Component{"name": ui.Text("Ada")}}}
+	html := render(t, DataTable(DataTableProps{
+		Columns:       []DataColumn{{Key: "name", Label: "Name"}},
+		Rows:          rows,
+		Selectable:    true,
+		SelectionForm: &DataTableSelectionForm{Action: "/export"},
+	}))
+	form := selectionFormHTML(html)
+	match := regexp.MustCompile(`^<form class="ui-block-table-selection" id="(ui-block-table-selection-\d+)" action="/export" method="post">`).FindStringSubmatch(form)
+	if len(match) != 2 {
+		t.Fatalf("generated selection form missing or wrong defaults: %s\n%s", form, html)
+	}
+	id := match[1]
+	if !strings.Contains(html, `name="selected" value="a" form="`+id+`"`) {
+		t.Errorf("row checkbox should use the default name and generated id:\n%s", html)
+	}
+	if strings.Contains(form, `type="submit"`) {
+		t.Errorf("empty SubmitLabel should render no submit button: %s", form)
+	}
+
+	get := render(t, DataTable(DataTableProps{
+		Columns:    []DataColumn{{Key: "name", Label: "Name"}},
+		Rows:       rows,
+		Selectable: true,
+		SelectionForm: &DataTableSelectionForm{
+			ID:          "export-form",
+			Action:      "/export",
+			Method:      "get",
+			SubmitLabel: "Export",
+		},
+	}))
+	getForm := selectionFormHTML(get)
+	for _, want := range []string{
+		`<form class="ui-block-table-selection" id="export-form" action="/export" method="get">`,
+		`>Export</button>`,
+	} {
+		if !strings.Contains(getForm, want) {
+			t.Errorf("GET selection form missing %q: %s", want, getForm)
+		}
+	}
+	if !strings.Contains(get, `name="selected" value="a" form="export-form"`) {
+		t.Errorf("GET selection form should link the row box: %s", get)
+	}
+
+	for _, tc := range []struct {
+		name string
+		p    DataTableProps
+	}{
+		{"Selectable false", DataTableProps{
+			Columns: []DataColumn{{Key: "name", Label: "Name"}}, Rows: rows,
+			SelectionForm: &DataTableSelectionForm{Action: "/ignored"},
+		}},
+		{"nil SelectionForm", DataTableProps{
+			Columns: []DataColumn{{Key: "name", Label: "Name"}}, Rows: rows, Selectable: true,
+		}},
+	} {
+		out := render(t, DataTable(tc.p))
+		if strings.Contains(out, "ui-block-table-selection") || strings.Contains(out, `form="`) {
+			t.Errorf("%s should keep the boxes out of any form:\n%s", tc.name, out)
+		}
+	}
+}
+
+func tableMenuHref(t *testing.T, html, label string) *url.URL {
+	t.Helper()
+	re := regexp.MustCompile(`<a class="ui-block-table-menu-item" href="([^"]+)" aria-label="` + regexp.QuoteMeta(label) + `"[^>]*>`)
+	match := re.FindStringSubmatch(html)
+	if len(match) != 2 {
+		t.Fatalf("no column menu link labeled %q in:\n%s", label, html)
+	}
+	parsed, err := url.Parse(stdhtml.UnescapeString(match[1]))
+	if err != nil {
+		t.Fatalf("parse href %q: %v", match[1], err)
+	}
+	return parsed
+}
+
+func TestDataTableColumnVisibility(t *testing.T) {
+	columns := []DataColumn{
+		{Key: "name", Label: "Name", Sortable: true},
+		{Key: "role", Label: "Role", Sortable: true},
+		{Key: "status", Label: "Status", Sortable: true},
+	}
+	rows := []DataRow{
+		{ID: "m1", Cells: map[string]templ.Component{
+			"name":   ui.Text("Ada"),
+			"role":   ui.Text("Engineer"),
+			"status": ui.Text("Active"),
+		}},
+		{ID: "m2", Cells: map[string]templ.Component{
+			"name":   ui.Text("Grace"),
+			"role":   ui.Text("Admiral"),
+			"status": ui.Text("Away"),
+		}},
+	}
+	props := DataTableProps{
+		Caption:          "Members",
+		Columns:          columns,
+		Rows:             rows,
+		ColumnVisibility: true,
+		HiddenColumns:    []string{"role", "ghost"},
+		Search:           true,
+		SearchValue:      "ada",
+		BaseURL:          "/members?range=30d#table",
+		Sort:             "name",
+		SortDir:          "asc",
+		PageSize:         1,
+	}
+	html := render(t, DataTable(props))
+
+	match := regexp.MustCompile(`<div id="(ui-block-table-columns-\d+)" class="ui-block-table-menu" popover="auto" role="dialog" aria-label="Toggle columns">`).FindStringSubmatch(html)
+	if len(match) != 2 {
+		t.Fatalf("column menu popover missing:\n%s", html)
+	}
+	id := match[1]
+	for _, want := range []string{
+		`aria-label="Toggle columns"`,
+		`command="toggle-popover"`,
+		`commandfor="` + id + `"`,
+		`aria-controls="` + id + `"`,
+		`aria-haspopup="dialog"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("column menu missing %q:\n%s", want, html)
+		}
+	}
+
+	thead := regexp.MustCompile(`(?s)<thead>.*?</thead>`).FindString(html)
+	if strings.Contains(thead, ">Role</span>") {
+		t.Errorf("hidden Role column should not render a heading: %s", thead)
+	}
+	for _, no := range []string{"Engineer", `data-label="Role"`} {
+		if strings.Contains(html, no) {
+			t.Errorf("hidden Role column should not render %q:\n%s", no, html)
+		}
+	}
+	for _, want := range []string{`data-label="Name">Ada`, `data-label="Status">Active`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("visible column cell missing %q:\n%s", want, html)
+		}
+	}
+
+	showRole := tableMenuHref(t, html, "Show Role")
+	if showRole.Query().Has("hide") {
+		t.Errorf("showing the last hidden column should remove hide: %s", showRole)
+	}
+	for key, want := range map[string]string{"range": "30d", "sort": "name", "dir": "asc", "q": "ada", "per_page": "1"} {
+		if got := showRole.Query().Get(key); got != want {
+			t.Errorf("visibility link query %s = %q, want %q", key, got, want)
+		}
+	}
+	if showRole.Path != "/members" || showRole.Fragment != "table" {
+		t.Errorf("visibility link path/fragment = %q/%q, want /members/table", showRole.Path, showRole.Fragment)
+	}
+	if got := tableMenuHref(t, html, "Hide Name").Query().Get("hide"); got != "name,role" {
+		t.Errorf("hiding Name should send hide=name,role, got %q", got)
+	}
+	if got := tableMenuHref(t, html, "Hide Status").Query().Get("hide"); got != "role,status" {
+		t.Errorf("hiding Status should send hide=role,status, got %q", got)
+	}
+
+	sortMatch := regexp.MustCompile(`<a class="ui-block-table-sort" href="([^"]+)"[^>]*>`).FindStringSubmatch(html)
+	if len(sortMatch) != 2 {
+		t.Fatalf("sort link missing:\n%s", html)
+	}
+	columnAnchor := regexp.MustCompile(`<a class="ui-block-table-menu-item"[^>]*aria-label="Hide Status"[^>]*>`).FindString(html)
+	if columnAnchor == "" {
+		t.Fatalf("column visibility link missing:\n%s", html)
+	}
+	tableIDMatch := regexp.MustCompile(`<div class="ui-block-table" id="([^"]+)">`).FindStringSubmatch(html)
+	if len(tableIDMatch) != 2 {
+		t.Fatalf("table id missing:\n%s", html)
+	}
+	if !strings.Contains(html, `id="`+tableIDMatch[1]+`-columns-toggle"`) {
+		t.Errorf("column menu trigger missing stable id:\n%s", html)
+	}
+	if !strings.Contains(columnAnchor, `data-ui-table-columns-toggle`) {
+		t.Errorf("column visibility link missing focus marker: %s", columnAnchor)
+	}
+	for _, want := range []string{
+		`hx-get="`,
+		`hx-target="#`,
+		`hx-select="#`,
+		`hx-swap="outerHTML"`,
+		`hx-push-url="/members?`,
+	} {
+		if !strings.Contains(columnAnchor, want) {
+			t.Errorf("column visibility link missing %q: %s", want, columnAnchor)
+		}
+	}
+	sortURL, err := url.Parse(stdhtml.UnescapeString(sortMatch[1]))
+	if err != nil {
+		t.Fatalf("parse sort href: %v", err)
+	}
+	if got := sortURL.Query().Get("hide"); got != "role" {
+		t.Errorf("sort link hide = %q, want role", got)
+	}
+	searchForm := regexp.MustCompile(`(?s)<form class="ui-block-table-search".*?</form>`).FindString(html)
+	pageSizeForm := regexp.MustCompile(`(?s)<form class="ui-block-table-pagesize".*?</form>`).FindString(html)
+	for _, form := range []string{searchForm, pageSizeForm} {
+		if !strings.Contains(form, `<input type="hidden" name="hide" value="role">`) {
+			t.Errorf("table form should keep hide=role: %s", form)
+		}
+	}
+	nextMatch := regexp.MustCompile(`(?s)<a class="ui-button ui-outlined ui-small" href="([^"]+)"[^>]*>.*?Go to next page`).FindStringSubmatch(html)
+	if len(nextMatch) != 2 {
+		t.Fatalf("next page link missing:\n%s", html)
+	}
+	nextURL, err := url.Parse(stdhtml.UnescapeString(nextMatch[1]))
+	if err != nil {
+		t.Fatalf("parse next page href: %v", err)
+	}
+	if got := nextURL.Query().Get("hide"); got != "role" {
+		t.Errorf("next page link hide = %q, want role", got)
+	}
+
+	oneLeft := render(t, DataTable(DataTableProps{
+		Columns:          columns,
+		Rows:             rows,
+		ColumnVisibility: true,
+		HiddenColumns:    []string{"name", "role"},
+	}))
+	oneMenu := regexp.MustCompile(`(?s)<div id="ui-block-table-columns-\d+" class="ui-block-table-menu"[^>]*>.*?</div>`).FindString(oneLeft)
+	if !strings.Contains(oneMenu, `aria-disabled="true"`) || strings.Contains(oneMenu, `aria-label="Hide Status"`) {
+		t.Errorf("last visible column should not be hideable: %s", oneMenu)
+	}
+	for _, want := range []string{`aria-label="Show Name"`, `aria-label="Show Role"`, `data-label="Status">Active`} {
+		if !strings.Contains(oneLeft, want) {
+			t.Errorf("one-visible output missing %q:\n%s", want, oneLeft)
+		}
+	}
+
+	allHidden := render(t, DataTable(DataTableProps{
+		Columns:          columns,
+		Rows:             rows,
+		ColumnVisibility: true,
+		HiddenColumns:    []string{"name", "role", "status"},
+	}))
+	for _, want := range []string{`data-label="Name">Ada`, `data-label="Role">Engineer`, `data-label="Status">Active`} {
+		if !strings.Contains(allHidden, want) {
+			t.Errorf("all-hidden fallback missing %q:\n%s", want, allHidden)
+		}
+	}
+	if got := tableMenuHref(t, allHidden, "Hide Name").Query().Get("hide"); got != "name" {
+		t.Errorf("all-hidden fallback toggle should send hide=name, got %q", got)
+	}
+
+	plain := render(t, DataTable(DataTableProps{
+		Columns:       columns,
+		Rows:          rows,
+		HiddenColumns: []string{"role"},
+	}))
+	if strings.Contains(plain, "ui-block-table-menu") || strings.Contains(plain, `data-label="Role"`) {
+		t.Errorf("ColumnVisibility false should hide columns without a menu:\n%s", plain)
+	}
+
+	prefixed := render(t, DataTable(DataTableProps{
+		Columns:          columns,
+		Rows:             rows,
+		ColumnVisibility: true,
+		HiddenColumns:    []string{"role"},
+		ParamPrefix:      "t_",
+	}))
+	prefixedLink := tableMenuHref(t, prefixed, "Hide Name")
+	if got := prefixedLink.Query().Get("t_hide"); got != "name,role" {
+		t.Errorf("prefixed menu link t_hide = %q, want name,role", got)
+	}
+	if prefixedLink.Query().Has("hide") {
+		t.Errorf("prefixed menu link should not set bare hide: %s", prefixedLink)
+	}
+	prefixedSort := regexp.MustCompile(`<a class="ui-block-table-sort" href="([^"]+)"[^>]*>`).FindStringSubmatch(prefixed)
+	if len(prefixedSort) != 2 || !strings.Contains(stdhtml.UnescapeString(prefixedSort[1]), "t_hide=role") {
+		t.Errorf("prefixed sort link should keep t_hide=role: %v", prefixedSort)
+	}
+
+	keyless := render(t, DataTable(DataTableProps{
+		Columns:          []DataColumn{{Label: "Name"}},
+		Rows:             []DataRow{{Cells: map[string]templ.Component{"": ui.Text("Ada")}}},
+		ColumnVisibility: true,
+	}))
+	if strings.Contains(keyless, "ui-block-table-menu") || !strings.Contains(keyless, `data-label="Name">Ada`) {
+		t.Errorf("keyless columns should render without a columns menu:\n%s", keyless)
+	}
+}
+
+func TestDataTableRowActions(t *testing.T) {
+	rows := []DataRow{
+		{ID: "m1", Cells: map[string]templ.Component{"name": ui.Text("Ada")}, Actions: []DataTableRowAction{
+			{Label: "View", Href: "/members/m1", Attrs: templ.Attributes{"data-view": "m1"}},
+			{Label: "Archive", Action: "/members/m1/archive", Name: "id", Value: "m1", Attrs: templ.Attributes{"hx-post": "/members/m1/archive"}},
+			{Label: "Open", Href: "/members/m1/open", Action: "/ignored-action"},
+			{Label: "Broken"},
+			{Label: "", Href: "/skipped"},
+		}},
+		{ID: "m2", Cells: map[string]templ.Component{"name": ui.Text("Grace")}, Actions: []DataTableRowAction{
+			{Label: "Delete", Action: "/members/m2/delete", Method: "post", Destructive: true},
+		}},
+		{ID: "m3", Cells: map[string]templ.Component{"name": ui.Text("Katherine")}},
+	}
+	html := render(t, DataTable(DataTableProps{
+		Columns: []DataColumn{{Key: "name", Label: "Name"}},
+		Rows:    rows,
+		BaseURL: "/members",
+	}))
+
+	if !strings.Contains(html, `>Actions</span>`) {
+		t.Errorf("row actions column heading missing:\n%s", html)
+	}
+	popoverRe := regexp.MustCompile(`(?s)<div id="(ui-block-table-actions-\d+)" class="ui-block-table-menu" popover="auto" role="dialog" aria-label="Row actions">(.*?)</div>`)
+	popovers := popoverRe.FindAllStringSubmatch(html, -1)
+	if len(popovers) != 2 {
+		t.Fatalf("row action popovers = %d, want 2:\n%s", len(popovers), html)
+	}
+	seen := map[string]bool{}
+	for _, popover := range popovers {
+		id := popover[1]
+		if seen[id] {
+			t.Errorf("duplicate row action popover id %q", id)
+		}
+		seen[id] = true
+		for _, want := range []string{`commandfor="` + id + `"`, `aria-controls="` + id + `"`, `command="toggle-popover"`, `aria-haspopup="dialog"`} {
+			if !strings.Contains(html, want) {
+				t.Errorf("row actions trigger missing %q for %s", want, id)
+			}
+		}
+	}
+	if got := strings.Count(html, `aria-label="Row actions"`); got != 4 {
+		t.Errorf("row actions labels = %d, want 4 (2 triggers and 2 dialogs)", got)
+	}
+
+	first := popovers[0][2]
+	for _, want := range []string{
+		`href="/members/m1"`,
+		`data-view="m1"`,
+		`>View</a>`,
+		`href="/members/m1/open"`,
+		`>Open</a>`,
+		`action="/members/m1/archive"`,
+		`method="post"`,
+		`hx-post="/members/m1/archive"`,
+		`<input type="hidden" name="id" value="m1">`,
+		`<button type="submit" class="ui-block-table-menu-item">Archive</button>`,
+	} {
+		if !strings.Contains(first, want) {
+			t.Errorf("first row menu missing %q: %s", want, first)
+		}
+	}
+	for _, no := range []string{"skipped", "ignored-action", "Broken"} {
+		if strings.Contains(first, no) {
+			t.Errorf("incomplete or overridden action should be skipped, found %q: %s", no, first)
+		}
+	}
+
+	second := popovers[1][2]
+	for _, want := range []string{
+		`action="/members/m2/delete"`,
+		`method="post"`,
+		`class="ui-block-table-menu-item ui-block-table-menu-item-critical"`,
+		`>Delete</button>`,
+	} {
+		if !strings.Contains(second, want) {
+			t.Errorf("second row menu missing %q: %s", want, second)
+		}
+	}
+	if strings.Contains(second, `type="hidden"`) {
+		t.Errorf("action without Name should not render a hidden field: %s", second)
+	}
+
+	noActions := render(t, DataTable(DataTableProps{
+		Columns: []DataColumn{{Key: "name", Label: "Name"}},
+		Rows:    []DataRow{{ID: "m1", Cells: map[string]templ.Component{"name": ui.Text("Ada")}}},
+	}))
+	if strings.Contains(noActions, "ui-block-table-menu") || strings.Contains(noActions, `>Actions</span>`) {
+		t.Errorf("table without row actions should not render the actions column:\n%s", noActions)
+	}
+
+	crossPage := render(t, DataTable(DataTableProps{
+		Columns:  []DataColumn{{Key: "name", Label: "Name"}},
+		PageSize: 1,
+		Rows: []DataRow{
+			{ID: "a", Cells: map[string]templ.Component{"name": ui.Text("Ada")}},
+			{ID: "b", Cells: map[string]templ.Component{"name": ui.Text("Grace")}, Actions: []DataTableRowAction{{Label: "Edit", Href: "/members/b/edit"}}},
+		},
+	}))
+	if !strings.Contains(crossPage, `>Actions</span>`) || strings.Contains(crossPage, "Row actions") {
+		t.Errorf("Actions column should show for actions on later pages with no trigger on this page:\n%s", crossPage)
+	}
+	if got := strings.Count(crossPage, "<td"); got != 2 {
+		t.Errorf("row without actions should keep an empty actions cell, got %d cells:\n%s", got, crossPage)
+	}
+}
+
+func TestDataTableMenuCSS(t *testing.T) {
+	css := readFile(t, filepath.Join("..", "assets", "blocks.css"))
+	for _, want := range []string{
+		":where(.ui-block-table-menu-anchor:has(.ui-block-table-menu:popover-open) > .ui-icon-button)",
+		":where(.ui-block-table-menu[popover]) {",
+		"position-anchor: var(--ui-block-table-menu-anchor);",
+		":where(.ui-block-table-menu-item-critical) {",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("blocks.css missing DataTable menu rule %q", want)
+		}
+	}
+	rules := regexp.MustCompile(`(?s):where\(\.ui-block-table-menu\[popover\]\) \{[^}]*\}`).FindAllString(css, -1)
+	if len(rules) != 2 {
+		t.Fatalf("table menu popover rules = %d, want 2 (base and anchored)", len(rules))
+	}
+	if strings.Contains(rules[0], "margin") {
+		t.Errorf("base table menu rule should keep the UA popover margin: %s", rules[0])
+	}
+	for _, want := range []string{
+		"position-anchor: var(--ui-block-table-menu-anchor);",
+		"margin: 0;",
+	} {
+		if !strings.Contains(rules[1], want) {
+			t.Errorf("anchored table menu rule missing %q: %s", want, rules[1])
+		}
 	}
 }
 
@@ -2479,8 +4008,11 @@ func TestDataTableEmptyAndPrefix(t *testing.T) {
 		`0 of 0 row(s) selected.`,
 		`Page 1 of 1`,
 		`name="t_q"`,
-		`<select name="t_per_page">`,
+		`name="t_per_page"`,
 	} {
+		if !regexp.MustCompile(`<select id="ui-block-table-[a-z0-9]+-per-page" name="t_per_page">`).MatchString(empty) {
+			t.Errorf("Empty DataTable missing the prefixed rows-per-page select:\n%s", empty)
+		}
 		if !strings.Contains(empty, want) {
 			t.Errorf("Empty DataTable output missing %q:\n%s", want, empty)
 		}
@@ -2505,7 +4037,10 @@ func TestDataTableEmptyAndPrefix(t *testing.T) {
 	if got := sortLink.Query().Get("t_per_page"); got != "10" {
 		t.Errorf("prefixed per page = %q, want 10", got)
 	}
-	for _, want := range []string{`<td data-label="Name">Ada</td>`, `<select name="t_per_page">`, `Page 1 of 1`} {
+	if !regexp.MustCompile(`<select id="ui-block-table-[a-z0-9]+-per-page" name="t_per_page">`).MatchString(prefixed) {
+		t.Errorf("Prefixed DataTable missing the rows-per-page select:\n%s", prefixed)
+	}
+	for _, want := range []string{`<td data-label="Name">Ada</td>`, `Page 1 of 1`} {
 		if !strings.Contains(prefixed, want) {
 			t.Errorf("Prefixed DataTable output missing %q:\n%s", want, prefixed)
 		}
@@ -2572,6 +4107,7 @@ func TestDashboardBlock(t *testing.T) {
 	for _, want := range []string{
 		`ui-block-shell-inset`,
 		`ui-block-shell-sticky`,
+		`id="ui-block-dashboard-table"`,
 		`Acme Inc.`,
 		`Quick Create`,
 		`aria-label="Inbox"`,
@@ -2771,7 +4307,8 @@ func TestDashboardOverrides(t *testing.T) {
 		`Widgets`,
 		`Since yesterday`,
 		`Only task`,
-		`ui-block-chart-bar`,
+		`class="ui-block-chart-canvas"`,
+		`data-ui-chartjs="`,
 		`<th scope="col">One</th>`,
 		`0 of 1 row(s) selected.`,
 		`Page 1 of 1`,
@@ -2780,6 +4317,9 @@ func TestDashboardOverrides(t *testing.T) {
 		if !strings.Contains(html, want) {
 			t.Errorf("Dashboard override output missing %q:\n%s", want, html)
 		}
+	}
+	if !strings.Contains(chartJSON(t, html), `"kind":"bar"`) {
+		t.Errorf("Dashboard override chart should use the bar variant:\n%s", html)
 	}
 	for _, no := range []string{`Total Revenue`, `Cover page`, `Desktop`, `Mobile`, `name="reviewer-7"`} {
 		if strings.Contains(html, no) {

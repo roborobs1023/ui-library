@@ -1,6 +1,9 @@
 package blocks
 
-import "github.com/a-h/templ"
+import (
+	"github.com/a-h/templ"
+	ui "github.com/roborobs1023/ui-library"
+)
 
 // AuthLayoutProps configures the page-level auth layout. Children sit in the
 // centered panel. Set Image to show a cover image beside the panel on wide
@@ -99,7 +102,9 @@ type BreadcrumbItem struct {
 	Href  string
 }
 
-// NavItem configures one sidebar link or submenu parent. Icon is decorative and
+// NavItem configures one navigation link or submenu parent. Navbar uses it for
+// bar and mobile menu links, while Sidebar also uses Children for submenus.
+// Icon is decorative and
 // hidden from assistive technology. Active marks the current page. Set Open on
 // a parent with Children to open its collapsible submenu or file tree folder.
 // BadgeLabel is the accessible text for an item's Badge in SidebarFileTree.
@@ -209,6 +214,50 @@ type AppShellProps struct {
 	Attrs              templ.Attributes
 }
 
+// NavbarMenu configures the optional actions dropdown in a Navbar. Label is
+// the trigger button text and the ui.DropdownMenu accessible name, and defaults
+// to "Actions". Items are passed to ui.DropdownMenu. The menu renders in the
+// desktop bar and in the mobile drawer, each with its own generated id; avoid
+// fixed element IDs in the item Attrs because both copies contain the same
+// items.
+type NavbarMenu struct {
+	Label string
+	Items []ui.DropdownMenuItem
+}
+
+// NavbarProps configures a Navbar block. Variant selects the simple, centered
+// or action-bar layout; the zero value renders the simple layout. Brand,
+// BrandHref and BrandIcon override the brand defaults ("Acme Inc.", "#" and the
+// shared brand mark). A nil Links slice uses the default Product, Features,
+// Pricing and About links; an empty, non-nil slice hides the links. A nil
+// Actions slice uses the default Sign in and Get started buttons; an empty,
+// non-nil slice hides the actions. Actions render in the desktop bar and in
+// the mobile drawer, so avoid fixed element IDs inside them. NavLabel is the
+// navigation landmark name and defaults to "Primary". Breadcrumbs renders a
+// ui.Breadcrumb trail in a strip below the bar; nil or an empty slice hides it,
+// and BreadcrumbLabel overrides the trail's accessible name. Menu renders an
+// optional ui.DropdownMenu in the desktop bar and the mobile drawer; nil or an
+// empty Items slice hides it. MobileTitle is the mobile drawer title and
+// defaults to "Menu". ThemeToggle shows in the desktop bar and in the mobile
+// drawer unless NoThemeToggle is set. Below 48rem the links, actions, menu and
+// theme toggle move into the mobile Drawer, opened by a Menu Button. Attrs is
+// spread on the root <header>.
+type NavbarProps struct {
+	Variant         NavbarVariant
+	Brand           string
+	BrandHref       string
+	BrandIcon       templ.Component
+	Links           []NavItem
+	Actions         []templ.Component
+	Menu            *NavbarMenu
+	Breadcrumbs     []ui.BreadcrumbItem
+	BreadcrumbLabel string
+	NavLabel        string
+	MobileTitle     string
+	NoThemeToggle   bool
+	Attrs           templ.Attributes
+}
+
 // PageHeaderProps configures a page title block. Actions are aligned to the end
 // on wide screens and wrap below the text on narrow screens.
 type PageHeaderProps struct {
@@ -241,20 +290,27 @@ type EmptyStateProps struct {
 }
 
 // ChartSeries is one data series for a Chart. Values align with ChartProps
-// Labels; missing values count as zero.
+// Labels; missing values count as zero. Color sets one CSS color for the whole
+// series. Colors sets one CSS color per data point, aligned with Labels; an
+// empty entry or missing value falls back to Color, then to the default series
+// tone. CSS colors can use OPUI tokens such as var(--primary).
 type ChartSeries struct {
 	Name   string
+	Color  string
+	Colors []string
 	Values []float64
 }
 
-// ChartProps configures the server-rendered SVG chart primitive. Variant
-// selects an area, line or bar chart; the zero value renders an area chart.
-// Labels name the data points on the x axis, and Series hold the values.
-// Title and Description render in an optional figcaption; Caption names the
+// ChartProps configures the Chart.js chart primitive. Variant selects an area,
+// line or bar chart; the zero value renders an area chart. Labels name the data
+// points on the x axis, and Series hold the values. Title and Description
+// render in an optional figcaption and name the canvas. Caption names the
 // visually hidden data table and defaults to Title. LabelHeader names the first
-// table column and defaults to "Label". The data table is always rendered for
-// screen readers and as a fallback when CSS is unavailable. Attrs is spread on
-// the figure root.
+// table column and defaults to "Label". The server always renders the data
+// table for screen readers. The page must load chart.umd.min.js and chartjs.js
+// so Chart.js can draw the plot; without JavaScript the canvas shows a short
+// fallback message. Each series can set its own Color or per-point Colors. Attrs
+// is spread on the figure root.
 type ChartProps struct {
 	Variant     ChartVariant
 	Title       string
@@ -275,32 +331,117 @@ type DataColumn struct {
 	AlignEnd bool
 }
 
+// DataTableRowAction configures one item in a row action menu. Set Href to
+// render a link or Action to render a small form with a submit button;
+// Href wins when both are set. Method defaults to "post" when Action is set,
+// like ui.Form. Name and Value add one hidden field to that form. Destructive
+// colors the item with the critical tone. Attrs is spread on the link or on
+// the form.
+type DataTableRowAction struct {
+	Label       string
+	Href        string
+	Action      string
+	Method      string
+	Name        string
+	Value       string
+	Destructive bool
+	Attrs       templ.Attributes
+}
+
 // DataRow configures one DataTable row. Cells maps column Key to a component;
 // a missing key renders an empty cell. Selected checks the row selection box.
+// Actions adds a row action menu in a trailing Actions column when any row has
+// at least one valid action; empty or incomplete actions are skipped.
 type DataRow struct {
 	ID       string
 	Cells    map[string]templ.Component
 	Selected bool
+	Actions  []DataTableRowAction
+}
+
+// DataTableSelectionForm configures the optional form that submits selected
+// row IDs. ID is the form id and defaults to a unique generated id. Action and
+// Method set the form target; Method defaults to "post" when Action is set,
+// like ui.Form. Name is the shared checkbox field name and defaults to
+// "selected". SubmitLabel renders a small outlined submit button in the
+// footer; leave it empty when another control submits the form, for example a
+// toolbar button that targets ID through its form attribute. Attrs is spread
+// on the <form>. The form sits in the footer and the row checkboxes join it
+// through their HTML form attribute, so the search and rows-per-page forms
+// stay valid. The Select all box stays presentational and is not part of the
+// form.
+type DataTableSelectionForm struct {
+	ID          string
+	Action      string
+	Method      string
+	Name        string
+	SubmitLabel string
+	Attrs       templ.Attributes
+}
+
+// DataTableStateOptions configures DataTableStateFromRequest and
+// DataTableBaseURL. ParamPrefix and SearchName must match the DataTableProps
+// values they serve. DefaultPageSize is the page size when per_page is absent
+// or invalid; the zero value uses 10.
+type DataTableStateOptions struct {
+	ParamPrefix     string
+	SearchName      string
+	DefaultPageSize int
+}
+
+// DataTableState holds DataTable query state parsed from an HTTP request.
+// SortDir is "asc" or "desc", Page and PageSize are positive, and
+// HiddenColumns holds the comma-separated hide keys without blanks or
+// duplicates.
+type DataTableState struct {
+	Search        string
+	Sort          string
+	SortDir       string
+	Page          int
+	PageSize      int
+	HiddenColumns []string
 }
 
 // DataTableProps configures the shared data table. It wraps ui.Table with a
 // toolbar, an optional search form, sortable column headings, selection
 // checkboxes, paging and an empty state. Links and forms use normal URLs: set
-// BaseURL to the current page so query parameters such as range survive, and
-// pass htmx attributes through Attrs when the server swaps the table instead.
-// ParamPrefix prefixes the generated sort, dir, page, per_page and search query
-// names so two tables can share one page. SearchName defaults to "q", Page is
-// 1-based and defaults to 1, PageSize defaults to 10, EmptyText defaults to
-// "No results." and PageSizes defaults to 10, 20, 30, 40 and 50. Column labels
-// become cell data-label attributes for the stacked narrow layout. Toolbar and
-// Actions fill the left and right sides of the toolbar row.
+// BaseURL to the current page so query parameters such as range survive.
+// Sortable headings, page links, column visibility links, the search form and
+// the rows-per-page form also add htmx attributes so they swap only the table
+// and update the URL; the server may return a full page or just the table. The
+// table root uses Attrs["id"] when set, otherwise it gets a stable generated
+// id. Stable control ids restore focus after a swap, and the sorted heading
+// gets aria-sort. Use DataTableStateFromRequest and DataTableBaseURL to read
+// the table state
+// from a request. ParamPrefix prefixes the generated sort, dir, page, per_page,
+// search and hide query names so two tables can share one page. SearchName
+// defaults to "q", Page is 1-based and defaults to 1, PageSize defaults to 10,
+// EmptyText defaults to "No results." and PageSizes defaults to 10, 20, 30, 40
+// and 50. Column labels become cell data-label attributes for the stacked
+// narrow layout. Toolbar and Actions fill the left and right sides of the
+// toolbar row. Selectable adds the row checkboxes; when it is true,
+// SelectionForm adds a real form that submits the checked row IDs. Without
+// SelectionForm the boxes stay presentational and the summary counts the
+// Selected rows. ColumnVisibility adds a Columns menu to the toolbar when at
+// least one column has a Key; each item toggles one column through a link and
+// the hide query parameter, which is prefixed by ParamPrefix.
+// HiddenColumns lists column keys to hide; unknown keys are ignored, columns
+// without a Key cannot be hidden and at least one column stays visible. The
+// hide parameter is kept by sorting, paging, search and rows-per-page controls.
+// Row actions appear when any row has Actions. Set Total to the full row count
+// to use server-side paging: Rows then holds only the current page rows and
+// DataTable does not slice it. In that mode Selected counts the rows in Rows.
 type DataTableProps struct {
 	Caption           string
 	Columns           []DataColumn
 	Rows              []DataRow
+	Total             int
 	Toolbar           templ.Component
 	Actions           []templ.Component
 	Selectable        bool
+	SelectionForm     *DataTableSelectionForm
+	ColumnVisibility  bool
+	HiddenColumns     []string
 	Search            bool
 	SearchName        string
 	SearchValue       string
@@ -313,6 +454,86 @@ type DataTableProps struct {
 	PageSize          int
 	PageSizes         []int
 	EmptyText         string
+	Attrs             templ.Attributes
+}
+
+// ResourceDetail is one label and value pair in a ResourceListPage detail
+// drawer.
+type ResourceDetail struct {
+	Label string
+	Value string
+}
+
+// ResourceItem is one row in a ResourceListPage. ID is the row value submitted
+// by selection checkboxes and falls back to the row number. Description,
+// Status, Type, Owner and Updated show in the table and detail drawer, and
+// Details adds extra label and value rows to the drawer.
+type ResourceItem struct {
+	ID          string
+	Name        string
+	Description string
+	Status      string
+	Type        string
+	Owner       string
+	Updated     string
+	Details     []ResourceDetail
+	Selected    bool
+}
+
+// ResourceBulkAction configures one button in the ResourceListPage bulk action
+// bar. Value is submitted under ResourceListPageProps.BulkField with the
+// selected row IDs. Destructive colors the button with the critical tone.
+type ResourceBulkAction struct {
+	Label       string
+	Value       string
+	Destructive bool
+}
+
+// ResourceListPageProps configures the Resource List Page block. Title and
+// Description override the page header defaults, and a nil HeaderActions slice
+// uses Export and New resource buttons; an empty, non-nil slice hides them. A
+// nil Items slice uses the sample resources; an empty, non-nil slice shows the
+// empty table state. SearchValue, StatusValue and TypeValue filter items and
+// fill the filter bar; SearchName, StatusName and TypeName set the filter field
+// names (default q, status and type). A nil StatusOptions or TypeOptions slice
+// derives options from the resource values in order. Sort, SortDir, Page,
+// PageSize and HiddenColumns set the DataTable state, and BaseURL is the
+// current page URL that filter, sort, paging and bulk forms keep. ParamPrefix
+// prefixes the table query names. BulkField is the submitted bulk action field
+// name (default bulk_action), BulkAction and BulkMethod set the selection form
+// target and method (Method defaults to post), and SelectionName is the shared
+// checkbox field name (default selected). A nil BulkActions slice uses Archive
+// and Delete buttons; an empty, non-nil slice keeps the bar with only Clear
+// selection. The bar shows when row checkboxes are selected and needs the
+// library script to update its count after changes and htmx swaps. Each row
+// name opens a right-aligned detail drawer with a Close button. Attrs is spread
+// on the block root.
+type ResourceListPageProps struct {
+	Title             string
+	Description       string
+	HeaderActions     []templ.Component
+	Items             []ResourceItem
+	SearchValue       string
+	StatusValue       string
+	TypeValue         string
+	StatusOptions     []string
+	TypeOptions       []string
+	SearchName        string
+	StatusName        string
+	TypeName          string
+	SearchPlaceholder string
+	Sort              string
+	SortDir           string
+	Page              int
+	PageSize          int
+	HiddenColumns     []string
+	BaseURL           string
+	ParamPrefix       string
+	BulkField         string
+	BulkAction        string
+	BulkMethod        string
+	SelectionName     string
+	BulkActions       []ResourceBulkAction
 	Attrs             templ.Attributes
 }
 

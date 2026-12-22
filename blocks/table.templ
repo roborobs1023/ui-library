@@ -13,13 +13,14 @@ templ dataTableView(d dataTableViewData) {
 				}
 				<div class="ui-block-table-toolbar-end">
 					if d.search {
-						<form class="ui-block-table-search" role="search" method="get" action={ d.formAction }>
+						<form class="ui-block-table-search" role="search" method="get" action={ d.formAction } { d.formAttrs... }>
 							for _, field := range d.searchHidden {
 								<input type="hidden" name={ field.name } value={ field.value }/>
 							}
 							@ui.TextField(ui.TextFieldProps{
 								Label:       "Search",
 								Name:        d.searchName,
+								ID:          d.tableID + "-search",
 								Type:        "search",
 								Value:       d.searchValue,
 								Placeholder: d.searchPlaceholder,
@@ -32,8 +33,12 @@ templ dataTableView(d dataTableViewData) {
 								Type:    "submit",
 								Variant: ui.VariantOutlined,
 								Size:    ui.SizeSmall,
+								Attrs:   templ.Attributes{"id": d.tableID + "-search-submit"},
 							})
 						</form>
+					}
+					if d.columnsMenu != nil {
+						@dataTableColumnsMenu(*d.columnsMenu)
 					}
 					for _, action := range d.actions {
 						@action
@@ -43,23 +48,47 @@ templ dataTableView(d dataTableViewData) {
 		}
 		<div class="ui-block-table-scroll" role="region" aria-label={ d.regionLabel } tabindex="0">
 			@ui.Table(ui.TableProps{
-				HeadCells:  d.headCells,
-				Rows:       d.rows,
-				CellLabels: d.cellLabels,
-				Empty:      d.emptyText,
-				Attrs:      d.tableAttrs,
+				HeadCells:     d.headCells,
+				HeadCellAttrs: d.headCellAttrs,
+				Rows:          d.rows,
+				CellLabels:    d.cellLabels,
+				Empty:         d.emptyText,
+				Attrs:         d.tableAttrs,
 			})
 		</div>
 		<div class="ui-block-table-footer">
 			<p class="ui-block-table-summary">{ d.summary }</p>
+			if d.selectionForm != nil {
+				<form
+					class="ui-block-table-selection"
+					id={ d.selectionForm.id }
+					if d.selectionForm.action != "" {
+						action={ d.selectionForm.action }
+					}
+					if d.selectionForm.method != "" {
+						method={ d.selectionForm.method }
+					}
+					{ d.selectionForm.attrs... }
+				>
+					if d.selectionForm.submitLabel != "" {
+						@ui.Button(ui.ButtonProps{
+							Label:   d.selectionForm.submitLabel,
+							Type:    "submit",
+							Variant: ui.VariantOutlined,
+							Size:    ui.SizeSmall,
+						})
+					}
+				</form>
+			}
 			<div class="ui-block-table-footer-end">
-				<form class="ui-block-table-pagesize" method="get" action={ d.formAction }>
+				<form class="ui-block-table-pagesize" method="get" action={ d.formAction } { d.formAttrs... }>
 					for _, field := range d.pageSizeHidden {
 						<input type="hidden" name={ field.name } value={ field.value }/>
 					}
 					@ui.Select(ui.SelectProps{
 						Label:    "Rows per page",
 						Name:     d.perPageName,
+						ID:       d.tableID + "-per-page",
 						Selected: d.pageSize,
 						Options:  d.pageSizeOptions,
 						Small:    true,
@@ -69,6 +98,7 @@ templ dataTableView(d dataTableViewData) {
 						Type:    "submit",
 						Variant: ui.VariantOutlined,
 						Size:    ui.SizeSmall,
+						Attrs:   templ.Attributes{"id": d.tableID + "-apply"},
 					})
 				</form>
 				<p class="ui-block-table-pageinfo">{ d.pageInfo }</p>
@@ -84,7 +114,7 @@ templ dataTableView(d dataTableViewData) {
 								</li>
 							} else {
 								<li>
-									<a class="ui-button ui-outlined ui-small" href={ link.href }>
+									<a class="ui-button ui-outlined ui-small" href={ link.href } { link.attrs... }>
 										@tablePageIcon(link.kind)
 										<span class="ui-block-table-sr">{ link.label }</span>
 									</a>
@@ -101,7 +131,7 @@ templ dataTableView(d dataTableViewData) {
 templ dataTableHeadCell(h tableHeadData) {
 	<span class={ ui.Class("ui-block-table-heading", on(h.alignEnd, "ui-block-table-align-end")) }>
 		if h.sortHref != "" {
-			<a class="ui-block-table-sort" href={ h.sortHref }>
+			<a class="ui-block-table-sort" href={ h.sortHref } { h.sortAttrs... }>
 				<span>{ h.label }</span>
 				if h.sortState == "asc" {
 					@tableSortAscIcon()
@@ -123,12 +153,85 @@ templ dataTableHeadCell(h tableHeadData) {
 templ dataTableSelectCell(s tableSelectData) {
 	<span class="ui-block-table-select">
 		@ui.Checkbox(ui.CheckboxProps{
-			Label:   s.label,
-			Name:    s.name,
-			Value:   s.value,
-			Checked: s.checked,
-			Small:   true,
+			Label:      s.label,
+			Name:       s.name,
+			Value:      s.value,
+			Checked:    s.checked,
+			Small:      true,
+			InputAttrs: tableSelectInputAttrs(s.formID),
 		})
+	</span>
+}
+
+templ dataTableColumnsMenu(m tableColumnsMenuData) {
+	<span class="ui-block-table-menu-anchor" style={ "--ui-block-table-menu-anchor: --" + m.id }>
+		@ui.IconButton(ui.IconButtonProps{
+			Label:   "Toggle columns",
+			Icon:    tableColumnsIcon(),
+			Variant: ui.VariantOutlined,
+			Size:    ui.SizeSmall,
+			Attrs: templ.Attributes{
+				"id":            m.toggleID,
+				"commandfor":    m.id,
+				"command":       "toggle-popover",
+				"aria-haspopup": "dialog",
+				"aria-controls": m.id,
+			},
+		})
+		<div id={ m.id } class="ui-block-table-menu" popover="auto" role="dialog" aria-label="Toggle columns">
+			for _, item := range m.items {
+				if item.disabled {
+					<span class="ui-block-table-menu-item ui-block-table-menu-item-disabled" aria-disabled="true">
+						<span class="ui-block-table-menu-check" aria-hidden="true">
+							if item.visible {
+								@tableCheckIcon()
+							}
+						</span>
+						<span>{ item.label }</span>
+					</span>
+				} else {
+					<a class="ui-block-table-menu-item" href={ item.href } aria-label={ item.ariaLabel } { item.attrs... }>
+						<span class="ui-block-table-menu-check" aria-hidden="true">
+							if item.visible {
+								@tableCheckIcon()
+							}
+						</span>
+						<span>{ item.label }</span>
+					</a>
+				}
+			}
+		</div>
+	</span>
+}
+
+templ dataTableRowActions(a tableRowActionsData) {
+	<span class="ui-block-table-menu-anchor" style={ "--ui-block-table-menu-anchor: --" + a.id }>
+		@ui.IconButton(ui.IconButtonProps{
+			Label:   "Row actions",
+			Icon:    tableMoreIcon(),
+			Variant: ui.VariantTransparent,
+			Size:    ui.SizeSmall,
+			Attrs: templ.Attributes{
+				"commandfor":    a.id,
+				"command":       "toggle-popover",
+				"aria-haspopup": "dialog",
+				"aria-controls": a.id,
+			},
+		})
+		<div id={ a.id } class="ui-block-table-menu" popover="auto" role="dialog" aria-label="Row actions">
+			for _, item := range a.items {
+				if item.href != "" {
+					<a class={ ui.Class("ui-block-table-menu-item", on(item.destructive, "ui-block-table-menu-item-critical")) } href={ item.href } { item.attrs... }>{ item.label }</a>
+				} else {
+					<form class="ui-block-table-menu-form" method={ item.method } action={ item.action } { item.attrs... }>
+						if item.name != "" {
+							<input type="hidden" name={ item.name } value={ item.value }/>
+						}
+						<button type="submit" class={ ui.Class("ui-block-table-menu-item", on(item.destructive, "ui-block-table-menu-item-critical")) }>{ item.label }</button>
+					</form>
+				}
+			}
+		</div>
 	</span>
 }
 

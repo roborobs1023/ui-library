@@ -166,20 +166,23 @@ type ProgressProps struct {
 
 // TableProps configures a data table. Each row is a slice of cell
 // components; cells are wrapped in <td>. HeadCells optionally replaces Head
-// with rich header cells, one per column. CellLabels optionally adds a
+// with rich header cells, one per column. HeadCellAttrs optionally adds
+// attributes such as aria-sort to each header cell; each entry matches the
+// HeadCells index and empty entries are skipped. CellLabels optionally adds a
 // data-label attribute to cells for stacked layouts; each entry matches the
 // row and column index. Empty renders one full-width message row when Rows is
 // empty.
 type TableProps struct {
-	Caption    string
-	Dense      bool
-	Spacious   bool
-	Head       []string
-	HeadCells  []templ.Component
-	Rows       [][]templ.Component
-	CellLabels [][]string
-	Empty      string
-	Attrs      templ.Attributes
+	Caption       string
+	Dense         bool
+	Spacious      bool
+	Head          []string
+	HeadCells     []templ.Component
+	HeadCellAttrs []templ.Attributes
+	Rows          [][]templ.Component
+	CellLabels    [][]string
+	Empty         string
+	Attrs         templ.Attributes
 }
 
 // FormProps configures a form. Method defaults to "post" when Action is set.
@@ -272,7 +275,10 @@ type SelectProps struct {
 }
 
 // CheckboxProps configures a checkbox. Indeterminate needs the library's
-// script, which is included by Links.
+// script, which is included by Links. InputAttrs is spread on the <input>
+// after the checkbox's own attributes, for directives that belong on the
+// control itself such as form, hx-* or x-model; Attrs stays on the <label>,
+// which is the component's root.
 type CheckboxProps struct {
 	Label         string
 	Name          string
@@ -286,6 +292,7 @@ type CheckboxProps struct {
 	Spread        bool
 	Stack         bool
 	Small         bool
+	InputAttrs    templ.Attributes
 	Attrs         templ.Attributes
 }
 
@@ -518,6 +525,198 @@ type TooltipProps struct {
 	DisabledTrigger bool
 	Trigger         templ.Component
 	Attrs           templ.Attributes
+}
+
+// BreadcrumbItem is one step of a Breadcrumb. With Href set and Current
+// false, the item renders as a link; otherwise it renders as the current page
+// when it is the last item or Current is true. Ellipsis renders an ellipsis
+// with a visually hidden "More" label and ignores Label and Href. Attrs is
+// spread on the link or text element.
+type BreadcrumbItem struct {
+	Label    string
+	Href     string
+	Icon     templ.Component
+	Ellipsis bool
+	Current  bool
+	Attrs    templ.Attributes
+}
+
+// BreadcrumbProps configures a breadcrumb trail. Label overrides the nav
+// accessible name ("Breadcrumb"). Separator overrides the separator between
+// items ("/"). Attrs is spread on the root <nav>.
+type BreadcrumbProps struct {
+	Label     string
+	Separator string
+	Items     []BreadcrumbItem
+	Attrs     templ.Attributes
+}
+
+// PaginationKind is the role of a PaginationItem. The zero value is a page
+// number. Previous and Next add a chevron and default the label to "Previous"
+// and "Next"; Ellipsis renders a hidden overflow marker.
+type PaginationKind string
+
+const (
+	PaginationPage     PaginationKind = ""
+	PaginationPrevious PaginationKind = "previous"
+	PaginationNext     PaginationKind = "next"
+	PaginationEllipsis PaginationKind = "ellipsis"
+)
+
+// PaginationItem is one control of a Pagination. Href renders a link; without
+// Href the control is a button, except for Current (a span with
+// aria-current="page") and Disabled (a span with aria-disabled="true").
+// Ellipsis items ignore Label, Href, Current and Disabled. Attrs is spread on
+// the link, button or span.
+type PaginationItem struct {
+	Label    string
+	Href     string
+	Kind     PaginationKind
+	Current  bool
+	Disabled bool
+	Attrs    templ.Attributes
+}
+
+// PaginationProps configures a pagination navigation. Label overrides the nav
+// accessible name ("Pagination"). Attrs is spread on the root <nav>.
+type PaginationProps struct {
+	Label string
+	Items []PaginationItem
+	Attrs templ.Attributes
+}
+
+// KbdProps configures a keyboard key hint rendered with OPUI's ui-kbd class.
+// Text is used when no children are given; children allow rich key content.
+type KbdProps struct {
+	Text  string
+	Attrs templ.Attributes
+}
+
+// SkeletonProps configures a loading placeholder. Circle renders a round
+// placeholder. Size comes from Attrs, for example a style with inline-size
+// and block-size, or from application CSS. The element is hidden from
+// assistive technology.
+type SkeletonProps struct {
+	Circle bool
+	Attrs  templ.Attributes
+}
+
+// PopoverProps configures a click-triggered popover built on the native
+// popover API. ID is required: spread ui.PopoverTrigger(ID) on the trigger's
+// Attrs. Label sets aria-label on the popover panel; Role defaults to
+// "dialog". AlignEnd aligns the panel to the trigger's inline end. Attrs is
+// spread on the wrapper span. Content is passed as children.
+type PopoverProps struct {
+	ID       string
+	Label    string
+	Role     string
+	AlignEnd bool
+	Trigger  templ.Component
+	Attrs    templ.Attributes
+}
+
+// DropdownMenuItem is one entry of a DropdownMenu. A Separator renders a
+// horizontal rule and ignores the other fields. With Href set the entry is a
+// link, otherwise a button; a Disabled entry is a span with
+// aria-disabled="true". Shortcut renders a right-aligned key hint. Attrs is
+// spread on the entry element.
+type DropdownMenuItem struct {
+	Label     string
+	Href      string
+	Icon      templ.Component
+	Shortcut  string
+	Disabled  bool
+	Separator bool
+	Danger    bool
+	Attrs     templ.Attributes
+}
+
+// DropdownMenuProps configures a menu opened by a button using the native
+// popover API. ID is required: spread ui.DropdownMenuTrigger(ID) on the
+// trigger's Attrs. Label is the menu accessible name and defaults to "Menu".
+// AlignEnd aligns the menu to the trigger's inline end. Attrs is spread on the
+// wrapper span.
+type DropdownMenuProps struct {
+	ID       string
+	Label    string
+	AlignEnd bool
+	Trigger  templ.Component
+	Items    []DropdownMenuItem
+	Attrs    templ.Attributes
+}
+
+// CollapsibleProps configures a native <details> disclosure. Summary is the
+// trigger text; Open starts it expanded. Attrs is spread on the root <details>.
+type CollapsibleProps struct {
+	Summary string
+	Open    bool
+	Attrs   templ.Attributes
+}
+
+// ComboboxOption is one option of a Combobox.
+type ComboboxOption struct {
+	Value    string
+	Label    string
+	Disabled bool
+}
+
+// ComboboxProps configures a searchable select backed by a native popover. ID
+// is optional; a unique id is generated when empty and used for the trigger,
+// panel, search and listbox ids. Label is the accessible name ("Options").
+// Placeholder shows when no option matches Selected. Name and Selected drive
+// the hidden input that submits with a form; InputAttrs is spread on that
+// input. Disabled disables the trigger and input. Required sets aria-required
+// on the trigger; browsers do not validate hidden inputs, so validate the
+// value on the server or in form code. Attrs is spread on the root <div>.
+// ui.js filters options and handles selection and keyboard navigation.
+type ComboboxProps struct {
+	ID                string
+	Label             string
+	Name              string
+	Selected          string
+	Placeholder       string
+	SearchPlaceholder string
+	EmptyText         string
+	Options           []ComboboxOption
+	Disabled          bool
+	Required          bool
+	InputAttrs        templ.Attributes
+	Attrs             templ.Attributes
+}
+
+// ScrollAreaProps configures a scrollable container with styled scrollbars.
+// Label adds role="region" and an accessible name; the container is focusable
+// so keyboard users can scroll it. Horizontal limits scrolling to the inline
+// axis. Size the area with Attrs or application CSS. Attrs is spread on the
+// root <div>.
+type ScrollAreaProps struct {
+	Label      string
+	Horizontal bool
+	Attrs      templ.Attributes
+}
+
+// ResizablePanel is one panel of a Resizable. Content is the panel content.
+// Size is the initial share of the group; zero shares the remaining space
+// equally. Sizes are normalized to 100%. MinSize and MaxSize are percentages
+// enforced while resizing; zero MinSize means 0 and zero MaxSize means 100.
+// Attrs is spread on the panel <div>.
+type ResizablePanel struct {
+	Content templ.Component
+	Size    float64
+	MinSize float64
+	MaxSize float64
+	Attrs   templ.Attributes
+}
+
+// ResizableProps configures a group of panels separated by draggable handles.
+// Vertical stacks panels; the default lays them out horizontally. Each handle
+// between adjacent panels is a focusable separator: drag it with a pointer, or
+// use the arrow keys, Home and End when it has focus. ui.js keeps the sizes and
+// aria-valuenow in step. Attrs is spread on the root <div>.
+type ResizableProps struct {
+	Vertical bool
+	Panels   []ResizablePanel
+	Attrs    templ.Attributes
 }
 
 // SelectMenuProps configures OPUI's customisable select: a native <select>

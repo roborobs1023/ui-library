@@ -1,0 +1,9 @@
+package ui
+
+templ Skeleton(p SkeletonProps) {
+	<div
+		class={ Class("ui-skeleton", on(p.Circle, "ui-skeleton-circle")) }
+		aria-hidden="true"
+		{ p.Attrs... }
+	></div>
+}

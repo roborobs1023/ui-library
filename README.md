@@ -100,7 +100,9 @@ func main() {
 of `opui-checkbox.js`, `opui-toast.js` and `ui.js`. `ui.js` imports the two OPUI
 modules, so the script tags name the dependencies without loading them twice.
 Set `NoBlocksCSS` to omit the blocks stylesheet, or `BlocksCSSURL` to serve it
-from a CDN.
+from a CDN. `Handler` and `Assets` also include `chart.umd.min.js` and
+`chartjs.js` for the `Chart` primitive; pages that render charts load
+`chart.umd.min.js` before `chartjs.js`.
 
 `Links` defaults to the `/ui/` prefix, matching the `http.StripPrefix` above.
 If you mount the handler somewhere else, set `Path` to match:
@@ -124,13 +126,15 @@ revalidating cache policy on the bucket too, because a CDN does not use
 | Group       | Components                                                                                                                |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Actions     | `Button`, `IconButton`, `ButtonGroup`, `ToggleButton`, `ToggleGroup`                                                      |
-| Containers  | `Card`, `Accordion`, `Dialog`, `Drawer`, `DrawerHeader`, `DrawerFooter`, `Tabs`                                           |
-| Feedback    | `Callout`, `ToastManager`, `Tooltip`, `Progress`, `Spinner`                                                               |
+| Containers  | `Card`, `Accordion`, `Collapsible`, `Dialog`, `Drawer`, `DrawerHeader`, `DrawerFooter`, `Tabs`                            |
+| Feedback    | `Callout`, `ToastManager`, `Tooltip`, `Progress`, `Spinner`, `Skeleton`                                                   |
 | Display     | `Badge`, `Chip`, `Avatar`, `AvatarGroup`, `Divider`, `List`, `ListItem`, `DescriptionList`, `DescriptionItem`, `Table`    |
+| Navigation  | `Breadcrumb`, `Pagination`                                                                                                |
+| Overlays    | `Popover`, `DropdownMenu`                                                                                                 |
 | Positioning | `Anchor`                                                                                                                  |
-| Typography  | `Heading`, `Paragraph`, `Overline`, `Caption`, `HGroup`, `Blockquote`, `CodeBlock`, `RichText`, `Text`                    |
-| Forms       | `Form`, `Fieldset`, `FieldGroup`, `TextField`, `Textarea`, `Select`, `SelectMenu`, `Checkbox`, `Radio`, `Switch`, `Range` |
-| Layout      | `Document`, `Links`                                                                                                       |
+| Typography  | `Heading`, `Paragraph`, `Overline`, `Caption`, `HGroup`, `Blockquote`, `CodeBlock`, `RichText`, `Text`, `Kbd`             |
+| Forms       | `Form`, `Fieldset`, `FieldGroup`, `TextField`, `Textarea`, `Select`, `SelectMenu`, `Combobox`, `Checkbox`, `Radio`, `Switch`, `Range` |
+| Layout      | `Document`, `Links`, `ScrollArea`, `Resizable`                                                                            |
 | Theming     | `ThemeToggle`                                                                                                             |
 
 Every component takes a props struct, containers take trailing children, and
@@ -214,11 +218,16 @@ type, and children passed to a props type that renders none, fail to compile.
 | `ButtonProps` | yes | `<button>` | accepted; children too; disabled triggers get a focusable wrapper |
 | `IconButtonProps` | yes | `<button>` | accepted; disabled triggers get a focusable wrapper |
 | `ChipProps` | yes | `<a>` with `Href`, else `<div>` | accepted only with `Href`; otherwise a plain chip |
-| `ToggleButtonProps`, `TextFieldProps`, `TextareaProps`, `SelectProps`, `SelectMenuProps`, `CheckboxProps`, `RadioProps`, `SwitchProps`, `RangeProps` | yes | `<label>` (`SwitchProps` also has `InputAttrs`) | excluded; no hint on hover or focus |
-| `ButtonGroupProps`, `ToggleGroupProps`, `CardProps`, `CalloutProps`, `BadgeProps`, `AvatarProps`, `AvatarGroupProps`, `FieldGroupProps`, `TabsProps`, `ProgressProps`, `DrawerHeaderProps`, `ThemeToggleProps` | yes | `<div>` | excluded; no hint on hover |
+| `ToggleButtonProps`, `TextFieldProps`, `TextareaProps`, `SelectProps`, `SelectMenuProps`, `CheckboxProps`, `RadioProps`, `SwitchProps`, `RangeProps` | yes | `<label>` (`CheckboxProps` and `SwitchProps` also have `InputAttrs`) | excluded; no hint on hover or focus |
+| `ButtonGroupProps`, `ToggleGroupProps`, `CardProps`, `CalloutProps`, `BadgeProps`, `AvatarProps`, `AvatarGroupProps`, `FieldGroupProps`, `TabsProps`, `ProgressProps`, `DrawerHeaderProps`, `ThemeToggleProps`, `SkeletonProps` | yes | `<div>` | excluded; no hint on hover |
+| `ComboboxProps`, `ScrollAreaProps`, `ResizableProps` | yes | `<div>` | excluded; no hint on hover |
 | `ToastManagerProps` | yes, on the manager div | `<div>` | excluded; no hint on hover; its `<template>` sits beside this div |
-| `SpinnerProps`, `AnchorProps`, `TooltipProps` | yes | `<span>` | excluded; no hint on hover |
-| `AccordionProps` | yes | `<details>` | excluded; its `<summary>` showed no hint on hover |
+| `SpinnerProps`, `AnchorProps`, `TooltipProps`, `PopoverProps`, `DropdownMenuProps` | yes | `<span>` | excluded; no hint on hover |
+| `BreadcrumbProps`, `PaginationProps` | yes | `<nav>` | excluded; no `interestForElement` |
+| `KbdProps` | yes | `<kbd>` | excluded; no `interestForElement` |
+| `BreadcrumbItem`, `PaginationItem`, `DropdownMenuItem` | yes | `<a>`, `<span>` or `<button>` | excluded; item attributes only |
+| `ResizablePanel` | yes | `<div>` | excluded; item attributes only |
+| `AccordionProps`, `CollapsibleProps` | yes | `<details>` | excluded; its `<summary>` showed no hint on hover |
 | `DialogProps`, `DrawerProps` | yes | `<dialog>` | excluded; no `interestForElement` |
 | `TableProps` | yes | `<table>` | excluded; no `interestForElement` |
 | `ListProps` | yes | `<ul>` | excluded; no `interestForElement` |
@@ -233,7 +242,7 @@ type, and children passed to a props type that renders none, fail to compile.
 | `MetadataProps` | no | `<meta>` | excluded; no `Attrs` |
 | `AlpineOptions` | no | `<style>` | excluded; options for `Alpine`, which also writes `<script>` tags |
 | `AssetOptions` | no | `<link>` | excluded; options for `Links`, which also writes `<script>` tags |
-| `SelectOption`, `TabItem`, `ToastOptions` | no | none | excluded; values for other props |
+| `SelectOption`, `TabItem`, `ToastOptions`, `ComboboxOption` | no | none | excluded; values for other props |
 
 Two excluded components look like buttons. `ToggleButton` renders a `<label>`
 around a radio or checkbox input, so it follows the label rule. `ButtonGroup`
@@ -256,6 +265,189 @@ An explicit `Position` on `Tooltip` or `Anchor` is kept exactly: OPUI's
 automatic flip is off, so the placement cannot silently change. Leave
 `Position` empty to keep OPUI's default area and its flip fallbacks.
 
+## Navigation, loading and overlays
+
+`Breadcrumb` renders a `<nav aria-label="Breadcrumb">` with an ordered list.
+Each `BreadcrumbItem` with `Href` is a link unless `Current` is set. Other
+items render as a page label; items with `Current` set and the last item get
+`aria-current="page"`. Set `Ellipsis` for a hidden overflow marker, `Icon` for
+a leading icon and `Attrs` for attributes on the link or label. `Label` and
+`Separator` override the nav name and the default `/` separator:
+
+```go
+@ui.Breadcrumb(ui.BreadcrumbProps{
+	Items: []ui.BreadcrumbItem{
+		{Label: "Home", Href: "/"},
+		{Ellipsis: true},
+		{Label: "Projects", Href: "/projects"},
+		{Label: "Settings"},
+	},
+})
+```
+
+`Pagination` renders a `<nav aria-label="Pagination">` with a list of
+`PaginationItem` values. An item with `Href` is a link; without `Href` it is a
+button. `Current` renders a span with `aria-current="page"`, `Disabled` a span
+with `aria-disabled="true"`, and `PaginationEllipsis` a hidden overflow
+marker. `PaginationPrevious` and `PaginationNext` add a chevron and default the
+label to "Previous" and "Next":
+
+```go
+@ui.Pagination(ui.PaginationProps{
+	Items: []ui.PaginationItem{
+		{Kind: ui.PaginationPrevious, Href: "/items?page=1", Disabled: true},
+		{Label: "1", Href: "/items?page=1"},
+		{Label: "2", Current: true},
+		{Kind: ui.PaginationEllipsis},
+		{Label: "5", Href: "/items?page=5"},
+		{Kind: ui.PaginationNext, Href: "/items?page=3"},
+	},
+})
+```
+
+`Kbd` wraps a key name in OPUI's `ui-kbd` class. Use `Text` or pass children:
+
+```go
+@ui.Kbd(ui.KbdProps{Text: "Ctrl"})
+@ui.Kbd(ui.KbdProps{Text: "K"})
+```
+
+`Skeleton` renders an `aria-hidden` loading placeholder with the `ui-skeleton`
+class. Set `Circle` for a round placeholder, and set the size with `Attrs` or
+application CSS. The pulse turns off under `prefers-reduced-motion: reduce` and
+when `--motion: 0`:
+
+```go
+@ui.Skeleton(ui.SkeletonProps{Attrs: ui.Attrs("style", "inline-size: 12rem; block-size: 1rem")})
+@ui.Skeleton(ui.SkeletonProps{Circle: true})
+```
+
+`Popover` is a click-triggered panel built on the native `popover` attribute
+and invoker commands. `ID` is required: put `ui.PopoverTrigger(ID)` on the
+trigger's `Attrs` and pass the panel content as children. `Label` sets
+`aria-label`, `Role` defaults to `dialog`, and `AlignEnd` aligns the panel to
+the trigger's inline end. Use `ui.PopoverClose(ID)` on a button inside the
+panel:
+
+```go
+@ui.Popover(ui.PopoverProps{
+	ID:      "share-page",
+	Label:   "Share options",
+	Trigger: ui.Button(ui.ButtonProps{Label: "Share", Attrs: ui.PopoverTrigger("share-page")}),
+}) {
+	@ui.Paragraph(ui.ParagraphProps{Text: "Anyone with the link can view this page."})
+	@ui.Button(ui.ButtonProps{Label: "Close", Attrs: ui.PopoverClose("share-page")})
+}
+```
+
+`DropdownMenu` is a `role="menu"` panel opened by a button using the same
+native popover API. Put `ui.DropdownMenuTrigger(ID)` on the trigger's `Attrs`.
+Each `DropdownMenuItem` is a link with `Href`, a button without `Href`, or a
+disabled span; `Separator` renders a rule, and `Icon`, `Shortcut` and `Danger`
+style an entry. `Label` defaults to "Menu" and `AlignEnd` aligns the menu to
+the trigger's inline end. Checkbox and radio items and submenus are not
+implemented yet:
+
+```go
+@ui.DropdownMenu(ui.DropdownMenuProps{
+	ID:      "row-actions",
+	Label:   "Row actions",
+	Trigger: ui.Button(ui.ButtonProps{Label: "Actions", Attrs: ui.DropdownMenuTrigger("row-actions")}),
+	Items: []ui.DropdownMenuItem{
+		{Label: "Edit", Href: "/edit"},
+		{Label: "Duplicate", Shortcut: "Ctrl+D"},
+		{Separator: true},
+		{Label: "Delete", Danger: true},
+	},
+})
+```
+
+`ui.js` positions `Popover` and `DropdownMenu` panels inside the viewport below
+their trigger (or above it when space is short), keeps the trigger's
+`aria-expanded` in step, and repositions an open panel after an htmx swap.
+`DropdownMenu` adds ArrowUp, ArrowDown, Home and End navigation over enabled
+items, skips disabled items, and closes after an item is chosen. Escape or a
+close button returns focus to the trigger. Without JavaScript, the native
+popover still opens; CSS anchor positioning places the panel where the browser
+supports it.
+
+## Disclosure, selection, scrolling and layout
+
+`Collapsible` is a native `<details>` with a styled `<summary>` trigger. It
+needs no JavaScript: the browser opens and closes it, and `Open` sets the
+initial state. `Summary` is the trigger text; pass the content as children.
+`Attrs` is spread on the root `<details>`:
+
+```go
+@ui.Collapsible(ui.CollapsibleProps{Summary: "Advanced settings", Open: true}) {
+	@ui.Paragraph(ui.ParagraphProps{Text: "These options apply to new projects."})
+}
+```
+
+`Combobox` is a searchable select backed by a native popover. `Label` is the
+accessible name, `Name` and `Selected` drive a hidden input for normal form
+submission, and `Options` holds `ComboboxOption` values. `Placeholder` shows
+when `Selected` matches no option. `ID` is optional: a unique id is generated
+when empty and used for the trigger, panel, search and listbox. `Disabled`
+disables the trigger and input; `Required` sets `aria-required` on the trigger.
+Browsers do not validate hidden inputs, so validate the value on the server or
+in form code. `InputAttrs` is spread on the hidden input and `Attrs` on the
+root `<div>`. With `ui.js`, the panel opens near the trigger and stays inside
+the viewport, focuses the search field, filters options as you type, skips
+disabled options with ArrowUp/ArrowDown, selects with Enter or a click, and
+returns focus to the trigger on Escape or selection. A search matching no option
+shows `EmptyText`. Without `ui.js`, the native popover can open, but options do
+not filter or select:
+
+```go
+@ui.Combobox(ui.ComboboxProps{
+	ID:        "framework",
+	Label:     "Framework",
+	Name:      "framework",
+	Selected:  "go",
+	Options: []ui.ComboboxOption{
+		{Value: "go", Label: "Go"},
+		{Value: "templ", Label: "templ"},
+		{Value: "css", Label: "Open Props UI"},
+	},
+})
+```
+
+`ScrollArea` is a scroll container with thin scrollbars that follow the theme
+tokens (`scrollbar-color`, `scrollbar-width` and WebKit scrollbar rules). It is
+focusable with `tabindex="0"`, so keyboard users can scroll it with the arrow
+and Page keys. `Label` adds `role="region"` and its accessible name;
+`Horizontal` limits scrolling to the inline axis. Size it with `Attrs` or
+application CSS; it needs no JavaScript:
+
+```go
+@ui.ScrollArea(ui.ScrollAreaProps{Label: "Recent activity", Attrs: ui.Attrs("style", "block-size: 12rem")}) {
+	@activityList
+}
+```
+
+`Resizable` lays out `ResizablePanel` values in a horizontal row, or a column
+with `Vertical`. Adjacent panels have a focusable `role="separator"` handle.
+Each panel has `Content`, an initial `Size` share, and optional `MinSize` and
+`MaxSize` percentages. `Size` values are normalized to 100%; a zero `Size`
+shares the remaining space equally. With `ui.js`, drag a handle with a pointer
+or focus it and use ArrowUp/ArrowDown (vertical) or ArrowLeft/ArrowRight
+(horizontal) to move it by 2%, hold Shift for 10%, and use Home/End for the
+limits. `aria-valuenow` reports the separator position as a percentage of the
+group. Without `ui.js`, panels render at their initial sizes, but the handles do
+not move. `Attrs` is spread on the root `<div>` and each panel has its own
+`Attrs`:
+
+```go
+@ui.Resizable(ui.ResizableProps{
+	Attrs: ui.Attrs("style", "block-size: 16rem"),
+	Panels: []ui.ResizablePanel{
+		{Size: 30, MinSize: 20, Content: ui.Text("Sidebar")},
+		{Size: 70, MinSize: 30, Content: ui.Text("Editor")},
+	},
+})
+```
+
 ## Blocks
 
 The separate `blocks` package builds larger page compositions on top of the
@@ -263,10 +455,15 @@ components. It ships the shared primitives `AuthLayout`, `AuthCard`,
 `AppShell`, `PageHeader`, `StatCard`, `EmptyState`, `Chart` and `DataTable`,
 plus `Login`, `Signup`, `Sidebar` and `Dashboard` with variants for the
 official `login-01` to `login-05`, `signup-01` to `signup-05`, `sidebar-01` to
-`sidebar-16` and `dashboard-01` blocks.
+`sidebar-16` and `dashboard-01` blocks, `Navbar` with simple, centered and
+action-bar variants, a mobile drawer menu, an optional `Breadcrumb` trail and
+an optional `DropdownMenu` actions menu, and `ResourceListPage` with a
+page header, filter bar, data table, bulk action bar and detail drawers.
 Blocks use native CSS in `blocks.css`, with `ui-block-*` classes and OPUI tokens instead
-of Tailwind utilities. See [`docs/blocks.md`](docs/blocks.md) for the variant
-map, conversion rules, token map and component reference.
+of Tailwind utilities. `Chart` draws with the vendored Chart.js build, so pages
+that render charts must load `chart.umd.min.js` and `chartjs.js` from the
+library assets. See [`docs/blocks.md`](docs/blocks.md) for the variant map,
+conversion rules, token map and component reference.
 
 ## htmx 4
 
@@ -365,7 +562,14 @@ Head: ui.Alpine(ui.AlpineOptions{Plugins: []string{"morph"}})
    it), including ranges swapped in by htmx;
 6. handles tooltip click-to-pin and dismissal: a click keeps a hint open, a
    second click or Escape closes it, and it stays hidden until hover and focus
-   leave the tooltip.
+   leave the tooltip;
+7. positions `Popover` and `DropdownMenu` panels inside the viewport, keeps
+   their trigger `aria-expanded` in step, gives `DropdownMenu` arrow-key
+   navigation, and returns focus to the trigger on close or item choice,
+   including after htmx swaps;
+8. filters and selects `Combobox` options with keyboard support, and resizes
+   `Resizable` panels by pointer drag or separator keys, including after htmx
+   swaps.
 
 ```html
 <form data-ui-busy="#results" ...>
@@ -404,7 +608,8 @@ With no cookie, `ThemeClass` returns `""` and OPUI follows the operating system
 through `color-scheme: light dark`. `ThemeToggle` needs no Alpine.js: it is a
 plain checkbox and a small inline script. Without JavaScript the switch renders
 and does nothing, and the page still follows the OS. While the visitor has not
-chosen a theme, the switch also follows OS changes.
+chosen a theme, the switch also follows OS changes. The script also binds a
+switch that htmx swaps in later.
 
 ## Demo and the import example
 

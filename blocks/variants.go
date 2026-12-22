@@ -47,8 +47,18 @@ const (
 	SidebarStickyHeader        SidebarVariant = "sidebar-16"
 )
 
-// ChartVariant selects the chart drawing. It is a block primitive, not an
-// official block name.
+// NavbarVariant selects the Navbar layout. It is a block primitive, not an
+// official shadcn/ui block name.
+type NavbarVariant string
+
+const (
+	NavbarSimple    NavbarVariant = "simple"
+	NavbarCentered  NavbarVariant = "centered"
+	NavbarActionBar NavbarVariant = "action-bar"
+)
+
+// ChartVariant selects the Chart.js chart type. It is a block primitive, not
+// an official block name.
 type ChartVariant string
 
 const (

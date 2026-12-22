@@ -27,6 +27,10 @@ templ galleryPage(items []string, theme string) {
 				sectionForms())
 			@demoSection("disclosure", "Disclosure and overlays", "Accordion, tabs, native dialogs and drawers, tooltips and anchored floating content.",
 				sectionDisclosure())
+			@demoSection("primitives", "Navigation, loading and overlays", "Breadcrumb, Pagination, Kbd, Skeleton, Popover and DropdownMenu use native HTML, OPUI tokens and ui.js for menu keys and placement.",
+				sectionPrimitives())
+			@demoSection("composites", "Collapsible, Combobox, ScrollArea and Resizable", "Native disclosure, searchable selection, keyboard-scrollable content and draggable split panels.",
+				sectionComposites())
 			@demoSection("htmx", "htmx 4", "Live requests: morph swap, append, and a 422 that swaps like any other response.",
 				sectionHTMX(items))
 			@demoSection("alpine", "Alpine.js", "x-data, @click and x-show passed through Attrs; Alpine is loaded from a CDN.",
@@ -118,6 +122,8 @@ templ demoHead() {
 			block-size: calc(100% - var(--size-4));
 		}
 	</style>
+	<script src="/ui/chart.umd.min.js"></script>
+	<script type="module" src="/ui/chartjs.js"></script>
 	@ui.Alpine(ui.AlpineOptions{})
 	@ui.HTMX("")
 }
@@ -134,6 +140,7 @@ templ demoHeader() {
 				})
 			</div>
 			<div class="gallery-row">
+				@ui.ThemeToggle(ui.ThemeToggleProps{})
 				@ui.Chip(ui.ChipProps{Label: "templ components", Variant: ui.VariantTonal})
 				@ui.Chip(ui.ChipProps{Label: "native CSS", Variant: ui.VariantTonal})
 				@ui.Chip(ui.ChipProps{Label: "Open Props tokens", Variant: ui.VariantTonal})
@@ -445,6 +452,144 @@ templ sectionDisclosure() {
 			})
 		</div>
 	</div>
+}
+
+templ sectionPrimitives() {
+	<div class="gallery-grid">
+		<div class="gallery-stack">
+			@ui.Breadcrumb(ui.BreadcrumbProps{
+				Items: []ui.BreadcrumbItem{
+					{Label: "Home", Href: "#primitives"},
+					{Ellipsis: true},
+					{Label: "Components", Href: "#primitives"},
+					{Label: "Breadcrumb", Current: true},
+				},
+			})
+			@ui.Breadcrumb(ui.BreadcrumbProps{
+				Label:     "Library path",
+				Separator: "›",
+				Items: []ui.BreadcrumbItem{
+					{Label: "Library", Href: "#primitives", Icon: checkIcon()},
+					{Label: "Navigation"},
+				},
+			})
+		</div>
+		<div class="gallery-stack">
+			@ui.Pagination(ui.PaginationProps{
+				Label: "Results pages",
+				Items: []ui.PaginationItem{
+					{Kind: ui.PaginationPrevious, Href: "#primitives"},
+					{Label: "1", Href: "#primitives"},
+					{Label: "2", Current: true},
+					{Kind: ui.PaginationEllipsis},
+					{Label: "5", Href: "#primitives"},
+					{Kind: ui.PaginationNext, Href: "#primitives"},
+				},
+			})
+			@ui.Pagination(ui.PaginationProps{
+				Label: "Compact pages",
+				Items: []ui.PaginationItem{
+					{Kind: ui.PaginationPrevious, Disabled: true},
+					{Label: "1", Current: true},
+					{Kind: ui.PaginationNext, Href: "#primitives"},
+				},
+			})
+		</div>
+		<div class="gallery-stack">
+			<div class="gallery-row">
+				@ui.Kbd(ui.KbdProps{Text: "Ctrl"})
+				@ui.Kbd(ui.KbdProps{Text: "K"})
+				<span class="ui-text">Quick search</span>
+				@ui.Kbd(ui.KbdProps{Text: "Esc"})
+			</div>
+			<div class="gallery-row">
+				@ui.Skeleton(ui.SkeletonProps{Attrs: ui.Attrs("style", "inline-size: 10rem; block-size: 0.75rem")})
+				@ui.Skeleton(ui.SkeletonProps{Attrs: ui.Attrs("style", "inline-size: 6rem; block-size: 0.75rem")})
+				@ui.Skeleton(ui.SkeletonProps{Circle: true})
+			</div>
+			@ui.Skeleton(ui.SkeletonProps{Attrs: ui.Attrs("style", "inline-size: 100%; block-size: 4rem")})
+		</div>
+		<div class="gallery-row">
+			@ui.Popover(ui.PopoverProps{
+				ID:      "demo-popover",
+				Label:   "Share options",
+				Trigger: ui.Button(ui.ButtonProps{Label: "Share", Variant: ui.VariantOutlined, Attrs: ui.PopoverTrigger("demo-popover")}),
+			}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "Anyone with the link can view this page."})
+				@ui.Button(ui.ButtonProps{Label: "Close", Variant: ui.VariantTonal, Attrs: ui.PopoverClose("demo-popover")})
+			}
+			@ui.Popover(ui.PopoverProps{
+				ID:       "demo-popover-end",
+				Label:    "Align end popover",
+				AlignEnd: true,
+				Trigger:  ui.Button(ui.ButtonProps{Label: "Aligned to end", Variant: ui.VariantOutlined, Attrs: ui.PopoverTrigger("demo-popover-end")}),
+			}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "This panel aligns to the trigger's inline end."})
+			}
+			@ui.DropdownMenu(ui.DropdownMenuProps{
+				ID:       "demo-dropdown",
+				Label:    "Row actions",
+				AlignEnd: true,
+				Trigger:  ui.Button(ui.ButtonProps{Label: "Row actions", Variant: ui.VariantOutlined, Attrs: ui.DropdownMenuTrigger("demo-dropdown")}),
+				Items: []ui.DropdownMenuItem{
+					{Label: "Edit", Href: "#primitives", Icon: checkIcon()},
+					{Label: "Duplicate", Shortcut: "Ctrl+D"},
+					{Separator: true},
+					{Label: "Archive", Disabled: true},
+					{Label: "Delete", Danger: true},
+				},
+			})
+		</div>
+	</div>
+}
+
+templ sectionComposites() {
+	<div class="gallery-grid">
+		<div class="gallery-stack">
+			@ui.Collapsible(ui.CollapsibleProps{Summary: "Advanced settings", Open: true}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "These options apply to new projects."})
+			}
+			@ui.Collapsible(ui.CollapsibleProps{Summary: "Billing details"}) {
+				@ui.Paragraph(ui.ParagraphProps{Text: "Invoices are sent on the first day of each month."})
+			}
+		</div>
+		<div class="gallery-stack">
+			@ui.Combobox(ui.ComboboxProps{
+				ID:                "demo-framework",
+				Label:             "Framework",
+				Name:              "framework",
+				Selected:          "go",
+				Placeholder:       "Select framework",
+				SearchPlaceholder: "Search frameworks",
+				EmptyText:         "No frameworks found.",
+				Options: []ui.ComboboxOption{
+					{Value: "go", Label: "Go"},
+					{Value: "templ", Label: "templ"},
+					{Value: "css", Label: "Open Props UI"},
+					{Value: "htmx", Label: "htmx 4", Disabled: true},
+				},
+			})
+			@ui.Combobox(ui.ComboboxProps{
+				ID:          "demo-combobox-empty",
+				Label:       "Empty combobox",
+				Placeholder: "Nothing to pick yet",
+				EmptyText:   "No options yet.",
+			})
+		</div>
+		<div class="gallery-stack">
+			@ui.ScrollArea(ui.ScrollAreaProps{
+				Label: "Recent activity",
+				Attrs: ui.Attrs("style", "block-size: 10rem; border: 1px solid var(--border-color); border-radius: var(--radius-2); padding: var(--size-2);"),
+			}, scrollAreaDemoList())
+		</div>
+	</div>
+	@ui.Resizable(ui.ResizableProps{
+		Attrs: ui.Attrs("style", "block-size: 12rem; border: 1px solid var(--border-color); border-radius: var(--radius-2);"),
+		Panels: []ui.ResizablePanel{
+			{Size: 30, MinSize: 20, Content: ui.Card(ui.CardProps{Title: "Sidebar", Variant: ui.VariantTonal}, ui.Paragraph(ui.ParagraphProps{Text: "Drag the handle, or focus it and use the arrow keys."}))},
+			{Size: 70, MinSize: 20, Content: ui.Card(ui.CardProps{Title: "Editor", Variant: ui.VariantTonal}, ui.Paragraph(ui.ParagraphProps{Text: "Panels keep their sizes while you resize."}))},
+		},
+	})
 }
 
 templ richTooltipContent() {

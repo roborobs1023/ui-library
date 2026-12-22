@@ -1,0 +1,80 @@
+package ui
+
+templ Pagination(p PaginationProps) {
+	<nav class="ui-pagination" aria-label={ paginationLabel(p.Label) } { p.Attrs... }>
+		<ul class="ui-pagination-list">
+			for _, item := range p.Items {
+				<li class="ui-pagination-item">
+					if item.Kind == PaginationEllipsis {
+						<span class="ui-pagination-ellipsis" { item.Attrs... }>
+							<span aria-hidden="true">…</span>
+							<span class="ui-sr-only">More pages</span>
+						</span>
+					} else if item.Current {
+						<span class="ui-pagination-link ui-pagination-link-current" aria-current="page" { item.Attrs... }>
+							@paginationItemContent(item)
+						</span>
+					} else if item.Disabled {
+						<span class="ui-pagination-link ui-pagination-link-disabled" aria-disabled="true" { item.Attrs... }>
+							@paginationItemContent(item)
+						</span>
+					} else if item.Href != "" {
+						<a class="ui-pagination-link" href={ item.Href } { item.Attrs... }>
+							@paginationItemContent(item)
+						</a>
+					} else {
+						<button type="button" class="ui-pagination-link" { item.Attrs... }>
+							@paginationItemContent(item)
+						</button>
+					}
+				</li>
+			}
+		</ul>
+	</nav>
+}
+
+templ paginationItemContent(item PaginationItem) {
+	if item.Kind == PaginationPrevious {
+		@paginationPrevIcon()
+	}
+	if item.Label != "" || item.Kind == PaginationPrevious || item.Kind == PaginationNext {
+		<span class="ui-pagination-text">{ paginationItemLabel(item) }</span>
+	}
+	if item.Kind == PaginationNext {
+		@paginationNextIcon()
+	}
+}
+
+templ paginationPrevIcon() {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width="16"
+		height="16"
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="2"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		aria-hidden="true"
+	>
+		<path d="m15 18-6-6 6-6"/>
+	</svg>
+}
+
+templ paginationNextIcon() {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width="16"
+		height="16"
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="2"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		aria-hidden="true"
+	>
+		<path d="m9 18 6-6-6-6"/>
+	</svg>
+}

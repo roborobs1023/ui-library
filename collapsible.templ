@@ -1,0 +1,16 @@
+package ui
+
+templ Collapsible(p CollapsibleProps, children ...templ.Component) {
+	<details class="ui-collapsible" open?={ p.Open } { p.Attrs... }>
+		<summary class="ui-collapsible-trigger">{ p.Summary }</summary>
+		<div class="ui-collapsible-content">
+			if len(children) > 0 {
+				for _, child := range children {
+					@child
+				}
+			} else {
+				{ children... }
+			}
+		</div>
+	</details>
+}

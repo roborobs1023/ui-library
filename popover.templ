@@ -1,0 +1,34 @@
+package ui
+
+templ Popover(p PopoverProps, children ...templ.Component) {
+	<span
+		class={ Class("ui-popover-anchor", on(p.AlignEnd, "ui-popover-align-end")) }
+		if p.ID != "" {
+			style={ popoverAnchorStyle(p.ID) }
+		}
+		{ p.Attrs... }
+	>
+		if p.Trigger != nil {
+			@p.Trigger
+		}
+		<div
+			class="ui-popover"
+			if p.ID != "" {
+				id={ p.ID }
+			}
+			popover="auto"
+			role={ popoverRole(p.Role) }
+			if p.Label != "" {
+				aria-label={ p.Label }
+			}
+		>
+			if len(children) > 0 {
+				for _, child := range children {
+					@child
+				}
+			} else {
+				{ children... }
+			}
+		</div>
+	</span>
+}

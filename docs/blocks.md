@@ -6,7 +6,11 @@ the `Login` and `Signup` blocks for the official `login-01` to `login-05` and
 `signup-01` to `signup-05` variants. Phase 2 adds the `AppShell` and `Sidebar`
 primitives and the `sidebar-01` to `sidebar-16` variants. Phase 3 adds the
 `Chart` and `DataTable` primitives and the `Dashboard` block for
-`dashboard-01`.
+`dashboard-01`. The `Navbar` block adds simple, centered and action-bar
+layouts with a mobile drawer menu, optional breadcrumb trail and optional
+actions dropdown, built from `Drawer`, `Button`, `ThemeToggle`, `Breadcrumb`
+and `DropdownMenu`. The `ResourceListPage` block composes a page header, filter bar,
+`DataTable`, bulk action bar and detail drawers.
 
 ```go
 import blocks "github.com/roborobs1023/ui-library/blocks"
@@ -22,7 +26,8 @@ import blocks "github.com/roborobs1023/ui-library/blocks"
 | `AssetOptions.BlocksCSSURL` | Serve `blocks.css` from another URL |
 | `AssetOptions.NoBlocksCSS` | Do not emit the `blocks.css` link tag |
 
-`ui.Handler()` and `ui.Assets()` serve `blocks.css` like the other files.
+`ui.Handler()` and `ui.Assets()` serve `blocks.css` and the Chart.js files
+(`chart.umd.min.js` and `chartjs.js`) like the other assets.
 
 ## Primitives
 
@@ -31,12 +36,14 @@ import blocks "github.com/roborobs1023/ui-library/blocks"
 | `AuthLayout` | `<div class="ui-block-auth">` | Centers an auth panel and adds an optional image or placeholder panel on wide screens |
 | `AuthCard` | `<section class="ui-block-auth-card">` | Card with a page heading, description, body and footer slot; `Plain` removes the card surface and `Centered` centers the header |
 | `AppShell` | `<div class="ui-block-shell">` | Shared page shell with a sidebar slot, optional right sidebar, breadcrumbs, header actions, sticky header, sticky site header, inset content and mobile drawer |
+| `Navbar` | `<header class="ui-block-navbar">` | Page navigation bar with simple, centered or action-bar layout, links, actions, optional breadcrumb trail and dropdown menu, and a mobile drawer menu |
 | `Sidebar` | `<div class="ui-block-shell">` or `<div class="ui-block-sidebar-dialog">` | Sidebar block with the shared navigation panel, optional icon rail, inset shell, right sidebar, popover actions, file tree, calendar sidebar or settings dialog, footer and right-panel slots, `AppShell` and default placeholder content |
 | `PageHeader` | `<header class="ui-block-page-header">` | Page title, description and wrapping actions |
 | `StatCard` | `<article class="ui-block-stat">` | Label, value, trend, optional description and decorative icon |
 | `EmptyState` | `<section class="ui-block-empty">` | Decorative icon, title, description and action buttons |
-| `Chart` | `<figure class="ui-block-chart">` | Server-rendered SVG area, line or bar chart with a legend and a visually hidden data table |
+| `Chart` | `<figure class="ui-block-chart">` | Chart.js area, line or bar chart on a canvas with a legend, hover tooltip and visually hidden data table |
 | `DataTable` | `<div class="ui-block-table">` | `ui.Table` wrapper with toolbar, search, sortable headings, selection, paging and empty state |
+| `ResourceListPage` | `<div class="ui-block-resource">` | Page header, filter bar, `DataTable`, bulk action bar and right-aligned detail drawers |
 | `Dashboard` | `<div class="ui-block-shell">` | The official `dashboard-01` block: inset sidebar, sticky header, stat cards, chart and data table |
 
 Every props struct ends with `Attrs templ.Attributes`. Slots and actions take
@@ -62,6 +69,85 @@ Every props struct ends with `Attrs templ.Attributes`. Slots and actions take
 is set or `Media` is true. Set `Media` to show a styled placeholder when no
 image URL is available. `ImageAlt` is required when the image carries meaning;
 leave it empty for a decorative image.
+
+## Navbar block
+
+`Navbar` renders a page navigation bar. Above `48rem` the links, actions,
+optional `DropdownMenu` and `ThemeToggle` show in the bar. Below `48rem` they
+move into a mobile `Drawer`, opened by a `Menu` `Button` in the bar. The mobile
+drawer also contains the `ThemeToggle`, the same actions and the same menu, so
+avoid fixed element IDs inside `Actions` and `Menu.Items`; the block renders
+them twice. An optional `Breadcrumbs` trail renders with `ui.Breadcrumb` in a
+strip below the bar.
+
+```go
+@blocks.Navbar(blocks.NavbarProps{
+	Variant:   blocks.NavbarCentered,
+	Brand:     "Acme Inc.",
+	BrandHref: "/",
+	Links: []blocks.NavItem{
+		{Title: "Product", Href: "/product", Active: true},
+		{Title: "Pricing", Href: "/pricing"},
+	},
+	Actions: []templ.Component{
+		ui.Button(ui.ButtonProps{Label: "Sign in", Variant: ui.VariantText}),
+		ui.Button(ui.ButtonProps{Label: "Get started", Variant: ui.VariantFilled, Color: ui.ColorPrimary}),
+	},
+	Breadcrumbs: []ui.BreadcrumbItem{
+		{Label: "Home", Href: "/"},
+		{Label: "Components", Href: "/components"},
+		{Label: "Navbar", Current: true},
+	},
+	Menu: &blocks.NavbarMenu{
+		Label: "Account",
+		Items: []ui.DropdownMenuItem{
+			{Label: "Profile", Href: "/profile"},
+			{Separator: true},
+			{Label: "Sign out", Href: "/logout", Danger: true},
+		},
+	},
+})
+```
+
+### Navbar variants
+
+| Constant | Value | Layout |
+| --- | --- | --- |
+| `NavbarSimple` | `simple` | Brand and links on the left, theme toggle, actions and the mobile Menu button on the right |
+| `NavbarCentered` | `centered` | Links centered between the brand and the actions |
+| `NavbarActionBar` | `action-bar` | Links styled as compact action buttons in the bar |
+
+The zero value renders `NavbarSimple`. An unknown variant also renders
+`NavbarSimple`. The mobile layout is the same for all three variants.
+
+### Navbar props
+
+| Field | Effect |
+| --- | --- |
+| `Variant` | Selects the layout; the zero value renders `simple` |
+| `Brand`, `BrandHref`, `BrandIcon` | Brand name (default `Acme Inc.`), link (default `#`) and decorative mark (default shared brand icon) |
+| `Links` | `NavItem` links for the bar and mobile drawer; `nil` uses Product, Features, Pricing and About, an empty non-nil slice hides them |
+| `NavLabel` | Navigation landmark name (default `Primary`) |
+| `Actions` | Components shown in the bar and mobile drawer; `nil` uses Sign in and Get started buttons, an empty non-nil slice hides them |
+| `Menu` | Optional `*NavbarMenu` rendered with `ui.DropdownMenu` in the desktop bar and mobile drawer; `nil` or empty `Items` hides it |
+| `Breadcrumbs` | Optional `[]ui.BreadcrumbItem` trail rendered with `ui.Breadcrumb` in a strip below the bar; `nil` or empty hides it |
+| `BreadcrumbLabel` | Accessible name for the breadcrumb navigation (default `Breadcrumb`) |
+| `MobileTitle` | Mobile drawer title (default `Menu`) |
+| `NoThemeToggle` | Hide the `ThemeToggle` in both the bar and the mobile drawer |
+| `Attrs` | Spread on the root `<header>` |
+
+`NavbarMenu` takes `Label` (trigger text and menu accessible name, default
+`Actions`) and `Items []ui.DropdownMenuItem`. The menu trigger is a small
+outlined `ui.Button` with a chevron; the menu panel aligns to its inline end.
+The block generates a unique id for each menu copy, so the desktop and mobile
+menus do not collide. Breadcrumb items use `ui.BreadcrumbItem`: `Href`,
+`Label`, `Icon`, `Ellipsis`, `Current` and `Attrs`.
+
+Links use `NavItem.Title`, `Href`, `Icon`, `Badge` and `Active`; an active link
+sets `aria-current="page"`. The mobile drawer is a native `ui.Drawer` with title
+`MobileTitle`, and its closed state is hidden from focus and assistive
+technology. If `Links`, `Actions`, `Menu` and the theme toggle are all empty,
+the block hides the Menu button and the drawer too.
 
 ## Login and signup blocks
 
@@ -356,7 +442,9 @@ JavaScript.
 ## Chart and data table primitives
 
 `Chart` and `DataTable` are reusable primitives behind the dashboard block.
-Both are server-rendered and keep their controls as normal links and forms.
+`Chart` renders a canvas and a hidden data table on the server, then draws the
+plot with Chart.js in the browser. `DataTable` is server-rendered and keeps its
+controls as normal links and forms.
 
 ```go
 @blocks.Chart(blocks.ChartProps{
@@ -364,8 +452,12 @@ Both are server-rendered and keep their controls as normal links and forms.
 	Title:   "Quarterly customers",
 	Labels:  []string{"Q1", "Q2", "Q3", "Q4"},
 	Series: []blocks.ChartSeries{
-		{Name: "New", Values: []float64{320, 410, 380, 520}},
-		{Name: "Returning", Values: []float64{210, 260, 300, 340}},
+		{
+			Name:   "New",
+			Colors: []string{"var(--primary)", "var(--warning)", "var(--success)", "var(--info)"},
+			Values: []float64{320, 410, 380, 520},
+		},
+		{Name: "Returning", Color: "var(--text-muted)", Values: []float64{210, 260, 300, 340}},
 	},
 })
 
@@ -386,52 +478,74 @@ Both are server-rendered and keep their controls as normal links and forms.
 
 ### Chart
 
-`Chart` draws a server-rendered SVG chart. `ChartArea` renders stacked areas,
+`Chart` draws a Chart.js chart on a canvas. `ChartArea` renders stacked areas,
 `ChartLine` renders lines and `ChartBar` renders grouped bars. The zero
-`Variant` renders an area chart. Series tones map to OPUI colors: the first
-four series use `--primary`, `--warning`, `--success` and `--info`; later
-series reuse the fourth tone. A legend shows when there is more than one
-series. The x axis shows up to six labels in an HTML row below the plot, so
-they keep their size at narrow widths, and four horizontal grid lines use the
-shared block border token. Empty labels or series render `No chart
-data.`
+`Variant` renders an area chart. The page must load the vendored
+`chart.umd.min.js` and `chartjs.js` assets from the library, or serve them
+yourself; the demo page loads `/ui/chart.umd.min.js` and `/ui/chartjs.js`.
+
+`chartjs.js` reads the server-rendered JSON from the canvas `data-ui-chartjs`
+attribute and creates the Chart.js chart. Chart.js draws the axes, a clickable
+legend and a tooltip on hover or tap. The tooltip shows the label, each series
+value and the total for multi-series charts. Series tones map to OPUI colors:
+the first four series use `--primary`, `--warning`, `--success` and `--info`;
+later series repeat these colors. Set `Color` on a `ChartSeries` to use one
+CSS color for the whole series. Set `Colors` to use one CSS color per data
+point, aligned with `Labels`; an empty or missing entry falls back to `Color`,
+then to the default series tone. On line and area charts, a per-point color
+also colors the line segment that starts at that point. Both fields accept any
+CSS color, including OPUI tokens such as `var(--primary)`. The script resolves
+the block and OPUI color tokens for the current light or dark theme. It rebuilds the chart colors
+when the theme class on `<html>` changes and initializes new canvases after an
+htmx swap. When the user prefers reduced motion, charts do not animate. Empty
+labels or series render `No chart data.`
 
 | Field | Effect |
 | --- | --- |
 | `Variant` | `ChartArea`, `ChartLine` or `ChartBar`; the zero value renders an area chart |
-| `Title`, `Description` | Optional `figcaption` text and the default SVG accessible name |
+| `Title`, `Description` | Optional `figcaption` text and the default canvas accessible name |
 | `Caption` | Table caption for the hidden data table; defaults to `Title`, then `Chart data` |
 | `LabelHeader` | First header cell of the hidden data table; defaults to `Label` |
 | `Labels` | X-axis labels for each data point |
-| `Series` | Typed `ChartSeries` values with `Name` and `Values`; missing values count as zero |
+| `Series` | Typed `ChartSeries` values with `Name` and `Values`; missing or negative values count as zero. Optional `Color` sets the series color and `Colors` sets a color for each data point |
 | `Attrs` | Spread on the `<figure>` root |
 
-The chart always renders a real data table in a visually hidden
+The server always renders a real data table in a visually hidden
 `ui-block-chart-table` wrapper. It has a caption, a header row and one row per
-label with each series value, so screen readers get the same data as the SVG.
-The SVG has `role="img"` and an `aria-label` from `Title` and `Description`.
-Use the hidden table as the visible fallback when CSS is unavailable.
+label with each series value, so screen readers get the same data as the
+chart. The canvas has `role="img"` and an `aria-label` from `Title` and
+`Description`. Chart.js 4.6.3 is vendored at `assets/chart.umd.min.js` (MIT,
+about 222 KB). The plot is drawn in the browser and needs JavaScript; without
+it the canvas shows `Chart requires JavaScript.` and the data table remains
+available.
 
 ### DataTable
 
 `DataTable` wraps `ui.Table` with a toolbar, an optional search form, sortable
 column headings, a selection checkbox column, a rows-per-page form, a
 page summary and first, previous, next and last page links. It slices `Rows`
-to the current page and counts selected rows across all rows.
+to the current page and counts selected rows across all rows. Set `Total` to a
+positive full row count to use server-side paging: `Rows` then holds only the
+current page and `DataTable` does not slice it.
 
 All controls use normal GET urls, so they work without scripts or with htmx
 swaps. `BaseURL` is the current page url: its path, query string and fragment
-are kept in generated links and as hidden form fields. `ParamPrefix` prefixes
-the generated query names (`sort`, `dir`, `page`, `per_page` and the search
-name, which defaults to `q`), so two tables can share one page. Sortable
-headings link to ascending order on a new column and toggle the current
-column; sorting resets the page to 1. Page links keep the current search, sort
-and page size. The rows-per-page form and the search form reset the page to 1.
-The rows-per-page form keeps the search, sort and direction, and the search
-form keeps the sort, direction and page size. The footer has an `Apply` submit
-button, so the select works without JavaScript; with htmx, swap the table from
-`Attrs` or submit the forms normally. A table with no rows renders `EmptyText`
-in one full-width cell.
+are kept in generated links and as hidden form fields. An empty `BaseURL` still
+works: forms use `?` and swap only the table when htmx is loaded.
+`ParamPrefix` prefixes the generated query names (`sort`, `dir`, `page`,
+`per_page`, `hide` and the search name, which defaults to `q`), so two tables
+can share one page. Sortable headings link to ascending order on a new column
+and toggle the current column; sorting resets the page to 1 and the sorted
+heading gets `aria-sort` (`ascending`, `descending` or `none`). Page links keep
+the current search, sort and page size. The rows-per-page form and the search
+form reset the page to 1. The rows-per-page form keeps the search, sort and
+direction, and the search form keeps the sort, direction and page size. The
+footer has an `Apply` submit button, so the select works without JavaScript.
+With htmx loaded, sortable headings, page links, column visibility links, the
+search form and the rows-per-page form swap only the table and update the URL;
+the server may return a full page or just the table. Stable control ids restore
+focus after a swap. A table with no rows renders `EmptyText` in one full-width
+cell.
 
 When the table wrapper is 36rem wide or narrower, a container query stacks
 each row into a bordered card. Each cell shows its column `Label` before the
@@ -445,29 +559,70 @@ and in narrow cards.
 | --- | --- |
 | `Caption` | Accessible name for the scroll region and the table; nothing visible is added |
 | `Columns` | Typed `DataColumn` values with `Key`, `Label`, `Sortable` and `AlignEnd` |
-| `Rows` | Typed `DataRow` values with `ID`, a `Cells` map keyed by column `Key`, and `Selected` |
+| `Rows` | Typed `DataRow` values with `ID`, a `Cells` map keyed by column `Key`, `Selected` and optional `Actions` |
+| `Total` | Full row count for server-side paging; when zero, `Rows` is sliced to the page |
 | `Toolbar`, `Actions` | Components on the start and end of the toolbar row; for example view tabs or action buttons |
-| `Selectable` | Adds a selection checkbox column with `Select all` and `Select row` labels; `Selected` sets the checked state and the summary counts selected rows across all rows. The boxes are presentational and not tied to a form |
+| `Selectable` | Adds a selection checkbox column with `Select all` and `Select row` labels; `Selected` sets the checked state and the summary counts selected rows across all rows |
+| `SelectionForm` | When `Selectable` is true, adds a real footer form that submits checked row IDs; row boxes join it through the HTML `form` attribute. `ID` defaults to a unique generated id, `Action` and `Method` set the target (method defaults to `post`), `Name` is the shared field name (default `selected`), `SubmitLabel` adds a small submit button, and `Attrs` is spread on the form. Without it the boxes stay presentational |
+| `ColumnVisibility`, `HiddenColumns` | `ColumnVisibility` adds a Columns menu when a column has a `Key`; each item toggles one column through the prefixed `hide` parameter. `HiddenColumns` lists keys to hide, unknown keys are ignored, columns without a `Key` cannot be hidden and at least one column stays visible |
 | `Search` | Adds a GET search form with a labeled `search` input and an icon submit button |
 | `SearchName`, `SearchValue`, `SearchPlaceholder` | Search field name (default `q`, then prefixed), current value and placeholder |
 | `BaseURL` | Current page url that links and forms keep |
-| `ParamPrefix` | Prefix for the `sort`, `dir`, `page`, `per_page` and search query names |
+| `ParamPrefix` | Prefix for the `sort`, `dir`, `page`, `per_page`, `hide` and search query names |
 | `Sort`, `SortDir` | Current sort column key and direction (`asc` by default, or `desc`) |
 | `Page`, `PageSize` | 1-based page number (default 1) and rows per page (default 10) |
 | `PageSizes` | Rows-per-page select options; defaults to 10, 20, 30, 40 and 50. The current size is always added |
 | `EmptyText` | Message shown when there are no rows; defaults to `No results.` |
-| `Attrs` | Spread on the root `<div>` |
+| `Attrs` | Spread on the root `<div>`; `Attrs["id"]` sets the stable table id used by htmx swaps |
 
-`ui.Table` gained three optional fields for this wrapper: `HeadCells` replaces
-`Head` with rich header cells, `CellLabels` adds a `data-label` attribute to
-each cell for stacked layouts, and `Empty` renders one full-width message row
-when `Rows` is empty. Existing callers are unchanged.
+`DataTableStateFromRequest` reads the prefixed table query parameters into a
+`DataTableState` with defaults for missing or invalid values, and
+`DataTableBaseURL` returns the current request path and other query parameters
+without the table state, ready for `DataTableProps.BaseURL`.
+
+### Row actions
+
+Set `Actions` on a row to add a trailing Actions column. Each row with at least
+one valid action gets a button with a More icon that opens a native popover
+menu. Rows without actions get an empty actions cell. The column appears when
+any row in `Rows` has an action, so it stays the same across pages. An action
+with an empty `Label`, or with neither `Href` nor `Action`, is skipped.
+
+| Field | Effect |
+| --- | --- |
+| `Label` | Visible item text; an empty label skips the action |
+| `Href` | Renders a link; wins when both `Href` and `Action` are set |
+| `Action`, `Method` | Renders a small form with a submit button; `Method` defaults to `post` when `Action` is set |
+| `Name`, `Value` | Add one hidden field to the action form |
+| `Destructive` | Colors the item with the critical tone |
+| `Attrs` | Spread on the link or the form, for example to add htmx attributes |
+
+```go
+rows[i].Actions = []blocks.DataTableRowAction{
+	{Label: "Edit", Href: "/members/" + row.ID + "/edit"},
+	{Label: "Archive", Action: "/members/" + row.ID + "/archive", Name: "id", Value: row.ID},
+	{Label: "Delete", Action: "/members/" + row.ID + "/delete", Destructive: true},
+}
+```
+
+Each row has a unique popover id. The trigger uses `commandfor` and
+`command="toggle-popover"`, light dismiss closes the menu, and no script is
+needed. The actions column has an `Actions` heading and each popover has the
+accessible name `Row actions`.
+
+`ui.Table` gained optional fields for this wrapper: `HeadCells` replaces
+`Head` with rich header cells, `HeadCellAttrs` adds attributes such as
+`aria-sort` to each rich header cell, `CellLabels` adds a `data-label`
+attribute to each cell for stacked layouts, and `Empty` renders one full-width
+message row when `Rows` is empty. Existing callers are unchanged.
 
 ## Dashboard block
 
 `Dashboard` renders the official `dashboard-01` block. It composes `AppShell`,
 the shared sidebar markup, `StatCard`, `Chart`, `ui.Tabs`, `DataTable` and
-`ui.Table`. The zero `Variant` renders `dashboard-01`.
+`ui.Table`. The zero `Variant` renders `dashboard-01`. The `Total Visitors`
+card uses the shared `Chart` primitive, so pages that render `Dashboard` must
+load the Chart.js assets to show the plot.
 
 ```go
 @blocks.Dashboard(blocks.DashboardProps{
@@ -532,14 +687,92 @@ keep it.
 The official preview uses client state and a data grid library for drag
 reorder, column visibility, row actions, the row detail drawer and the narrow
 view select. This server-rendered block omits those parts: it keeps the shared
-tabs at every width, has no drag handle or row action menu, no column menu, no
-Add Section button and no row detail drawer. The target, limit and reviewer
-fields are ordinary form controls without a save endpoint, and the row
-selection boxes are presentational: the selected count comes from
-`DataRow.Selected` and no form submits them. The chart has no hover tooltip;
+tabs at every width, has no drag handle, does not enable the DataTable column
+menu or row actions, has no Add Section button and no row detail drawer. The
+target, limit and reviewer fields are ordinary form controls without a save
+endpoint. The block does not set `SelectionForm`, so its row selection boxes
+stay presentational: the selected count comes from `DataRow.Selected` and no
+form submits them. The chart has no hover tooltip;
 its hidden data table carries the values. The official sidebar
 uses a team switcher and user menu; this block uses the shared brand mark and
 user footer without a menu.
+
+## Resource list page block
+
+`ResourceListPage` composes `PageHeader`, a filter bar, `DataTable`, a bulk
+action bar and one right-aligned `ui.Drawer` detail view per resource. The
+block renders plain HTML, CSS and forms; the small bulk-bar script in `ui.js`
+keeps the selected count and visibility in step with the row checkboxes.
+
+```go
+@blocks.ResourceListPage(blocks.ResourceListPageProps{
+	SearchValue: r.URL.Query().Get("q"),
+	StatusValue: r.URL.Query().Get("status"),
+	TypeValue:   r.URL.Query().Get("type"),
+	BaseURL:     "/resources",
+	ParamPrefix: "rl_",
+	BulkAction:  "/resources/bulk",
+	Items:       resources,
+})
+```
+
+The page header shows `Resources` and a short description by default, with
+`Export` and `New resource` buttons on the end; set `Title`, `Description` and
+`HeaderActions` to replace them. A nil `HeaderActions` slice uses the defaults
+and an empty, non-nil slice hides the actions.
+
+The filter bar is a normal GET form. The search field, status select and type
+select submit under `SearchName`, `StatusName` and `TypeName` (defaults `q`,
+`status` and `type`). The block filters `Items` with a case-insensitive search
+across ID, name, description, status, type, owner and updated date, and exact
+status and type matches. A nil `StatusOptions` or `TypeOptions` slice derives
+the options from the resources in order; the selects always start with `All
+statuses` and `All types`. When a filter is active, a `Clear` link removes the
+filter values and resets the page while keeping other query parameters. The
+filter form keeps the current table sort, direction, page size and hidden
+columns as hidden fields.
+
+The `DataTable` has Name, Status, Type, Owner and Updated columns. Name, Status,
+Type, Owner and Updated sort with the existing table links; `Sort`, `SortDir`,
+`Page`, `PageSize`, `HiddenColumns`, `BaseURL` and `ParamPrefix` set its state.
+The search form is off because the filter bar owns the search field. Column
+visibility is on. The block sorts the filtered resources before it builds the
+rows, and the table id is derived from `ParamPrefix` only, so it stays the same
+across filter changes and htmx table swaps.
+
+Each row has a selection checkbox tied to a `DataTableSelectionForm` with the
+stable id `<table-id>-selection`, method `post` by default and shared field
+`SelectionName` (default `selected`). The bulk action bar sits between the
+filter bar and the table. It starts hidden, shows `N selected`, and holds the
+bulk action buttons plus `Clear selection`. `BulkActions` defaults to `Archive`
+(`archive`) and `Delete` (`delete`, critical tone); an empty, non-nil slice
+keeps the bar with only `Clear selection`. Each button submits the selection
+form through its HTML `form` attribute with `BulkField` (default `bulk_action`)
+and the action `Value`; `BulkAction` and `BulkMethod` set the form target and
+method (`post` by default). The script updates the count, visibility and button
+disabled state on change and after htmx swaps.
+
+Each resource name is a button that opens a right-aligned `ui.Drawer` titled
+with the resource name. The drawer shows the description, Status, Type, Owner,
+Updated, ID and every `Details` label and value, with a `Close` footer button.
+Escape closes it and returns focus to the name button. The drawer id is derived
+from the table id and resource ID, so it stays stable when the table swaps.
+A nil `Items` slice uses eight sample resources; an empty, non-nil slice shows
+`No resources found.` and no drawers.
+
+| Field | Effect |
+| --- | --- |
+| `Title`, `Description`, `HeaderActions` | Page header text and actions; `HeaderActions` defaults to Export and New resource |
+| `Items` | Resources to show; `nil` uses the sample resources; `ResourceItem` holds ID, Name, Description, Status, Type, Owner, Updated, Details and Selected |
+| `SearchValue`, `StatusValue`, `TypeValue` | Current filter values and the values used to filter `Items` |
+| `StatusOptions`, `TypeOptions` | Filter option labels; `nil` derives unique values from `Items` |
+| `SearchName`, `StatusName`, `TypeName` | Filter query parameter names; defaults `q`, `status` and `type` |
+| `SearchPlaceholder` | Search field placeholder; defaults `Search resources...` |
+| `Sort`, `SortDir`, `Page`, `PageSize`, `HiddenColumns` | DataTable state; sort keys are Name, Status, Type, Owner and Updated |
+| `BaseURL`, `ParamPrefix` | Current page URL and table query prefix |
+| `BulkField`, `BulkAction`, `BulkMethod`, `SelectionName` | Bulk form field name (`bulk_action`), target, method (`post`) and checkbox field name (`selected`) |
+| `BulkActions` | Bulk bar buttons; `nil` uses Archive and Delete; an empty slice hides the buttons |
+| `Attrs` | Spread on the block root |
 
 ## Conversion rules
 
@@ -600,7 +833,13 @@ borders inside dark sidebars.
 
 ## Tests
 
-The `blocks` package tests check rendered markup, every login, signup and
+The `blocks` package tests check rendered markup, the navbar variants and
+options, navbar mobile drawer trigger and target, default and custom links,
+actions and theme toggles, navbar breadcrumb rendering and optional dropdown
+menus with unique popover ids, the resource list page default layout, filters,
+sorting, paging, custom options, bulk bar state and targets, detail drawer
+triggers and content, stable table and drawer ids, empty state and overrides,
+every login, signup and
 sidebar variant including the icon rail, inset, nested icon strip and message
 list, popover, dropdown submenus, file tree, calendar, dialog, right, split and
 sticky header layouts. They also check sidebar options and custom navigation,
@@ -614,7 +853,10 @@ and target, `AppShell` slots and children, site header and right-aligned drawer
 support, form options and providers, provider submit attributes, brand-logo
 pairing, error and field linking, the chart variants, legend, axes, empty state
 and visually hidden data table, the data table search, sorting links, page
-slicing, selection, pagination, page reset, empty state, query prefix and
+slicing, selection, the selection form and its defaults, column visibility
+links, hide state, pagination and fallbacks, row action links and forms, unique popover
+ids, menu styles, pagination, page reset, empty state, query prefix, request
+state parsing, BaseURL building, server-side paging with a total count, and
 stacked cell labels and container rules, the dashboard variant, default
 layout, data labels, range links, chart ranges, table state, filters,
 sorting, paging and overrides, the CSS class contract (parity, one `@layer
@@ -629,19 +871,75 @@ go test ./...
 git diff --check
 ```
 
-Run `go run ./cmd/demo` and open `/blocks` to check the primitives, all auth
+The browser tests in `tests/browser` use Playwright and Chromium. They start a
+small Go fixture that serves real blocks and the real `/blocks` demo. The
+fixture swaps the DataTable, the sidebar icon rail, popover, dropdown, dialog,
+file tree and calendar, the AppShell mobile drawer, tabs and the theme toggle
+with htmx 4. The tests check that:
+
+- sorting, paging, rows per page, search and column visibility swap only the
+  table without a page reload, update the URL, keep focus, and set `aria-sort`;
+- the table controls still work as normal links and forms when htmx is not
+  loaded, and the forms swap only the table with an empty `BaseURL`;
+- the dashboard and standalone tables on the real `/blocks` demo swap only
+  their table, keep the scroll position, push history, and restore the previous
+  state with the back button;
+- the rail keeps its collapsed state, the column menu and row actions open next
+  to their trigger, and popovers and dropdowns stay next to their trigger and
+  inside the viewport, including when a swap above moves the trigger;
+- the dialog, mobile drawer, file tree, calendar, tabs and theme toggle work
+  and keep focus after swaps;
+- the Navbar mobile menu opens its drawer at a narrow width, contains the
+  links, actions, account dropdown, breadcrumb trail and theme toggle, closes
+  the dropdown before the drawer on Escape, returns focus to each menu trigger,
+  and shows the links, breadcrumb trail and account menu in the bar at a wide
+  width;
+- the Resource List Page filters through the filter bar, shows the Clear link
+  and keeps values, updates the bulk bar count on selection and clears it on
+  Clear selection, opens a detail drawer from a resource name and returns
+  focus on Escape;
+- the narrow layout stacks table rows into labeled cards and opens the mobile
+  drawer, and a popover stays inside the viewport in dark mode.
+
+The fixture embeds a local copy of htmx 4.0.0 and serves it itself. For the
+demo, the tests serve that copy in place of the CDN htmx script and stub the
+CDN Alpine script. All other requests outside the test servers are blocked, so
+the tests need no network access. CI runs the browser tests on Linux with Node
+22.
+
+```sh
+cd tests/browser
+npm ci
+npx playwright install chromium
+npm test
+```
+
+The browser tests need Node 20 or later.
+
+Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an installed Chromium binary
+instead of the Playwright browser download.
+
+Run `go run ./cmd/demo` and open `/blocks` to check the primitives, the Resource
+List Page, the Navbar variants, all auth
 variants, `sidebar-01` to `sidebar-16` and `dashboard-01` in light and dark
-themes and at a narrow viewport. Use the mobile navigation trigger to open the
+themes and at a narrow viewport. Use the Navbar Menu button to open the mobile
+menu drawer and the mobile navigation trigger to open the
 sidebar drawer,
 the rail toggle to collapse `sidebar-07` or `sidebar-09`, a `sidebar-06` submenu
 trigger to open its dropdown, the
 `Page actions` button to open the `sidebar-10` popover, the `Open settings`
 button to open the `sidebar-13` dialog, and the header trigger at the end of
-the header to open the `sidebar-14` drawer. In `dashboard-01`, use the range
+the header to open the `sidebar-14` drawer. In the Resource List Page, use the
+filter bar to search or filter by status and type, select rows to show the bulk
+bar, clear the selection and open a resource name to check the detail drawer.
+In `dashboard-01`, use the range
 links to change the chart, a column heading to sort, the search form to filter,
 the rows-per-page form to resize pages and the page links to move through the
 table. Below the blocks, the Chart section shows area, line and bar charts, and
-the DataTable section shows a working table with the `t_` query prefix.
+the DataTable section shows a working table with the `t_` query prefix, a
+selection form that submits checked rows, a Columns menu and row action menus.
+The demo handler reads the table state with `DataTableStateFromRequest` and
+builds its BaseURL with `DataTableBaseURL` before adding `#blocks-table`.
 
 ## Current scope
 
@@ -650,5 +948,9 @@ guide. Phase 1 adds the `login-01` to `login-05` and `signup-01` to
 `signup-05` variants, their demos and tests. Phase 2 adds the `AppShell` and
 `Sidebar` primitives and the `sidebar-01` to `sidebar-16` variants, with demos
 and tests. Phase 3 adds the `Chart` and `DataTable` primitives and the
-`Dashboard` block for `dashboard-01`, with demos, tests and this guide. All
+`Dashboard` block for `dashboard-01`, with demos, tests and this guide. The
+Navbar block adds simple, centered and action-bar variants with an optional
+breadcrumb trail and actions dropdown, with a demo and tests. The
+Resource List Page block adds a page header, filter bar, `DataTable`, bulk
+action bar and detail drawers, with a demo and tests. All
 registry blocks other than the `preview` entries are now converted.

@@ -16,6 +16,7 @@ templ Checkbox(p CheckboxProps) {
 			checked?={ p.Checked }
 			disabled?={ p.Disabled }
 			data-indeterminate?={ p.Indeterminate }
+			{ p.InputAttrs... }
 		/>
 		<span class="ui-label">{ p.Label }</span>
 		if p.EndText != "" {

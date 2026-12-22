@@ -17,8 +17,8 @@ import (
 const DefaultAssetsPath = "/ui/"
 
 // Assets returns the library's embedded static files: opui.css, ui.css,
-// blocks.css, ui.js and the OPUI runtime modules. It is rooted at the assets
-// directory, so "opui.css" is a valid path.
+// blocks.css, ui.js, chart.umd.min.js, chartjs.js and the OPUI runtime
+// modules. It is rooted at the assets directory, so "opui.css" is a valid path.
 //
 // Most applications use Handler instead; Assets is for serving the files with
 // your own router, embedding them into another bundle, or copying them to a
