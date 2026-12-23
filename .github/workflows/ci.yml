@@ -103,11 +103,6 @@ jobs:
         uses: mathieudutour/github-tag-action@v6.2
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          initial_version: 0.0.0
-          default_bump: patch
-          major_string_token: "#breaking"
-          minor_string_token: "#minor"
-          patch_string_token: "#patch"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
