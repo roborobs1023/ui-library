@@ -23,7 +23,7 @@ let tempDir;
 async function startServer(name, pkg, args, pattern) {
   const binaryName = process.platform === "win32" ? `${name}.exe` : name;
   const binary = join(tempDir, binaryName);
-  execFileSync("go", ["build", "-o", binary, pkg], {
+  execFileSync("go", ["build", "-buildvcs=false", "-o", binary, pkg], {
     cwd: repoRoot,
     stdio: "inherit",
   });
