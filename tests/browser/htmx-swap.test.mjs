@@ -1744,7 +1744,9 @@ test("Calendar, DatePicker and ContextMenu work with pointer and keyboard", asyn
       () =>
         document
           .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
-          ?.matches(":popover-open") && document.activeElement?.textContent?.includes("Duplicate"),
+          ?.matches(":popover-open") &&
+        document.activeElement?.matches('[role="menuitem"]') &&
+        document.activeElement?.textContent?.includes("Duplicate"),
     );
     const viewport = page.viewportSize();
     const menuBox = await menu.boundingBox();
@@ -1775,7 +1777,9 @@ test("Calendar, DatePicker and ContextMenu work with pointer and keyboard", asyn
       () =>
         document
           .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
-          ?.matches(":popover-open") && document.activeElement?.textContent?.includes("Duplicate"),
+          ?.matches(":popover-open") &&
+        document.activeElement?.matches('[role="menuitem"]') &&
+        document.activeElement?.textContent?.includes("Duplicate"),
     );
     assertInsideViewport(await menu.boundingBox(), viewport, "keyboard context menu");
     await archive.click();
@@ -1792,7 +1796,9 @@ test("Calendar, DatePicker and ContextMenu work with pointer and keyboard", asyn
       () =>
         document
           .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
-          ?.matches(":popover-open") && document.activeElement?.textContent?.includes("Duplicate"),
+          ?.matches(":popover-open") &&
+        document.activeElement?.matches('[role="menuitem"]') &&
+        document.activeElement?.textContent?.includes("Duplicate"),
     );
     await page.keyboard.press("Tab");
     await page.waitForFunction(
@@ -1809,7 +1815,9 @@ test("Calendar, DatePicker and ContextMenu work with pointer and keyboard", asyn
       () =>
         document
           .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
-          ?.matches(":popover-open") && document.activeElement?.textContent?.includes("Duplicate"),
+          ?.matches(":popover-open") &&
+        document.activeElement?.matches('[role="menuitem"]') &&
+        document.activeElement?.textContent?.includes("Duplicate"),
     );
     await archive.click({ modifiers: ["Control"] });
     await page.waitForFunction(
@@ -1844,6 +1852,7 @@ test("Calendar, DatePicker and ContextMenu work with pointer and keyboard", asyn
       return (
         !first?.matches(":popover-open") &&
         second?.matches(":popover-open") &&
+        document.activeElement?.matches('[role="menuitem"]') &&
         document.activeElement?.textContent?.includes("Pin")
       );
     });
