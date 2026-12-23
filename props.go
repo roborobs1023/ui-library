@@ -86,12 +86,14 @@ type CalloutProps struct {
 	Attrs    templ.Attributes
 }
 
-// BadgeProps configures an indicator attached to its single child. Alignment
-// classes are not supported yet; the badge is placed with OPUI's default.
+// BadgeProps configures an indicator attached to its single child. Position
+// picks the corner; the zero value uses OPUI's default, the top inline-end
+// corner.
 type BadgeProps struct {
 	Indicator string
 	Dot       bool
 	Color     Color
+	Position  BadgePosition
 	Invisible bool
 	Attrs     templ.Attributes
 }
@@ -197,9 +199,11 @@ type FormProps struct {
 }
 
 // FieldsetProps configures a fieldset with a legend and optional description.
+// Error renders a message in the fieldset and sets data-invalid on it.
 type FieldsetProps struct {
 	Legend      string
 	Description string
+	Error       string
 	Disabled    bool
 	Invalid     bool
 	Attrs       templ.Attributes
@@ -211,7 +215,10 @@ type FieldGroupProps struct {
 	Attrs templ.Attributes
 }
 
-// TextFieldProps configures a single-line input.
+// TextFieldProps configures a single-line input. Error renders a message
+// below the field, marks the field invalid and points the input at the
+// message with aria-describedby and aria-invalid. The message id is ID +
+// "-error" when ID is set.
 type TextFieldProps struct {
 	Label       string
 	Name        string
@@ -221,6 +228,7 @@ type TextFieldProps struct {
 	Placeholder string
 	StartText   string
 	EndText     string
+	Error       string
 	Required    bool
 	Disabled    bool
 	Invalid     bool
@@ -232,7 +240,10 @@ type TextFieldProps struct {
 	Attrs       templ.Attributes
 }
 
-// TextareaProps configures a multi-line input.
+// TextareaProps configures a multi-line input. Error renders a message below
+// the field, marks the field invalid and points the textarea at the message
+// with aria-describedby and aria-invalid. The message id is ID + "-error"
+// when ID is set.
 type TextareaProps struct {
 	Label       string
 	Name        string
@@ -241,6 +252,7 @@ type TextareaProps struct {
 	Placeholder string
 	StartText   string
 	EndText     string
+	Error       string
 	Rows        int
 	Required    bool
 	Disabled    bool
@@ -260,7 +272,10 @@ type SelectOption struct {
 	Disabled bool
 }
 
-// SelectProps configures OPUI's classic native select.
+// SelectProps configures OPUI's classic native select. Error renders a
+// message below the field, marks the field invalid and points the select at
+// the message with aria-describedby and aria-invalid. The message id is ID +
+// "-error" when ID is set.
 type SelectProps struct {
 	Label     string
 	Name      string
@@ -268,6 +283,7 @@ type SelectProps struct {
 	Selected  string
 	StartText string
 	EndText   string
+	Error     string
 	Options   []SelectOption
 	Small     bool
 	Filled    bool
@@ -289,6 +305,7 @@ type CheckboxProps struct {
 	ID            string
 	Value         string
 	EndText       string
+	Error         string
 	Checked       bool
 	Indeterminate bool
 	Disabled      bool
@@ -300,13 +317,17 @@ type CheckboxProps struct {
 	Attrs         templ.Attributes
 }
 
-// RadioProps configures a radio button.
+// RadioProps configures a radio button. Error renders a message below the
+// field, marks the field invalid and points the input at the message with
+// aria-describedby and aria-invalid. The message id is ID + "-error" when ID
+// is set.
 type RadioProps struct {
 	Label    string
 	Name     string
 	ID       string
 	Value    string
 	EndText  string
+	Error    string
 	Checked  bool
 	Disabled bool
 	Invalid  bool
@@ -322,6 +343,7 @@ type SwitchProps struct {
 	ID            string
 	Value         string
 	EndText       string
+	Error         string
 	Checked       bool
 	Disabled      bool
 	Invalid       bool
@@ -339,13 +361,16 @@ type SwitchProps struct {
 
 // RangeProps configures a range input. Min, Max and Step are omitted when
 // zero, leaving the browser defaults. ShowOutput renders an <output> with the
-// current value plus Suffix.
+// current value plus Suffix. Error renders a message below the field, marks
+// the field invalid and points the input at the message with aria-describedby
+// and aria-invalid. The message id is ID + "-error" when ID is set.
 type RangeProps struct {
 	Label      string
 	Name       string
 	ID         string
 	StartText  string
 	EndText    string
+	Error      string
 	Suffix     string
 	Min        float64
 	Max        float64
@@ -622,8 +647,14 @@ type PopoverProps struct {
 // DropdownMenuItem is one entry of a DropdownMenu. A Separator renders a
 // horizontal rule and ignores the other fields. With Href set the entry is a
 // link, otherwise a button; a Disabled entry is a span with
-// aria-disabled="true". Shortcut renders a right-aligned key hint. Attrs is
-// spread on the entry element.
+// aria-disabled="true". Shortcut renders a right-aligned key hint. Checkbox
+// makes the entry a menuitemcheckbox and Radio makes it a menuitemradio, and
+// Href is ignored for those two; Checked sets aria-checked and adds a check
+// mark. Consecutive radio items with the same Group value share one
+// role="group" wrapper, and Group names that group. Submenu turns the entry
+// into a submenu trigger with its own menu panel that opens beside it;
+// Disabled wins over Submenu, and Checkbox and Radio win over Submenu. Attrs
+// is spread on the entry element.
 type DropdownMenuItem struct {
 	Label     string
 	Href      string
@@ -632,6 +663,11 @@ type DropdownMenuItem struct {
 	Disabled  bool
 	Separator bool
 	Danger    bool
+	Checkbox  bool
+	Radio     bool
+	Checked   bool
+	Group     string
+	Submenu   []DropdownMenuItem
 	Attrs     templ.Attributes
 }
 
@@ -675,18 +711,21 @@ type CalendarProps struct {
 // hidden input for form submission, and InputAttrs is spread on that input.
 // ID is optional: a unique id is generated when empty and used for the
 // trigger, panel and calendar ids. Invalid sets aria-invalid on the trigger.
-// Disabled disables the trigger and hidden input. Browsers do not validate
-// hidden inputs, so validate the date on the server or in form code. Attrs is
-// spread on the root <div>. With ui.js, opening the panel focuses the selected
-// day, choosing a day updates the hidden input and trigger text, closes the
-// panel and returns focus to the trigger. Without ui.js the native popover
-// opens with the initial calendar.
+// Error renders a message below the field, marks the trigger invalid and
+// points it at the message with aria-describedby and aria-invalid. Disabled
+// disables the trigger and hidden input. Browsers do not validate hidden
+// inputs, so validate the date on the server or in form code. Attrs is spread
+// on the root <div>. With ui.js, opening the panel focuses the selected day,
+// choosing a day updates the hidden input and trigger text, closes the panel
+// and returns focus to the trigger. Without ui.js the native popover opens
+// with the initial calendar.
 type DatePickerProps struct {
 	ID          string
 	Label       string
 	Name        string
 	Value       string
 	Placeholder string
+	Error       string
 	Disabled    bool
 	Invalid     bool
 	InputAttrs  templ.Attributes
@@ -696,8 +735,9 @@ type DatePickerProps struct {
 // ContextMenuProps configures a menu that opens at the pointer on right click,
 // or on Shift+F10 or the ContextMenu key while focus is inside the area.
 // Items use the same fields as DropdownMenuItem: Href makes a link, Label a
-// button, Separator a rule, Disabled an inert entry, and Icon, Shortcut and
-// Danger style the entry. Label is the menu accessible name ("Context menu").
+// button, Separator a rule, Disabled an inert entry, Icon, Shortcut and Danger
+// style the entry, Checkbox and Radio add check marks, and Submenu opens a
+// nested menu panel. Label is the menu accessible name ("Context menu").
 // ID is optional and names the menu panel. The area content is passed as
 // children. The root is focusable by default through tabindex="0"; set
 // tabindex in Attrs to change that. Attrs is spread on the root <div>. ui.js
@@ -788,7 +828,10 @@ type ResizableProps struct {
 
 // SelectMenuProps configures OPUI's customisable select: a native <select>
 // with a custom option list. Browsers without customisable selects show a
-// normal native select. SelectProps remains the classic select.
+// normal native select. SelectProps remains the classic select. Error renders
+// a message below the field, marks the field invalid and points the select at
+// the message with aria-describedby and aria-invalid. The message id is ID +
+// "-error" when ID is set.
 type SelectMenuProps struct {
 	Label     string
 	Name      string
@@ -796,6 +839,7 @@ type SelectMenuProps struct {
 	Selected  string
 	StartText string
 	EndText   string
+	Error     string
 	Options   []SelectOption
 	Small     bool
 	Filled    bool
@@ -822,15 +866,21 @@ type AlpineOptions struct {
 // AssetOptions locates the stylesheets and script tags emitted by Links and
 // Document. Path is the URL prefix the files are mounted at; the *URL fields
 // override individual files so assets can be self-hosted or served from a CDN.
-// BlocksCSSURL overrides blocks.css, and NoBlocksCSS omits its link tag.
+// BlocksCSSURL overrides blocks.css, and NoBlocksCSS omits its link tag. Set
+// Charts on pages that render a blocks.Chart: Links then emits chart.umd.min.js
+// before chartjs.js, and pages without charts skip both files. ChartURL and
+// ChartJSURL override those two files; NoJS omits them with the other scripts.
 type AssetOptions struct {
 	Path         string
 	OPUIURL      string
 	CSSURL       string
 	BlocksCSSURL string
 	JSURL        string
+	ChartURL     string
+	ChartJSURL   string
 	NoOPUI       bool
 	NoCSS        bool
 	NoBlocksCSS  bool
 	NoJS         bool
+	Charts       bool
 }

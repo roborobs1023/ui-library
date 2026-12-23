@@ -1,9 +1,13 @@
 package ui
 
-templ Select(p SelectProps) {
+func Select(p SelectProps) templ.Component {
+	return selectView(p, fieldErrorID(p.ID, p.Error, "ui-select-error"))
+}
+
+templ selectView(p SelectProps, errorID string) {
 	<label
 		class={ Class("ui-select", on(p.Small, "ui-small"), on(p.Filled, "ui-filled"), on(p.Spread, "ui-spread")) }
-		data-invalid?={ p.Invalid }
+		data-invalid?={ p.Invalid || errorID != "" }
 		{ p.Attrs... }
 	>
 		if p.Label != "" {
@@ -20,6 +24,7 @@ templ Select(p SelectProps) {
 				name={ p.Name }
 				disabled?={ p.Disabled }
 				required?={ p.Required }
+				{ fieldInputAttrs(nil, errorID)... }
 			>
 				for _, option := range p.Options {
 					<option
@@ -32,6 +37,9 @@ templ Select(p SelectProps) {
 		</div>
 		if p.EndText != "" {
 			<span class="ui-end-text">{ p.EndText }</span>
+		}
+		if errorID != "" {
+			<span class="ui-field-error" id={ errorID }>{ p.Error }</span>
 		}
 	</label>
 }

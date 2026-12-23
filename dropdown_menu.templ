@@ -1,11 +1,9 @@
 package ui
 
-templ DropdownMenu(p DropdownMenuProps) {
+templ dropdownMenuView(p DropdownMenuProps, id string) {
 	<span
 		class={ Class("ui-dropdown-anchor", on(p.AlignEnd, "ui-dropdown-align-end")) }
-		if p.ID != "" {
-			style={ dropdownAnchorStyle(p.ID) }
-		}
+		style={ dropdownAnchorStyle(id) }
 		{ p.Attrs... }
 	>
 		if p.Trigger != nil {
@@ -13,58 +11,140 @@ templ DropdownMenu(p DropdownMenuProps) {
 		}
 		<div
 			class="ui-dropdown-menu"
-			if p.ID != "" {
-				id={ p.ID }
-			}
+			id={ id }
 			popover="auto"
 			role="menu"
 			aria-label={ dropdownLabel(p.Label) }
 		>
-			@menuItemList(p.Items)
+			@menuNodes(menuNodesFor(p.Items, id))
 		</div>
 	</span>
 }
 
-templ menuItemList(items []DropdownMenuItem) {
-	for _, item := range items {
-		@menuItem(item)
+templ menuNodes(nodes []menuNode) {
+	for _, node := range nodes {
+		@menuNodeView(node)
 	}
 }
 
-templ menuItem(item DropdownMenuItem) {
-	if item.Separator {
+templ menuNodeView(node menuNode) {
+	if node.kind == menuNodeSeparator {
 		<hr class="ui-dropdown-separator" role="separator"/>
-	} else if item.Disabled {
+	} else if node.kind == menuNodeGroup {
+		<div
+			class="ui-dropdown-group"
+			role="group"
+			if node.group != "" {
+				aria-label={ node.group }
+			}
+		>
+			for _, item := range node.items {
+				@menuItemView(menuNode{kind: menuNodeItem, item: item})
+			}
+		</div>
+	} else {
+		@menuItemView(node)
+	}
+}
+
+templ menuItemView(node menuNode) {
+	if node.subID != "" {
+		<div class="ui-dropdown-submenu-wrap" role="none">
+			<button
+				type="button"
+				class={ dropdownItemClass(node.item) + " ui-dropdown-submenu-trigger" }
+				role="menuitem"
+				aria-haspopup="menu"
+				aria-controls={ node.subID }
+				aria-expanded="false"
+				commandfor={ node.subID }
+				command="toggle-popover"
+				style={ dropdownSubmenuAnchorStyle(node.subID) }
+				{ node.item.Attrs... }
+			>
+				@dropdownMenuItemContent(node.item)
+				<svg
+					class="ui-dropdown-submenu-icon"
+					xmlns="http://www.w3.org/2000/svg"
+					width="16"
+					height="16"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="m9 18 6-6-6-6"/>
+				</svg>
+			</button>
+			<div
+				class="ui-dropdown-menu ui-dropdown-submenu"
+				id={ node.subID }
+				popover="auto"
+				role="menu"
+				aria-label={ dropdownLabel(node.item.Label) }
+			>
+				@menuNodes(node.submenu)
+			</div>
+		</div>
+	} else if node.item.Disabled {
 		<span
-			class={ dropdownItemClass(item) }
-			role="menuitem"
+			class={ dropdownItemClass(node.item) }
+			role={ menuItemRole(node.item) }
 			aria-disabled="true"
-			{ item.Attrs... }
+			if menuItemCheckable(node.item) {
+				aria-checked={ boolAttr(node.item.Checked) }
+			}
+			{ node.item.Attrs... }
 		>
-			@dropdownMenuItemContent(item)
+			@dropdownMenuItemContent(node.item)
 		</span>
-	} else if item.Href != "" {
+	} else if node.item.Href != "" && !menuItemCheckable(node.item) {
 		<a
-			class={ dropdownItemClass(item) }
-			href={ item.Href }
-			role="menuitem"
-			{ item.Attrs... }
+			class={ dropdownItemClass(node.item) }
+			href={ node.item.Href }
+			role={ menuItemRole(node.item) }
+			{ node.item.Attrs... }
 		>
-			@dropdownMenuItemContent(item)
+			@dropdownMenuItemContent(node.item)
 		</a>
 	} else {
 		<button
 			type="button"
-			class={ dropdownItemClass(item) }
-			role="menuitem"
-			{ item.Attrs... }
+			class={ dropdownItemClass(node.item) }
+			role={ menuItemRole(node.item) }
+			if menuItemCheckable(node.item) {
+				aria-checked={ boolAttr(node.item.Checked) }
+			}
+			{ node.item.Attrs... }
 		>
-			@dropdownMenuItemContent(item)
+			@dropdownMenuItemContent(node.item)
 		</button>
 	}
 }
 
 templ dropdownMenuItemContent(item DropdownMenuItem) {
+	if menuItemCheckable(item) {
+		<span class="ui-dropdown-item-indicator" aria-hidden="true">
+			if item.Checked {
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					width="16"
+					height="16"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				>
+					<path d="M20 6 9 17l-5-5"/>
+				</svg>
+			}
+		</span>
+	}
 	if item.Icon != nil {
 		<span class="ui-dropdown-item-icon" aria-hidden="true">@item.Icon</span>
 	}

@@ -47,6 +47,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/a-h/templ"
 	ui "github.com/roborobs1023/ui-library"
 )
 
@@ -57,24 +58,24 @@ func main() {
 	mux.Handle("GET /ui/", http.StripPrefix("/ui/", ui.Handler()))
 
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		page := ui.Document(
-			ui.DocumentProps{
-				Lang:  "en",
-				Title: "Hello",
-				Head:  ui.Alpine(ui.AlpineOptions{}), // optional
-			},
-			ui.Card(ui.CardProps{
-				Overline: "ui-library",
-				Title:    "It renders",
-				Variant:  ui.VariantElevated,
-			},
-				ui.Paragraph(ui.ParagraphProps{Text: "Server-rendered HTML, OPUI classes."}),
-				ui.Button(ui.ButtonProps{Label: "Save", Variant: ui.VariantFilled}),
-			),
+		page := ui.Document(ui.DocumentProps{
+			Lang:  "en",
+			Title: "Hello",
+			Head:  ui.Alpine(ui.AlpineOptions{}), // optional
+		})
+		body := ui.Card(ui.CardProps{
+			Overline: "ui-library",
+			Title:    "It renders",
+			Variant:  ui.VariantElevated,
+		},
+			ui.Paragraph(ui.ParagraphProps{Text: "Server-rendered HTML, OPUI classes."}),
+			ui.Button(ui.ButtonProps{Label: "Save", Variant: ui.VariantFilled}),
 		)
 
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := page.Render(r.Context(), w); err != nil {
+		// Document reads its children from the context; in a .templ file the
+		// children follow the call in braces instead.
+		if err := page.Render(templ.WithChildren(r.Context(), body), w); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 		}
 	})
@@ -94,15 +95,17 @@ func main() {
 | `ui.Handler()`                | `http.Handler` serving the embedded CSS and JS                |
 | `ui.Assets()`                 | `fs.FS` with the same files, for your own router or a CDN     |
 | `ui.Links(opts)`              | `<link>` and `<script>` tags                                  |
-| `ui.AssetOptions`             | `Path`, URL overrides, `NoOPUI` / `NoCSS` / `NoBlocksCSS` / `NoJS` |
+| `ui.AssetOptions`             | `Path`, URL overrides, `NoOPUI` / `NoCSS` / `NoBlocksCSS` / `NoJS`, and `Charts` |
 
 `Links` emits `opui.css`, `ui.css`, `blocks.css`, and a module script for each
 of `opui-checkbox.js`, `opui-toast.js` and `ui.js`. `ui.js` imports the two OPUI
 modules, so the script tags name the dependencies without loading them twice.
 Set `NoBlocksCSS` to omit the blocks stylesheet, or `BlocksCSSURL` to serve it
 from a CDN. `Handler` and `Assets` also include `chart.umd.min.js` and
-`chartjs.js` for the `Chart` primitive; pages that render charts load
-`chart.umd.min.js` before `chartjs.js`.
+`chartjs.js` for the `Chart` primitive. Chart.js is opt-in: set `Charts: true`
+in `AssetOptions` and `Links` emits `chart.umd.min.js` before `chartjs.js`.
+`ChartURL` and `ChartJSURL` override the two URLs. Without `Charts`, pages
+load no Chart.js.
 
 `Links` defaults to the `/ui/` prefix, matching the `http.StripPrefix` above.
 If you mount the handler somewhere else, set `Path` to match:
@@ -141,14 +144,18 @@ Every component takes a props struct, containers take trailing children, and
 every props struct ends with `Attrs`:
 
 ```go
-@ui.Card(ui.CardProps{Title: "Deploy", Variant: ui.VariantOutlined, Actions: cardActions()},
-	@ui.TextField(ui.TextFieldProps{Label: "Name", Name: "name", Value: v}),
-)
+@ui.Card(ui.CardProps{Title: "Deploy", Variant: ui.VariantOutlined, Actions: cardActions()}) {
+	@ui.TextField(ui.TextFieldProps{Label: "Name", Name: "name", Value: v})
+}
 ```
 
 Typed enums map to OPUI modifiers and are documented per component:
 `Variant`, `Color`, `Size`, `Layout`, `Border`, `DrawerSide`. An empty value
-renders no modifier, which leaves OPUI's default.
+renders no modifier, which leaves OPUI's default. `Badge` takes `Position`:
+`BadgeTopEnd` (the default, no class), `BadgeTopStart` (`ui-start-start`),
+`BadgeBottomEnd` (`ui-end-end`) or `BadgeBottomStart` (`ui-end-start`). These
+are OPUI's anchor classes for badges placed on an avatar or another anchored
+element.
 
 `Drawer` opens from an edge and is a native `<dialog>`: open it with
 `ui.DialogOpen(id)` and close it with `ui.DialogClose(id)`, like a dialog.
@@ -261,6 +268,18 @@ a `summary` did not, even when focused. `interestForElement` existed only on
 `SelectMenu` is OPUI's customisable select and falls back to a native select
 in browsers without support; `Select` stays the classic native select.
 
+`TextField`, `Textarea`, `Select`, `SelectMenu`, `Checkbox`, `Radio`, `Switch`,
+`Range`, `DatePicker` and `Fieldset` take `Error`. A non-empty string shows a
+critical message under the control with class `ui-field-error`, and the control
+gets `aria-invalid="true"` and `aria-describedby`. The message id is the field
+`ID` plus `-error` (or a generated id when `ID` is empty); caller
+`aria-describedby` values are kept. `DatePicker` puts the attributes on its
+trigger button:
+
+```go
+@ui.TextField(ui.TextFieldProps{ID: "email", Label: "Email", Name: "email", Error: "Enter a valid email."})
+```
+
 An explicit `Position` on `Tooltip` or `Anchor` is kept exactly: OPUI's
 automatic flip is off, so the placement cannot silently change. Leave
 `Position` empty to keep OPUI's default area and its flip fallbacks.
@@ -345,8 +364,13 @@ native popover API. Put `ui.DropdownMenuTrigger(ID)` on the trigger's `Attrs`.
 Each `DropdownMenuItem` is a link with `Href`, a button without `Href`, or a
 disabled span; `Separator` renders a rule, and `Icon`, `Shortcut` and `Danger`
 style an entry. `Label` defaults to "Menu" and `AlignEnd` aligns the menu to
-the trigger's inline end. Checkbox and radio items and submenus are not
-implemented yet:
+the trigger's inline end. Set `Checkbox` for a `menuitemcheckbox` item and
+`Checked` for its `aria-checked` state. Set `Radio` for a `menuitemradio` item;
+consecutive `Radio` items with the same `Group` value share a `role="group"`
+named by the group. Checkbox and radio items ignore `Href`. Set `Submenu` to
+open a nested menu beside an item; the item gets a chevron and
+`aria-haspopup="menu"`. `Disabled` wins over `Submenu`, and a checkbox or radio
+item wins over `Submenu`: one item is either checkable or a submenu trigger.
 
 ```go
 @ui.DropdownMenu(ui.DropdownMenuProps{
@@ -354,9 +378,15 @@ implemented yet:
 	Label:   "Row actions",
 	Trigger: ui.Button(ui.ButtonProps{Label: "Actions", Attrs: ui.DropdownMenuTrigger("row-actions")}),
 	Items: []ui.DropdownMenuItem{
+		{Label: "Show grid", Checkbox: true, Checked: true},
 		{Label: "Edit", Href: "/edit"},
-		{Label: "Duplicate", Shortcut: "Ctrl+D"},
+		{Label: "Share", Submenu: []ui.DropdownMenuItem{
+			{Label: "Copy link"},
+			{Label: "Email link"},
+		}},
 		{Separator: true},
+		{Label: "Sort by", Group: "Sort", Radio: true, Checked: true},
+		{Label: "Name", Group: "Sort", Radio: true},
 		{Label: "Delete", Danger: true},
 	},
 })
@@ -364,12 +394,18 @@ implemented yet:
 
 `ui.js` positions `Popover` and `DropdownMenu` panels inside the viewport below
 their trigger (or above it when space is short), keeps the trigger's
-`aria-expanded` in step, and repositions an open panel after an htmx swap.
-`DropdownMenu` adds ArrowUp, ArrowDown, Home and End navigation over enabled
-items, skips disabled items, and closes after an item is chosen. Escape or a
-close button returns focus to the trigger. Without JavaScript, the native
-popover still opens; CSS anchor positioning places the panel where the browser
-supports it.
+`aria-expanded` in step, and repositions an open panel after an htmx swap. A
+submenu opens beside its trigger when there is space, or on the other side when
+the viewport edge is close. `DropdownMenu` adds ArrowUp, ArrowDown, Home and
+End navigation over enabled items, checkbox items, radio items and submenu
+triggers, skips disabled items, and closes after an item is chosen. ArrowRight
+opens a submenu and focuses its first item; ArrowLeft or Escape closes the
+submenu and returns focus to its trigger while the parent menu stays open.
+Choosing an item closes the whole menu and returns focus to the main trigger.
+Escape or a close button on the main menu returns focus to the main trigger.
+Without JavaScript, the native popover still opens and a submenu trigger opens
+its panel; CSS anchor positioning places the panel where the browser supports
+it.
 
 ## Calendar, DatePicker and ContextMenu
 
@@ -421,8 +457,9 @@ root `<div>`:
 `ContextMenu` wraps an area and opens a `role="menu"` panel at the pointer on
 right click. `Items` takes the same `DropdownMenuItem` values as
 `DropdownMenu`: `Href` makes a link, `Label` without `Href` a button,
-`Separator` a rule, and `Disabled`, `Icon`, `Shortcut` and `Danger` style the
-entry. `Label` names the menu ("Context menu") and `ID` names the panel. The
+`Separator` a rule, `Disabled`, `Icon`, `Shortcut` and `Danger` style the
+entry, and checkbox, radio and submenu items work as in `DropdownMenu`.
+  `Label` names the menu ("Context menu") and `ID` names the panel. The
 root is focusable through `tabindex="0"`; pass `tabindex` in `Attrs` to change
 it. With `ui.js`, Shift+F10 or the ContextMenu key opens the menu next to the
 focused element, and opening a menu closes any other open context menu.
@@ -497,7 +534,7 @@ application CSS; it needs no JavaScript:
 
 ```go
 @ui.ScrollArea(ui.ScrollAreaProps{Label: "Recent activity", Attrs: ui.Attrs("style", "block-size: 12rem")}) {
-	@activityList
+	@activityList()
 }
 ```
 
@@ -534,11 +571,14 @@ official `login-01` to `login-05`, `signup-01` to `signup-05`, `sidebar-01` to
 action-bar variants, a mobile drawer menu, an optional `Breadcrumb` trail and
 an optional `DropdownMenu` actions menu, and `ResourceListPage` with a
 page header, filter bar, data table, bulk action bar and detail drawers.
-Blocks use native CSS in `blocks.css`, with `ui-block-*` classes and OPUI tokens instead
-of Tailwind utilities. `Chart` draws with the vendored Chart.js build, so pages
-that render charts must load `chart.umd.min.js` and `chartjs.js` from the
-library assets. See [`docs/blocks.md`](docs/blocks.md) for the variant map,
-conversion rules, token map and component reference.
+`Dashboard` has table column visibility, row actions, a selection form, row
+detail drawers and an `Add Section` slot. Blocks use native CSS in `blocks.css`,
+with `ui-block-*` classes and OPUI tokens instead of Tailwind utilities.
+`Chart` draws with the vendored Chart.js build, so pages that render charts
+must load `chart.umd.min.js` and `chartjs.js` from the library assets: set
+`Assets: ui.AssetOptions{Charts: true}` in `DocumentProps` or pass
+`Charts: true` to `ui.Links`. See [`docs/blocks.md`](docs/blocks.md) for the
+variant map, conversion rules, token map and component reference.
 
 ## htmx 4
 
@@ -613,7 +653,7 @@ Head: ui.Alpine(ui.AlpineOptions{Plugins: []string{"morph"}})
 `NoCloak`. `ui.XData(v)` / `ui.XAttrs(v)` JSON-encode a Go value for `x-data`.
 
 ```go
-<div { ui.XAttrs(map[string]any{"open": false}) }>
+<div { ui.XAttrs(map[string]any{"open": false})... }>
 	@ui.Button(ui.ButtonProps{Label: "Toggle", Attrs: xclick("open = !open")})
 </div>
 ```
@@ -646,9 +686,11 @@ Head: ui.Alpine(ui.AlpineOptions{Plugins: []string{"morph"}})
    `aria-expanded` in step;
 8. returns focus to a DataTable Columns button after a hide or show link
    swaps the table;
-9. positions `Popover` and `DropdownMenu` panels inside the viewport, keeps
-   their trigger `aria-expanded` in step, gives `DropdownMenu` arrow-key
-   navigation, and closes a menu after an item is chosen;
+9. positions `Popover` and `DropdownMenu` panels and their submenus inside the
+   viewport, keeps trigger `aria-expanded` in step, gives `DropdownMenu`
+   arrow-key navigation over items, checkbox items, radio items and submenus
+   (ArrowRight opens a submenu, ArrowLeft or Escape closes it), and closes a
+   menu after an item is chosen;
 10. keeps the block Resource List Page bulk action bar in step with the
     selected row checkboxes, including after htmx swaps;
 11. filters and selects `Combobox` options with keyboard support, and resizes
@@ -727,11 +769,6 @@ go run .                  # http://127.0.0.1:8100
 
 `examples/standalone` is the proof that the library imports from another
 module: it uses only the public API and the committed generated code.
-
-## Not implemented yet
-
-Badge anchor positioning: `Badge` uses OPUI's default placement. The `ui-*`
-classes for other OPUI components all have Go components.
 
 ## Licences
 

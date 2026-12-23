@@ -1,9 +1,13 @@
 package ui
 
-templ Textarea(p TextareaProps) {
+func Textarea(p TextareaProps) templ.Component {
+	return textareaView(p, fieldErrorID(p.ID, p.Error, "ui-textarea-error"))
+}
+
+templ textareaView(p TextareaProps, errorID string) {
 	<label
 		class={ Class("ui-textarea", on(p.Spread, "ui-spread"), on(p.Small, "ui-small"), on(p.Filled, "ui-filled"), on(p.AutoFit, "ui-auto-fit")) }
-		data-invalid?={ p.Invalid }
+		data-invalid?={ p.Invalid || errorID != "" }
 		{ p.Attrs... }
 	>
 		if p.Label != "" {
@@ -22,11 +26,14 @@ templ Textarea(p TextareaProps) {
 				placeholder={ p.Placeholder }
 				required?={ p.Required }
 				disabled?={ p.Disabled }
-				{ p.InputAttrs... }
+				{ fieldInputAttrs(p.InputAttrs, errorID)... }
 			>{ p.Value }</textarea>
 		</div>
 		if p.EndText != "" {
 			<span class="ui-end-text">{ p.EndText }</span>
+		}
+		if errorID != "" {
+			<span class="ui-field-error" id={ errorID }>{ p.Error }</span>
 		}
 	</label>
 }

@@ -25,9 +25,12 @@ import blocks "github.com/roborobs1023/ui-library/blocks"
 | --- | --- |
 | `AssetOptions.BlocksCSSURL` | Serve `blocks.css` from another URL |
 | `AssetOptions.NoBlocksCSS` | Do not emit the `blocks.css` link tag |
+| `AssetOptions.Charts` | Load the Chart.js files: `Links` emits `chart.umd.min.js` before `chartjs.js` |
+| `AssetOptions.ChartURL`, `AssetOptions.ChartJSURL` | Serve the two Chart.js files from other URLs |
 
 `ui.Handler()` and `ui.Assets()` serve `blocks.css` and the Chart.js files
-(`chart.umd.min.js` and `chartjs.js`) like the other assets.
+(`chart.umd.min.js` and `chartjs.js`) like the other assets. Pages without
+`Charts: true` load no Chart.js.
 
 ## Primitives
 
@@ -44,7 +47,7 @@ import blocks "github.com/roborobs1023/ui-library/blocks"
 | `Chart` | `<figure class="ui-block-chart">` | Chart.js area, line or bar chart on a canvas with stacked or horizontal bars, tick formatting, legend position, fill patterns, loading, error and empty states, a hover tooltip and a visually hidden data table |
 | `DataTable` | `<div class="ui-block-table">` | `ui.Table` wrapper with toolbar, search, sortable headings, selection, paging and empty state |
 | `ResourceListPage` | `<div class="ui-block-resource">` | Page header, filter bar, `DataTable`, bulk action bar and right-aligned detail drawers |
-| `Dashboard` | `<div class="ui-block-shell">` | The official `dashboard-01` block: inset sidebar, sticky header, stat cards, chart and data table |
+| `Dashboard` | `<div class="ui-block-shell">` | The official `dashboard-01` block: inset sidebar, sticky header, stat cards, chart, data table with column visibility, row actions and selection form, row detail drawers and an `Add Section` slot |
 
 Every props struct ends with `Attrs templ.Attributes`. Slots and actions take
 `templ.Component` values.
@@ -486,8 +489,10 @@ draw them below a zero baseline; without it, negative values count as zero.
 Missing values count as zero. Tooltip totals and the hidden table use the same
 signed values. The zero `Variant` renders an area chart. The
 page must load the vendored `chart.umd.min.js` and `chartjs.js` assets from the
-library, or serve them yourself; the demo page loads `/ui/chart.umd.min.js`
-and `/ui/chartjs.js`.
+library. Set `Assets: ui.AssetOptions{Charts: true}` in `ui.DocumentProps` (or
+pass `Charts: true` to `ui.Links`) to emit both script tags, or serve them
+yourself. Pages that do not render charts can leave `Charts` off, and `Links`
+emits neither script.
 
 `chartjs.js` reads the server-rendered JSON from the canvas `data-ui-chartjs`
 attribute and creates the Chart.js chart. Chart.js draws the axes, a clickable
@@ -709,7 +714,26 @@ Tashpulatov`. The table state comes from `SearchValue`, `Sort`, `SortDir`,
 `Page` and `PageSize`: the block filters tasks by a case-insensitive substring
 and sorts by header, type, status, target (numeric), limit (numeric) or
 reviewer before it passes rows to `DataTable`. `PageSize` defaults to 10, so
-the 68 sample rows show 7 pages.
+the 68 sample rows show 7 pages. `HiddenColumns` hides the named table columns,
+the same way as on `DataTable`.
+
+The table enables its Columns menu and a `SelectionForm` with the stable id
+`ui-block-dashboard-table-selection`, method `post`, field `selected` and a
+`Save selection` submit button. `SelectionAction` sets the form target (the
+table form action from `BaseURL` by default) and `SelectionLabel` changes the
+button text. Each row has an Actions menu: the default actions are `Edit` (a
+link to `BaseURL` with `edit=<id>`), `Make a copy` and `Delete` (forms that post
+`copy=<id>` or `delete=<id>` to the table form action). Set `RowActions` to
+replace them; `{id}` in `Href`, `Action` and `Value` is replaced with the row
+ID, and an empty, non-nil slice hides the Actions column.
+
+Each task title is a button that opens a right-aligned `ui.Drawer` detail view.
+The drawer shows the type, status, target, limit, reviewer and ID and has a
+`Close` footer button. Its id comes from the table id and the row id, and only
+rows on the current page get a drawer. Below the tabs, an `Add Section` button
+with a plus icon sits in the `.ui-block-dashboard-add-section` row; pass
+`AddSection` to replace it with your own component, or set `NoAddSection` to
+hide it.
 
 At 36rem or narrower, the shared container query stacks each table row into a
 labeled card, including the status chips and the target, limit and reviewer
@@ -717,9 +741,10 @@ fields. `BaseURL` is the current page url, so range links, sort links, page
 links and forms keep the page path and fragment, and `SearchValue` and the
 other table fields survive a reload when the server passes them back in. The
 demo handler
-in `cmd/demo` reads `range`, `q`, `sort`, `dir`, `page` and `per_page` to show
-this without JavaScript; it puts the current range in `BaseURL` so table forms
-keep it.
+in `cmd/demo` reads `range`, `q`, `sort`, `dir`, `page`, `per_page` and `hide`
+to show this without JavaScript; it puts the current range in `BaseURL` so
+table forms keep it, and a `POST /blocks` answers with a `303 See Other`
+redirect back to `/blocks` so the row action forms work.
 
 | Field | Effect |
 | --- | --- |
@@ -730,21 +755,21 @@ keep it.
 | `Chart` | Replaces the area chart when it has labels or series |
 | `Range` | Default chart range: `90d`, `30d` or `7d` |
 | `SearchValue`, `Sort`, `SortDir`, `Page`, `PageSize` | Table search text, sort column key and direction, page number and page size |
+| `HiddenColumns` | Column keys to hide in the table; unknown keys are ignored |
+| `RowActions` | Row action menus; `nil` uses Edit, Make a copy and Delete; an empty, non-nil slice hides the Actions column. `{id}` in `Href`, `Action` and `Value` is replaced with the row ID |
+| `SelectionAction`, `SelectionLabel` | Target of the table selection form (default: the table form action from `BaseURL`) and its submit button label (default `Save selection`) |
+| `AddSection`, `NoAddSection` | Component shown in place of the default `Add Section` button; `NoAddSection` hides it |
 | `BaseURL` | Current page url for links, paging and forms |
 | `Attrs` | Spread on the shell root |
 
 The official preview uses client state and a data grid library for drag
-reorder, column visibility, row actions, the row detail drawer and the narrow
-view select. This server-rendered block omits those parts: it keeps the shared
-tabs at every width, has no drag handle, does not enable the DataTable column
-menu or row actions, has no Add Section button and no row detail drawer. The
-target, limit and reviewer fields are ordinary form controls without a save
-endpoint. The block does not set `SelectionForm`, so its row selection boxes
-stay presentational: the selected count comes from `DataRow.Selected` and no
-form submits them. The chart shows a hover tooltip, and its hidden data
-table carries the values. The official sidebar
-uses a team switcher and user menu; this block uses the shared brand mark and
-user footer without a menu.
+reorder and the narrow view select. This server-rendered block omits those
+parts: it keeps the shared tabs at every width, has no drag handle, and the
+`Add Section` action is a plain button with no dialog. The target, limit and
+reviewer fields are ordinary form controls without a save endpoint. The chart
+shows a hover tooltip, and its hidden data table carries the values. The
+official sidebar uses a team switcher and user menu; this block uses the
+shared brand mark and user footer without a menu.
 
 ## Resource list page block
 
@@ -911,11 +936,15 @@ ids, menu styles, pagination, page reset, empty state, query prefix, request
 state parsing, BaseURL building, server-side paging with a total count, and
 stacked cell labels and container rules, the dashboard variant, default
 layout, data labels, range links, chart ranges, table state, filters,
-sorting, paging and overrides, the CSS class contract (parity, one `@layer
-ui` block, no raw CSS colors) and the no-Tailwind guard. The root package tests check that
-`blocks.css` is embedded and that `Links` emits it after `ui.css`, omits it or
-overrides it. A test in the `blocks` package compiles every Go and templ
-example in `docs/blocks.md` against the current API.
+sorting, paging, column visibility, row actions, selection form, row detail
+drawers, Add Section and overrides, the CSS class contract (parity, one
+`@layer ui` block, no raw CSS colors) and the no-Tailwind guard. The root
+package tests check that `blocks.css` is embedded, that `Links` emits it after
+`ui.css`, omits it or overrides it, and that `Links` emits the Chart.js scripts
+only with `Charts: true`. They also check `DropdownMenu` checkbox, radio and
+submenu markup, field `Error` messages and `Badge` position classes. Tests in
+the `blocks` package compile every Go and templ example in `docs/blocks.md`
+and `README.md` against the current API.
 
 ```sh
 go tool templ generate
@@ -927,8 +956,9 @@ git diff --check
 The browser tests in `tests/browser` use Playwright and Chromium. They start a
 small Go fixture that serves real blocks and the real `/blocks` demo. The
 fixture swaps the DataTable, the sidebar icon rail, popover, dropdown, dialog,
-file tree and calendar, the AppShell mobile drawer, tabs and the theme toggle
-with htmx 4. The tests check that:
+file tree and calendar, the AppShell mobile drawer, tabs, the theme toggle and
+a dropdown with checkbox, radio and submenu items with htmx 4. The tests check
+that:
 
 - sorting, paging, rows per page, search and column visibility swap only the
   table without a page reload, update the URL, keep focus, and set `aria-sort`;
@@ -937,11 +967,23 @@ with htmx 4. The tests check that:
 - the dashboard and standalone tables on the real `/blocks` demo swap only
   their table, keep the scroll position, push history, and restore the previous
   state with the back button;
+- the dashboard Columns menu hides a column through htmx, row actions open
+  with Edit, Make a copy and Delete, the selection form ties the row
+  checkboxes, the Add Section button shows, and a task title opens its detail
+  drawer and returns focus on Escape;
+- the DropdownMenu demo on `/blocks` opens with checkbox items, radio groups and
+  nested submenus, moves through them with the arrow keys, closes each submenu
+  with ArrowLeft, closes the menu with Escape, and returns focus to its
+  trigger;
 - the rail keeps its collapsed state, the column menu and row actions open next
   to their trigger, and popovers and dropdowns stay next to their trigger and
   inside the viewport, including when a swap above moves the trigger;
 - the dialog, mobile drawer, file tree, calendar, tabs and theme toggle work
   and keep focus after swaps;
+- dropdown checkbox and radio items keep their roles and `aria-checked` states,
+  a submenu opens beside its trigger with ArrowRight or Enter, closes with
+  ArrowLeft or Escape, keeps the parent menu open and inside the viewport, and
+  choosing an item closes the menu and returns focus;
 - the Navbar mobile menu opens its drawer at a narrow width, contains the
   links, actions, account dropdown, breadcrumb trail and theme toggle, closes
   the dropdown before the drawer on Escape, returns focus to each menu trigger,
@@ -1013,6 +1055,8 @@ horizontal, negative, percent and patterned charts plus loading, htmx-swapped
 and empty states, and the
 DataTable section shows a working table with the `t_` query prefix, a
 selection form that submits checked rows, a Columns menu and row action menus.
+In the DropdownMenu section, open `View options` to check the checkbox items,
+radio groups and the nested `Share` submenu.
 The demo handler reads the table state with `DataTableStateFromRequest` and
 builds its BaseURL with `DataTableBaseURL` before adding `#blocks-table`.
 

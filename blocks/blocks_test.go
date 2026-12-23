@@ -4489,6 +4489,117 @@ func TestDashboardBlock(t *testing.T) {
 	}
 }
 
+func TestDashboardInteractions(t *testing.T) {
+	html := render(t, Dashboard(DashboardProps{BaseURL: "/dash?range=30d#table"}))
+	trigger := regexp.MustCompile(`(?s)<button type="button" class="ui-block-dashboard-task"[^>]*>Cover page</button>`).FindString(html)
+	if trigger == "" {
+		t.Fatalf("Dashboard task title trigger missing:\n%s", html)
+	}
+	match := regexp.MustCompile(`commandfor="([^"]+)"`).FindStringSubmatch(trigger)
+	if len(match) != 2 {
+		t.Fatalf("Dashboard task title trigger has no drawer target: %q", trigger)
+	}
+	drawerID := match[1]
+	for _, want := range []string{
+		`aria-label="Toggle columns"`,
+		`role="dialog" aria-label="Toggle columns"`,
+		`aria-label="Hide Header"`,
+		`aria-label="Hide Status"`,
+		`aria-label="Row actions"`,
+		`href="/dash?edit=1&amp;range=30d#table"`,
+		`>Make a copy</button>`,
+		`>Delete</button>`,
+		`name="copy" value="1"`,
+		`name="delete" value="1"`,
+		`action="/dash"`,
+		`id="ui-block-dashboard-table-selection"`,
+		`class="ui-block-table-selection"`,
+		`name="selected"`,
+		`form="ui-block-dashboard-table-selection"`,
+		`action="/dash" method="post"`,
+		`>Save selection</button>`,
+		`id="` + drawerID + `"`,
+		`aria-controls="` + drawerID + `"`,
+		`>Narrative<`,
+		`>In Process<`,
+		`>Add Section<`,
+		`aria-label="Documents"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("Dashboard output missing %q:\n%s", want, html)
+		}
+	}
+	for _, want := range []string{
+		`class="ui-block-dashboard-detail-row"`,
+		`class="ui-block-dashboard-detail-term">Target</dt>`,
+		`class="ui-block-dashboard-detail-term">Reviewer</dt>`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("Dashboard drawer missing %q:\n%s", want, html)
+		}
+	}
+	if got := strings.Count(html, `class="ui-block-dashboard-task"`); got != 10 {
+		t.Errorf("Dashboard task title triggers = %d, want 10", got)
+	}
+	if got := strings.Count(html, `role="dialog" aria-label="Row actions"`); got != 10 {
+		t.Errorf("Dashboard row action menus = %d, want 10", got)
+	}
+	if got := strings.Count(html, `class="ui-block-dashboard-detail"`); got != 10 {
+		t.Errorf("Dashboard detail drawers = %d, want 10 (one per page row)", got)
+	}
+	if got := strings.Count(html, `form="ui-block-dashboard-table-selection"`); got != 10 {
+		t.Errorf("Dashboard selection form references = %d, want 10", got)
+	}
+
+	custom := render(t, Dashboard(DashboardProps{
+		BaseURL:       "/dash",
+		HiddenColumns: []string{"type"},
+		RowActions: []DataTableRowAction{
+			{Label: "Open", Href: "/tasks/{id}"},
+			{Label: "Remove", Action: "/tasks/{id}/delete", Method: "post"},
+		},
+		SelectionAction: "/dash/select",
+		SelectionLabel:  "Keep rows",
+		AddSection:      ui.Button(ui.ButtonProps{Label: "New view"}),
+	}))
+	for _, want := range []string{
+		`aria-label="Show Section Type"`,
+		`href="/tasks/1"`,
+		`action="/tasks/1/delete"`,
+		`>Remove</button>`,
+		`action="/dash/select"`,
+		`>Keep rows</button>`,
+		`>New view<`,
+	} {
+		if !strings.Contains(custom, want) {
+			t.Errorf("Custom Dashboard output missing %q:\n%s", want, custom)
+		}
+	}
+	for _, no := range []string{
+		`>Make a copy<`,
+		`>Add Section<`,
+		`>Save selection<`,
+	} {
+		if strings.Contains(custom, no) {
+			t.Errorf("Custom Dashboard output should not contain %q:\n%s", no, custom)
+		}
+	}
+	if got := strings.Count(custom, `>Section Type<`); got != 1 {
+		// Only the Columns menu names the hidden column; the table omits it.
+		t.Errorf("Hidden Section Type occurrences = %d, want 1 (menu item only):\n%s", got, custom)
+	}
+
+	bare := render(t, Dashboard(DashboardProps{
+		RowActions:   []DataTableRowAction{},
+		NoAddSection: true,
+	}))
+	for _, no := range []string{`aria-label="Row actions"`, `>Actions</span>`, `>Add Section<`} {
+		if strings.Contains(bare, no) {
+			t.Errorf("Dashboard with RowActions disabled and NoAddSection should not contain %q:\n%s", no, bare)
+		}
+	}
+}
+
 func TestDashboardState(t *testing.T) {
 	seven := render(t, Dashboard(DashboardProps{Range: "7d", BaseURL: "/dash"}))
 	for _, want := range []string{

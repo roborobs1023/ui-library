@@ -1,9 +1,13 @@
 package ui
 
-templ TextField(p TextFieldProps) {
+func TextField(p TextFieldProps) templ.Component {
+	return textFieldView(p, fieldErrorID(p.ID, p.Error, "ui-text-field-error"))
+}
+
+templ textFieldView(p TextFieldProps, errorID string) {
 	<label
 		class={ Class("ui-text-field", on(p.Spread, "ui-spread"), on(p.Small, "ui-small"), on(p.Filled, "ui-filled"), on(p.AutoFit, "ui-auto-fit")) }
-		data-invalid?={ p.Invalid }
+		data-invalid?={ p.Invalid || errorID != "" }
 		{ p.Attrs... }
 	>
 		if p.Label != "" {
@@ -23,11 +27,14 @@ templ TextField(p TextFieldProps) {
 				placeholder={ p.Placeholder }
 				required?={ p.Required }
 				disabled?={ p.Disabled }
-				{ p.InputAttrs... }
+				{ fieldInputAttrs(p.InputAttrs, errorID)... }
 			/>
 		</div>
 		if p.EndText != "" {
 			<span class="ui-end-text">{ p.EndText }</span>
+		}
+		if errorID != "" {
+			<span class="ui-field-error" id={ errorID }>{ p.Error }</span>
 		}
 	</label>
 }

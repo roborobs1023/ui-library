@@ -24,7 +24,7 @@ templ contextMenuView(p ContextMenuProps, id string, children ...templ.Component
 			role="menu"
 			aria-label={ contextMenuLabel(p.Label) }
 		>
-			@menuItemList(p.Items)
+			@menuNodes(menuNodesFor(p.Items, id))
 		</div>
 	</div>
 }

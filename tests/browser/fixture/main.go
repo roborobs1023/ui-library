@@ -79,12 +79,12 @@ func chartsPageHandler(w http.ResponseWriter, r *http.Request) {
 		body { margin: 0; padding: 1rem; }
 		.fixture-charts { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
 		.fixture-charts > * { min-inline-size: 0; }
-	</style><script src="/ui/chart.umd.min.js"></script><script type="module" src="/ui/chartjs.js"></script>` + mustRender(ui.HTMX("/htmx.min.js"))
+	</style>` + mustRender(ui.HTMX("/htmx.min.js"))
 	doc := ui.Document(ui.DocumentProps{
 		Lang:   "en",
 		Title:  "Negative chart fixture",
 		Head:   templ.Raw(head),
-		Assets: ui.AssetOptions{Path: "/ui/"},
+		Assets: ui.AssetOptions{Path: "/ui/", Charts: true},
 	})
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := doc.Render(templ.WithChildren(r.Context(), templ.Raw(body.String())), w); err != nil {
@@ -202,6 +202,23 @@ func fixturePrimitives(version int) templ.Component {
 				{Separator: true},
 				{Label: "Archive", Disabled: true},
 				{Label: "Delete", Danger: true},
+			},
+		})),
+		mustRender(ui.DropdownMenu(ui.DropdownMenuProps{
+			ID:      "fixture-menu-advanced",
+			Label:   "View options",
+			Trigger: ui.Button(ui.ButtonProps{Label: "View options", Attrs: ui.DropdownMenuTrigger("fixture-menu-advanced")}),
+			Items: []ui.DropdownMenuItem{
+				{Label: "Show grid", Checkbox: true, Checked: true},
+				{Label: "Show list", Checkbox: true},
+				{Label: "Share", Submenu: []ui.DropdownMenuItem{
+					{Label: "Copy link"},
+					{Label: "Email link"},
+				}},
+				{Separator: true},
+				{Label: "Sort by", Group: "Sort", Radio: true, Checked: true},
+				{Label: "Name", Group: "Sort", Radio: true},
+				{Label: "Date", Group: "Sort", Radio: true},
 			},
 		})),
 		mustRender(ui.Kbd(ui.KbdProps{Text: "K"})),

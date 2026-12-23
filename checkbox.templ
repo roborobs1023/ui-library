@@ -1,9 +1,13 @@
 package ui
 
-templ Checkbox(p CheckboxProps) {
+func Checkbox(p CheckboxProps) templ.Component {
+	return checkboxView(p, fieldErrorID(p.ID, p.Error, "ui-checkbox-error"))
+}
+
+templ checkboxView(p CheckboxProps, errorID string) {
 	<label
 		class={ Class("ui-checkbox", on(p.Spread, "ui-spread"), on(p.Stack, "ui-stack"), on(p.Small, "ui-small")) }
-		data-invalid?={ p.Invalid }
+		data-invalid?={ p.Invalid || errorID != "" }
 		{ p.Attrs... }
 	>
 		<input
@@ -16,11 +20,14 @@ templ Checkbox(p CheckboxProps) {
 			checked?={ p.Checked }
 			disabled?={ p.Disabled }
 			data-indeterminate?={ p.Indeterminate }
-			{ p.InputAttrs... }
+			{ fieldInputAttrs(p.InputAttrs, errorID)... }
 		/>
 		<span class="ui-label">{ p.Label }</span>
 		if p.EndText != "" {
 			<span class="ui-end-text">{ p.EndText }</span>
+		}
+		if errorID != "" {
+			<span class="ui-field-error" id={ errorID }>{ p.Error }</span>
 		}
 	</label>
 }

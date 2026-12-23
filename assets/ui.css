@@ -623,6 +623,47 @@
     margin: var(--size-1) 0;
   }
 
+  :where(.ui-dropdown-item-indicator) {
+    align-items: center;
+    block-size: var(--size-4);
+    display: inline-flex;
+    flex: none;
+    inline-size: var(--size-4);
+    justify-content: center;
+  }
+
+  :where(.ui-dropdown-item-indicator svg) {
+    block-size: var(--size-3);
+    inline-size: var(--size-3);
+  }
+
+  :where(.ui-dropdown-submenu-icon) {
+    block-size: var(--size-3);
+    flex: none;
+    inline-size: var(--size-3);
+    margin-inline-start: auto;
+    opacity: 0.7;
+  }
+
+  :where(.ui-dropdown-submenu) {
+    inline-size: max-content;
+  }
+
+  @supports (position-anchor: --anchor) {
+    :where(.ui-dropdown-submenu-trigger) {
+      anchor-name: var(--ui-dropdown-anchor);
+    }
+
+    :where(.ui-dropdown-submenu) {
+      inset: auto;
+      inset-block-start: anchor(top);
+      inset-inline-start: calc(anchor(right) + var(--size-1));
+      margin: 0;
+      position-anchor: var(--ui-dropdown-anchor);
+      position-try-fallbacks: flip-inline, flip-block;
+    }
+  }
+
   /* Collapsible */
   :where(.ui-collapsible) {
     display: block;
@@ -1136,6 +1177,30 @@
     inline-size: max-content;
     max-inline-size: min(20rem, calc(100vw - 1rem));
     padding: var(--size-3);
+  }
+
+  /*
+   * Field error message. It sits after the end text in the field grid and
+   * takes the critical tone, matching the error state of the control.
+   */
+  :where(.ui-field-error) {
+    color: light-dark(oklch(from var(--critical) calc(l - 0.03) c h), oklch(from var(--critical) calc(l + 0.25) calc(c * 0.85) h));
+    font-size: var(--font-size-0);
+    grid-column: 1 / -1;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  :where(.ui-checkbox, .ui-switch) > .ui-field-error {
+    grid-column: 2;
+  }
+
+  :where(.ui-checkbox.ui-spread, .ui-switch.ui-spread) > .ui-field-error {
+    grid-column: 1;
+  }
+
+  :where(.ui-checkbox.ui-stack, .ui-switch.ui-stack) > .ui-field-error {
+    grid-column: 1 / -1;
   }
 
   /* ContextMenu */

@@ -1,9 +1,13 @@
 package ui
 
-templ Switch(p SwitchProps) {
+func Switch(p SwitchProps) templ.Component {
+	return switchView(p, fieldErrorID(p.ID, p.Error, "ui-switch-error"))
+}
+
+templ switchView(p SwitchProps, errorID string) {
 	<label
 		class={ Class("ui-switch", on(p.Spread, "ui-spread"), on(p.Stack, "ui-stack"), on(p.Small, "ui-small")) }
-		data-invalid?={ p.Invalid }
+		data-invalid?={ p.Invalid || errorID != "" }
 		{ p.Attrs... }
 	>
 		if p.UncheckedIcon != nil && p.CheckedIcon != nil {
@@ -26,11 +30,14 @@ templ Switch(p SwitchProps) {
 			value={ p.Value }
 			checked?={ p.Checked }
 			disabled?={ p.Disabled }
-			{ p.InputAttrs... }
+			{ fieldInputAttrs(p.InputAttrs, errorID)... }
 		/>
 		<span class="ui-label">{ p.Label }</span>
 		if p.EndText != "" {
 			<span class="ui-end-text">{ p.EndText }</span>
+		}
+		if errorID != "" {
+			<span class="ui-field-error" id={ errorID }>{ p.Error }</span>
 		}
 	</label>
 }

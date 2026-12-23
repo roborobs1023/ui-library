@@ -22,6 +22,18 @@ type dashboardRangeLink struct {
 	active bool
 }
 
+type dashboardDetailRow struct {
+	label string
+	value string
+	chip  bool
+}
+
+type dashboardDrawer struct {
+	id    string
+	title string
+	rows  []dashboardDetailRow
+}
+
 type dashboardData struct {
 	brand         string
 	brandHref     string
@@ -33,6 +45,8 @@ type dashboardData struct {
 	chartSubtitle string
 	ranges        []dashboardRangeLink
 	views         []ui.TabItem
+	drawers       []dashboardDrawer
+	addSection    templ.Component
 	attrs         templ.Attributes
 }
 
@@ -201,14 +215,43 @@ func dashboardColumns() []DataColumn {
 	}
 }
 
-func dashboardTaskRows(tasks []DashboardTask) []DataRow {
+// dashboardDefaultRowActions returns the row actions used when RowActions is
+// nil: an Edit link and Make a copy and Delete forms.
+func dashboardDefaultRowActions(p DashboardProps, rowID string) []DataTableRowAction {
+	return []DataTableRowAction{
+		{Label: "Edit", Href: tableURL(p.BaseURL, map[string]string{"edit": rowID})},
+		{Label: "Make a copy", Action: tableFormAction(p.BaseURL), Name: "copy", Value: rowID},
+		{Label: "Delete", Action: tableFormAction(p.BaseURL), Name: "delete", Value: rowID, Destructive: true},
+	}
+}
+
+// dashboardRowActions resolves the row actions for one row. {id} in Href,
+// Action and Value is replaced with the row id.
+func dashboardRowActions(p DashboardProps, rowID string) []DataTableRowAction {
+	if p.RowActions == nil {
+		return dashboardDefaultRowActions(p, rowID)
+	}
+	actions := p.RowActions
+	out := make([]DataTableRowAction, 0, len(actions))
+	for _, action := range actions {
+		action.Href = strings.ReplaceAll(action.Href, "{id}", rowID)
+		action.Action = strings.ReplaceAll(action.Action, "{id}", rowID)
+		action.Value = strings.ReplaceAll(action.Value, "{id}", rowID)
+		out = append(out, action)
+	}
+	return out
+}
+
+func dashboardTaskRows(p DashboardProps, tasks []DashboardTask, pageStart, pageEnd int) ([]DataRow, []dashboardDrawer) {
 	rows := make([]DataRow, len(tasks))
+	var drawers []dashboardDrawer
 	for i, task := range tasks {
 		id := task.ID
 		if id <= 0 {
 			id = i + 1
 		}
 		key := strconv.Itoa(id)
+		drawerID := resourceDetailID("ui-block-dashboard-table", key)
 		var reviewer templ.Component
 		if task.Reviewer == "" || task.Reviewer == "Assign reviewer" {
 			reviewer = dashboardReviewerField("reviewer-" + key)
@@ -218,16 +261,31 @@ func dashboardTaskRows(tasks []DashboardTask) []DataRow {
 		rows[i] = DataRow{
 			ID: key,
 			Cells: map[string]templ.Component{
-				"header":   dashboardTaskTitle(task.Header),
+				"header":   dashboardTaskTitle(task.Header, drawerID),
 				"type":     ui.Chip(ui.ChipProps{Label: task.Type, Variant: ui.VariantOutlined, Size: ui.SizeSmall}),
 				"status":   ui.Chip(ui.ChipProps{Label: task.Status, Variant: ui.VariantOutlined, Size: ui.SizeSmall, Start: dashboardStatusIcon(task.Status == "Done")}),
 				"target":   dashboardCellField("Target", "target-"+key, task.Target),
 				"limit":    dashboardCellField("Limit", "limit-"+key, task.Limit),
 				"reviewer": reviewer,
 			},
+			Actions: dashboardRowActions(p, key),
+		}
+		if i >= pageStart && i < pageEnd {
+			drawers = append(drawers, dashboardDrawer{
+				id:    drawerID,
+				title: task.Header,
+				rows: []dashboardDetailRow{
+					{label: "Type", value: task.Type},
+					{label: "Status", value: task.Status, chip: true},
+					{label: "Target", value: task.Target},
+					{label: "Limit", value: task.Limit},
+					{label: "Reviewer", value: task.Reviewer},
+					{label: "ID", value: key},
+				},
+			})
 		}
 	}
-	return rows
+	return rows, drawers
 }
 
 func dashboardViews(table DataTableProps) []ui.TabItem {
@@ -272,12 +330,32 @@ func buildDashboardData(p DashboardProps) dashboardData {
 	}
 	tasks = dashboardFilterTasks(tasks, p.SearchValue)
 	tasks = dashboardSortTasks(tasks, p.Sort, p.SortDir)
+	// Drawers exist only for rows on the current DataTable page.
+	_, _, pageStart, pageEnd := tablePageRange(len(tasks), p.Page, p.PageSize)
+	rows, drawers := dashboardTaskRows(p, tasks, pageStart, pageEnd)
+
+	selectionAction := p.SelectionAction
+	if selectionAction == "" {
+		selectionAction = tableFormAction(p.BaseURL)
+	}
+	selectionLabel := p.SelectionLabel
+	if selectionLabel == "" {
+		selectionLabel = "Save selection"
+	}
 
 	table := DataTableProps{
-		Caption:           "Documents",
-		Columns:           dashboardColumns(),
-		Rows:              dashboardTaskRows(tasks),
-		Selectable:        true,
+		Caption: "Documents",
+		Columns: dashboardColumns(),
+		Rows:    rows,
+		SelectionForm: &DataTableSelectionForm{
+			ID:          "ui-block-dashboard-table-selection",
+			Action:      selectionAction,
+			Method:      "post",
+			Name:        "selected",
+			SubmitLabel: selectionLabel,
+		},
+		ColumnVisibility:  true,
+		HiddenColumns:     p.HiddenColumns,
 		Search:            true,
 		SearchName:        "q",
 		SearchValue:       p.SearchValue,
@@ -293,6 +371,14 @@ func buildDashboardData(p DashboardProps) dashboardData {
 		},
 	}
 
+	var addSection templ.Component
+	if !p.NoAddSection {
+		addSection = p.AddSection
+		if addSection == nil {
+			addSection = dashboardAddSectionButton()
+		}
+	}
+
 	return dashboardData{
 		brand:         brand,
 		brandHref:     brandHref,
@@ -304,6 +390,8 @@ func buildDashboardData(p DashboardProps) dashboardData {
 		chartSubtitle: dashboardRangeSubtitle(rangeKey),
 		ranges:        dashboardRangeLinks(p, rangeKey),
 		views:         dashboardViews(table),
+		drawers:       drawers,
+		addSection:    addSection,
 		attrs:         p.Attrs,
 	}
 }

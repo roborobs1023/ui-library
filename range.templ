@@ -1,7 +1,11 @@
 package ui
 
-templ Range(p RangeProps) {
-	<label class="ui-range" data-invalid?={ p.Invalid } { p.Attrs... }>
+func Range(p RangeProps) templ.Component {
+	return rangeView(p, fieldErrorID(p.ID, p.Error, "ui-range-error"))
+}
+
+templ rangeView(p RangeProps, errorID string) {
+	<label class="ui-range" data-invalid?={ p.Invalid || errorID != "" } { p.Attrs... }>
 		if p.Label != "" {
 			<span class="ui-label">{ p.Label }</span>
 		}
@@ -32,9 +36,13 @@ templ Range(p RangeProps) {
 				step={ num(p.Step) }
 			}
 			disabled?={ p.Disabled }
+			{ fieldInputAttrs(nil, errorID)... }
 		/>
 		if p.EndText != "" {
 			<span class="ui-end-text">{ p.EndText }</span>
+		}
+		if errorID != "" {
+			<span class="ui-field-error" id={ errorID }>{ p.Error }</span>
 		}
 	</label>
 }

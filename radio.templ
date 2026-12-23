@@ -1,9 +1,13 @@
 package ui
 
-templ Radio(p RadioProps) {
+func Radio(p RadioProps) templ.Component {
+	return radioView(p, fieldErrorID(p.ID, p.Error, "ui-radio-error"))
+}
+
+templ radioView(p RadioProps, errorID string) {
 	<label
 		class={ Class("ui-radio", on(p.Stack, "ui-stack"), on(p.Small, "ui-small")) }
-		data-invalid?={ p.Invalid }
+		data-invalid?={ p.Invalid || errorID != "" }
 		{ p.Attrs... }
 	>
 		<input
@@ -15,10 +19,14 @@ templ Radio(p RadioProps) {
 			value={ p.Value }
 			checked?={ p.Checked }
 			disabled?={ p.Disabled }
+			{ fieldInputAttrs(nil, errorID)... }
 		/>
 		<span class="ui-label">{ p.Label }</span>
 		if p.EndText != "" {
 			<span class="ui-end-text">{ p.EndText }</span>
+		}
+		if errorID != "" {
+			<span class="ui-field-error" id={ errorID }>{ p.Error }</span>
 		}
 	</label>
 }

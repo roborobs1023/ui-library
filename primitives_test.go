@@ -2,6 +2,7 @@ package ui
 
 import (
 	"math"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -773,6 +774,201 @@ func TestResizableSizes(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestBadgePosition(t *testing.T) {
+	tests := []struct {
+		name string
+		pos  BadgePosition
+		want string
+	}{
+		{"default", BadgeTopEnd, `class="ui-badge ui-anchor ui-critical"`},
+		{"zero value", "", `class="ui-badge ui-anchor ui-critical"`},
+		{"top start", BadgeTopStart, `class="ui-badge ui-anchor ui-critical ui-start-start"`},
+		{"bottom end", BadgeBottomEnd, `class="ui-badge ui-anchor ui-critical ui-end-end"`},
+		{"bottom start", BadgeBottomStart, `class="ui-badge ui-anchor ui-critical ui-end-start"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := renderComponent(t, Badge(BadgeProps{Indicator: "3", Color: ColorCritical, Position: tt.pos}, Text("Inbox")))
+			if !strings.Contains(out, tt.want) {
+				t.Errorf("Badge output missing %q:\n%s", tt.want, out)
+			}
+			if !strings.Contains(out, `>3<`) || !strings.Contains(out, `>Inbox<`) {
+				t.Errorf("Badge content missing:\n%s", out)
+			}
+		})
+	}
+	dot := renderComponent(t, Badge(BadgeProps{Indicator: "1", Dot: true, Position: BadgeBottomEnd}, Text("Status")))
+	if !strings.Contains(dot, `ui-badge ui-anchor ui-end-end ui-dot`) {
+		t.Errorf("dot Badge should keep the dot class with its position:\n%s", dot)
+	}
+}
+
+func TestFieldErrors(t *testing.T) {
+	components := []struct {
+		name    string
+		id      string
+		message string
+		comp    templ.Component
+	}{
+		{"TextField", "email", "Enter a valid email.", TextField(TextFieldProps{Label: "Email", Name: "email", ID: "email", Error: "Enter a valid email."})},
+		{"Textarea", "bio", "Write a shorter bio.", Textarea(TextareaProps{Label: "Bio", Name: "bio", ID: "bio", Error: "Write a shorter bio."})},
+		{"Select", "country", "Pick a country.", Select(SelectProps{Label: "Country", Name: "country", ID: "country", Error: "Pick a country."})},
+		{"SelectMenu", "plan", "Pick a plan.", SelectMenu(SelectMenuProps{Label: "Plan", Name: "plan", ID: "plan", Error: "Pick a plan."})},
+		{"Checkbox", "terms", "Accept the terms.", Checkbox(CheckboxProps{Label: "Terms", Name: "terms", ID: "terms", Error: "Accept the terms."})},
+		{"Radio", "choice", "Pick one.", Radio(RadioProps{Label: "Choice", Name: "choice", ID: "choice", Error: "Pick one."})},
+		{"Switch", "alerts", "Turn alerts on.", Switch(SwitchProps{Label: "Alerts", Name: "alerts", ID: "alerts", Error: "Turn alerts on."})},
+		{"Range", "volume", "Raise the volume.", Range(RangeProps{Label: "Volume", Name: "volume", ID: "volume", Error: "Raise the volume."})},
+		{"DatePicker", "start", "Pick a date.", DatePicker(DatePickerProps{Label: "Start", Name: "start", ID: "start", Error: "Pick a date."})},
+	}
+	for _, tt := range components {
+		t.Run(tt.name, func(t *testing.T) {
+			out := renderComponent(t, tt.comp)
+			for _, want := range []string{
+				`data-invalid`,
+				`class="ui-field-error"`,
+				`id="` + tt.id + `-error"`,
+				`aria-invalid="true"`,
+				`aria-describedby="` + tt.id + `-error"`,
+				tt.message,
+			} {
+				if !strings.Contains(out, want) {
+					t.Errorf("%s with Error missing %q:\n%s", tt.name, want, out)
+				}
+			}
+		})
+	}
+
+	fieldset := renderComponent(t, Fieldset(FieldsetProps{Legend: "Address", Error: "Add a street."}, Text("x")))
+	for _, want := range []string{`data-invalid`, `class="ui-field-error"`, "Add a street."} {
+		if !strings.Contains(fieldset, want) {
+			t.Errorf("Fieldset with Error missing %q:\n%s", want, fieldset)
+		}
+	}
+	if !regexp.MustCompile(`id="ui-fieldset-error-\d+"`).MatchString(fieldset) {
+		t.Errorf("Fieldset error should get a generated id:\n%s", fieldset)
+	}
+
+	noID := renderComponent(t, TextField(TextFieldProps{Name: "name", Error: "Name is required."}))
+	idMatch := regexp.MustCompile(`id="(ui-text-field-error-[0-9]+)"`).FindStringSubmatch(noID)
+	if len(idMatch) != 2 {
+		t.Fatalf("TextField error without ID should get a generated id:\n%s", noID)
+	}
+	if !strings.Contains(noID, `aria-describedby="`+idMatch[1]+`"`) {
+		t.Errorf("TextField error without ID should point at the generated id:\n%s", noID)
+	}
+
+	kept := renderComponent(t, TextField(TextFieldProps{
+		Label:      "Email",
+		Name:       "email",
+		ID:         "email",
+		Error:      "Enter a valid email.",
+		InputAttrs: templ.Attributes{"aria-describedby": "email-hint"},
+	}))
+	if !strings.Contains(kept, `aria-describedby="email-hint email-error"`) {
+		t.Errorf("field error should keep the caller aria-describedby:\n%s", kept)
+	}
+
+	plain := renderComponent(t, TextField(TextFieldProps{Label: "Email", Name: "email", ID: "email"}))
+	for _, no := range []string{"ui-field-error", "aria-invalid", "aria-describedby", "data-invalid"} {
+		if strings.Contains(plain, no) {
+			t.Errorf("TextField without Error should not include %q:\n%s", no, plain)
+		}
+	}
+
+	invalidOnly := renderComponent(t, DatePicker(DatePickerProps{ID: "start", Label: "Start", Invalid: true}))
+	if strings.Contains(invalidOnly, "ui-field-error") || !strings.Contains(invalidOnly, `aria-invalid="true"`) {
+		t.Errorf("DatePicker Invalid without Error should keep aria-invalid and no message:\n%s", invalidOnly)
+	}
+}
+
+func TestDropdownMenuItemsAndSubmenus(t *testing.T) {
+	out := renderComponent(t, DropdownMenu(DropdownMenuProps{
+		ID:      "view-menu",
+		Trigger: Button(ButtonProps{Label: "View", Attrs: DropdownMenuTrigger("view-menu")}),
+		Items: []DropdownMenuItem{
+			{Label: "Show grid", Checkbox: true, Checked: true, Attrs: templ.Attributes{"hx-post": "/grid"}},
+			{Label: "Show list", Checkbox: true},
+			{Label: "Linked toggle", Href: "/linked", Checkbox: true},
+			{Separator: true},
+			{Label: "Name", Radio: true, Group: "Sort by", Checked: true},
+			{Label: "Date", Radio: true, Group: "Sort by"},
+			{Label: "Comfortable", Radio: true, Group: "Density"},
+			{Label: "Compact", Radio: true, Group: "Density", Disabled: true},
+			{Label: "More", Submenu: []DropdownMenuItem{
+				{Label: "Export", Href: "/export"},
+				{Label: "Nested", Submenu: []DropdownMenuItem{{Label: "Deep"}}},
+			}},
+			{Label: "Disabled submenu", Disabled: true, Submenu: []DropdownMenuItem{{Label: "Hidden item"}}},
+		},
+	}))
+	for _, want := range []string{
+		`role="menuitemcheckbox"`,
+		`aria-checked="true"`,
+		`aria-checked="false"`,
+		`<span class="ui-dropdown-item-indicator" aria-hidden="true">`,
+		`hx-post="/grid"`,
+		`<div class="ui-dropdown-group" role="group" aria-label="Sort by">`,
+		`<div class="ui-dropdown-group" role="group" aria-label="Density">`,
+		`role="menuitemradio"`,
+		`class="ui-dropdown-item ui-dropdown-submenu-trigger" role="menuitem" aria-haspopup="menu" aria-controls="view-menu-sub-9" aria-expanded="false" commandfor="view-menu-sub-9" command="toggle-popover"`,
+		`id="view-menu-sub-9"`,
+		`class="ui-dropdown-menu ui-dropdown-submenu"`,
+		`aria-label="More"`,
+		`id="view-menu-sub-9-sub-2"`,
+		`aria-label="Nested"`,
+		`--ui-dropdown-anchor: --ui-dropdown-view-menu-sub-9`,
+		`>Disabled submenu<`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("DropdownMenu output missing %q:\n%s", want, out)
+		}
+	}
+	if got := strings.Count(out, `class="ui-dropdown-group"`); got != 2 {
+		t.Errorf("DropdownMenu radio groups = %d, want 2:\n%s", got, out)
+	}
+	if got := strings.Count(out, `role="menuitemcheckbox"`); got != 3 {
+		t.Errorf("DropdownMenu checkbox items = %d, want 3:\n%s", got, out)
+	}
+	if got := strings.Count(out, `role="menuitemradio"`); got != 4 {
+		t.Errorf("DropdownMenu radio items = %d, want 4:\n%s", got, out)
+	}
+	if strings.Contains(out, "Hidden item") {
+		t.Errorf("disabled submenu should not render its items:\n%s", out)
+	}
+	if strings.Contains(out, `href="/linked"`) {
+		t.Errorf("checkbox item should ignore Href:\n%s", out)
+	}
+	if got := strings.Count(out, `class="ui-dropdown-item-indicator"`); got != 7 {
+		t.Errorf("DropdownMenu check indicators = %d, want 7:\n%s", got, out)
+	}
+
+	ctx := renderComponent(t, ContextMenu(ContextMenuProps{
+		ID: "row-ctx",
+		Items: []DropdownMenuItem{
+			{Label: "Pin", Checkbox: true, Checked: true},
+			{Label: "Open in", Submenu: []DropdownMenuItem{{Label: "New tab"}}},
+		},
+	}))
+	for _, want := range []string{
+		`role="menuitemcheckbox"`,
+		`id="row-ctx-sub-2"`,
+		`aria-label="Open in"`,
+		`New tab`,
+	} {
+		if !strings.Contains(ctx, want) {
+			t.Errorf("ContextMenu output missing %q:\n%s", want, ctx)
+		}
+	}
+
+	if got, want := dropdownSubmenuAnchorStyle("view-menu-sub-9"), "--ui-dropdown-anchor: --ui-dropdown-view-menu-sub-9"; got != want {
+		t.Errorf("dropdownSubmenuAnchorStyle = %q, want %q", got, want)
+	}
+	missing := renderComponent(t, DropdownMenu(DropdownMenuProps{Label: "No id", Trigger: Button(ButtonProps{Label: "Open"})}))
+	if !regexp.MustCompile(`id="ui-dropdown-menu-[0-9]+"`).MatchString(missing) {
+		t.Errorf("DropdownMenu without ID should get a generated id:\n%s", missing)
 	}
 }
 

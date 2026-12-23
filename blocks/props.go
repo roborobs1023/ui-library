@@ -584,23 +584,38 @@ type DashboardTask struct {
 // non-nil. Tasks replaces the sample document rows when non-nil; an empty,
 // non-nil slice shows the empty table state. Chart replaces the area chart when
 // it has labels or series. Range selects the default chart range: "90d" (last 3
-// months), "30d" or "7d". SearchValue, Sort, SortDir and Page set the table
-// state, and BaseURL is the current page URL that range links, sorting, paging
-// and forms keep so the block works with normal server requests. Attrs is
-// spread on the shell root.
+// months), "30d" or "7d". SearchValue, Sort, SortDir, Page, PageSize and
+// HiddenColumns set the table state, and BaseURL is the current page URL that
+// range links, sorting, paging, column visibility and forms keep so the block
+// works with normal server requests. The table always has its Columns menu.
+// RowActions adds a trailing actions menu to every row; nil uses Edit (a link
+// that sets edit=<id>), Make a copy and Delete (forms posting copy=<id> and
+// delete=<id> to the page). An empty, non-nil slice hides the actions column.
+// Each action may use {id} in Href, Action and Value. Each task title opens a
+// right-aligned detail drawer. SelectionForm submits checked rows as selected
+// fields to SelectionAction (default: the BaseURL path) with a submit button
+// named SelectionLabel (default "Save selection"). AddSection replaces the Add
+// Section button below the views, and NoAddSection hides it. Attrs is spread
+// on the shell root.
 type DashboardProps struct {
-	Variant     DashboardVariant
-	Brand       string
-	BrandHref   string
-	Stats       []StatCardProps
-	Tasks       []DashboardTask
-	Chart       ChartProps
-	Range       string
-	SearchValue string
-	Sort        string
-	SortDir     string
-	Page        int
-	PageSize    int
-	BaseURL     string
-	Attrs       templ.Attributes
+	Variant         DashboardVariant
+	Brand           string
+	BrandHref       string
+	Stats           []StatCardProps
+	Tasks           []DashboardTask
+	Chart           ChartProps
+	Range           string
+	SearchValue     string
+	Sort            string
+	SortDir         string
+	Page            int
+	PageSize        int
+	HiddenColumns   []string
+	RowActions      []DataTableRowAction
+	AddSection      templ.Component
+	NoAddSection    bool
+	SelectionAction string
+	SelectionLabel  string
+	BaseURL         string
+	Attrs           templ.Attributes
 }

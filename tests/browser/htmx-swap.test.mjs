@@ -1266,6 +1266,138 @@ test("Popover and DropdownMenu work and keep keyboard focus after an htmx swap",
   }
 });
 
+test("DropdownMenu checkbox, radio and submenu items work after an htmx swap", async () => {
+  const { context, page, errors } = await fixturePage({ path: "/primitives" });
+  try {
+    const region = page.locator("#primitives-region");
+    await region.locator('[data-swap-version="1"]').waitFor();
+    await swapWithEnter(page, "swap-primitives-btn", "primitives-region", "/primitives-swap?v=2");
+
+    const trigger = region.locator('button[commandfor="fixture-menu-advanced"]');
+    const menu = page.locator("#fixture-menu-advanced");
+    const submenu = page.locator("#fixture-menu-advanced-sub-3");
+    const item = (scope, label) => scope.locator('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]').filter({ hasText: label });
+
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(
+      () =>
+        document.getElementById("fixture-menu-advanced")?.matches(":popover-open") &&
+        document.getElementById("fixture-menu-advanced")?.style.position === "fixed" &&
+        document.querySelector('#primitives-region button[commandfor="fixture-menu-advanced"]')?.getAttribute("aria-expanded") === "true",
+    );
+    assert.equal(await trigger.getAttribute("aria-expanded"), "true");
+    assertInsideViewport(await menu.boundingBox(), page.viewportSize(), "advanced dropdown menu");
+
+    await page.keyboard.press("ArrowDown");
+    const grid = item(menu, "Show grid");
+    assert.equal(await grid.getAttribute("role"), "menuitemcheckbox");
+    assert.equal(await grid.getAttribute("aria-checked"), "true");
+    assert.equal(await isFocused(grid), true, "ArrowDown focuses the first checkable item");
+    const list = item(menu, "Show list");
+    assert.equal(await list.getAttribute("aria-checked"), "false");
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await isFocused(list), true, "ArrowDown moves to the next checkbox item");
+
+    const share = item(menu, "Share");
+    assert.equal(await share.getAttribute("role"), "menuitem");
+    assert.equal(await share.getAttribute("aria-haspopup"), "menu");
+    assert.equal(await share.getAttribute("aria-expanded"), "false");
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await isFocused(share), true, "ArrowDown focuses the submenu trigger");
+
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(
+      () => {
+        const submenu = document.getElementById("fixture-menu-advanced-sub-3");
+        return (
+          submenu?.matches(":popover-open") &&
+          submenu.previousElementSibling?.getAttribute("aria-expanded") === "true" &&
+          document.activeElement?.textContent?.includes("Copy link")
+        );
+      },
+    );
+    assert.equal(await share.getAttribute("aria-expanded"), "true");
+    assert.equal(await menu.evaluate((el) => el.matches(":popover-open")), true, "the parent menu stays open");
+    assertInsideViewport(await submenu.boundingBox(), page.viewportSize(), "dropdown submenu");
+    const submenuBox = await submenu.boundingBox();
+    const shareBox = await share.boundingBox();
+    assert.ok(
+      submenuBox.x >= shareBox.x + shareBox.width - 1 || submenuBox.x + submenuBox.width <= shareBox.x + 1,
+      "the submenu opens beside the submenu trigger",
+    );
+
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await isFocused(item(submenu, "Email link")), true, "ArrowDown moves inside the submenu");
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForFunction(
+      () =>
+        !document.getElementById("fixture-menu-advanced-sub-3")?.matches(":popover-open") &&
+        document.activeElement?.getAttribute("aria-haspopup") === "menu" &&
+        document.activeElement?.getAttribute("aria-expanded") === "false",
+    );
+    assert.equal(await isFocused(share), true, "ArrowLeft closes the submenu and returns focus");
+    assert.equal(await menu.evaluate((el) => el.matches(":popover-open")), true, "the parent menu stays open");
+    assert.equal(await share.getAttribute("aria-expanded"), "false");
+
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(
+      () => {
+        const submenu = document.getElementById("fixture-menu-advanced-sub-3");
+        return (
+          submenu?.matches(":popover-open") &&
+          submenu.previousElementSibling?.getAttribute("aria-expanded") === "true" &&
+          document.activeElement?.textContent?.includes("Copy link")
+        );
+      },
+    );
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      () =>
+        !document.getElementById("fixture-menu-advanced-sub-3")?.matches(":popover-open") &&
+        document.activeElement?.getAttribute("aria-haspopup") === "menu" &&
+        document.activeElement?.getAttribute("aria-expanded") === "false",
+    );
+    assert.equal(await isFocused(share), true, "Escape closes the submenu and returns focus");
+    assert.equal(await share.getAttribute("aria-expanded"), "false");
+    assert.equal(await menu.evaluate((el) => el.matches(":popover-open")), true, "Escape in the submenu keeps the parent open");
+
+    await page.keyboard.press("ArrowDown");
+    const sortBy = item(menu, "Sort by");
+    assert.equal(await isFocused(sortBy), true, "ArrowDown from the submenu trigger moves to the radio group");
+    assert.equal(await sortBy.getAttribute("role"), "menuitemradio");
+    assert.equal(await sortBy.getAttribute("aria-checked"), "true");
+    const name = item(menu, "Name");
+    assert.equal(await name.getAttribute("aria-checked"), "false");
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await isFocused(name), true, "ArrowDown moves to the next radio item");
+
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      () =>
+        !document.getElementById("fixture-menu-advanced")?.matches(":popover-open") &&
+        document.activeElement?.getAttribute("commandfor") === "fixture-menu-advanced" &&
+        document.activeElement?.getAttribute("aria-expanded") === "false",
+    );
+    assert.equal(await isFocused(trigger), true, "Escape closes the menu and returns focus to its trigger");
+    assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.getElementById("fixture-menu-advanced")?.matches(":popover-open"));
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Space");
+    await page.waitForFunction(
+      () =>
+        !document.getElementById("fixture-menu-advanced")?.matches(":popover-open") &&
+        document.activeElement?.getAttribute("commandfor") === "fixture-menu-advanced",
+    );
+    assert.equal(await isFocused(trigger), true, "choosing a checkbox item closes the menu");
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
 test("Collapsible, Combobox, ScrollArea and Resizable work after an htmx swap", async () => {
   const { context, page, errors } = await fixturePage({ path: "/primitives" });
   try {
@@ -2507,6 +2639,228 @@ async function runAxe(page) {
   }, WCAG_TAGS);
 }
 
+test("Dashboard columns, row actions, selection form and task drawer work", async () => {
+  const { context, page, errors } = await demoPage({ path: "/blocks", colorScheme: "light" });
+  try {
+    const section = page.locator("#blocks-dashboard");
+    await section.locator(".ui-block-table").waitFor();
+
+    const addSection = section.locator("button", { hasText: "Add Section" });
+    assert.equal(await addSection.innerText(), "Add Section");
+    assert.equal(await addSection.isVisible(), true, "the Add Section button is visible");
+
+    const selectionForm = section.locator("#ui-block-dashboard-table-selection");
+    assert.equal(await selectionForm.getAttribute("method"), "post");
+    assert.equal(await selectionForm.getAttribute("action"), "/blocks");
+    assert.equal(await selectionForm.locator('button[type="submit"]').innerText(), "Save selection");
+    const rowBoxes = section.locator('.ui-block-table-select input[type="checkbox"][form="ui-block-dashboard-table-selection"]');
+    assert.equal(await rowBoxes.count(), 10, "every row checkbox joins the selection form");
+
+    const taskButton = section.locator("button.ui-block-dashboard-task").first();
+    const title = await taskButton.innerText();
+    const drawerID = await taskButton.getAttribute("commandfor");
+    assert.match(drawerID, /^ui-block-dashboard-table-detail-/);
+    assert.equal(await taskButton.getAttribute("aria-controls"), drawerID);
+    await taskButton.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(
+      (id) => {
+        const drawer = document.getElementById(id);
+        if (!drawer?.open) return false;
+        const rect = drawer.getBoundingClientRect();
+        return rect.left >= -1 && rect.right <= window.innerWidth + 1;
+      },
+      drawerID,
+    );
+    const drawer = page.locator(`#${drawerID}`);
+    const drawerBox = await drawer.boundingBox();
+    assertInsideViewport(drawerBox, page.viewportSize(), "dashboard task drawer");
+    assert.ok(drawerBox.x > page.viewportSize().width / 2, "the task drawer opens on the right side");
+    const drawerText = await drawer.innerText();
+    for (const want of [title, "Type", "Status", "Target", "Limit", "Reviewer", "ID"]) {
+      assert.ok(drawerText.includes(want), `the task drawer shows ${want}`);
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      (id) => document.getElementById(id)?.open === false && document.activeElement?.classList.contains("ui-block-dashboard-task"),
+      drawerID,
+    );
+    assert.equal(await isFocused(taskButton), true, "Escape returns focus to the task title button");
+
+    const rowActionsTrigger = section.locator('.ui-block-table button[aria-label="Row actions"]').first();
+    const rowActionsID = await rowActionsTrigger.getAttribute("aria-controls");
+    await rowActionsTrigger.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction((id) => document.getElementById(id)?.matches(":popover-open"), rowActionsID);
+    const rowActions = page.locator(`#${rowActionsID}`);
+    assert.equal(await rowActions.locator('a.ui-block-table-menu-item').first().getAttribute("href"), "/blocks?edit=1#blocks-dashboard");
+    assert.equal(await rowActions.locator('button', { hasText: "Make a copy" }).count(), 1);
+    assert.equal(await rowActions.locator('button', { hasText: "Delete" }).count(), 1);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      (id) => !document.getElementById(id)?.matches(":popover-open") && document.activeElement?.getAttribute("aria-controls") === id,
+      rowActionsID,
+    );
+    assert.equal(await isFocused(rowActionsTrigger), true, "Escape returns focus to the row actions trigger");
+
+    const columnsToggle = section.locator('button[aria-label="Toggle columns"]');
+    await columnsToggle.focus();
+    await page.keyboard.press("Enter");
+    const columnsID = await columnsToggle.getAttribute("aria-controls");
+    await page.waitForFunction((id) => document.getElementById(id)?.matches(":popover-open"), columnsID);
+    const hideStatus = page.locator(`#${columnsID} a[aria-label="Hide Status"]`);
+    const hideResponse = page.waitForResponse(
+      (res) => res.url().includes("hide=status") && res.status() === 200,
+    );
+    const tableID = await section.locator(".ui-block-table").getAttribute("id");
+    await hideStatus.click();
+    await hideResponse;
+    await page.waitForFunction(
+      (id) => {
+        const table = document.getElementById(id);
+        const toggle = document.querySelector('#blocks-dashboard button[aria-label="Toggle columns"]');
+        return (
+          table &&
+          !table.querySelector("thead")?.textContent.includes("Status") &&
+          document.activeElement === toggle
+        );
+      },
+      tableID,
+    );
+    assert.notEqual(await columnsToggle.getAttribute("aria-expanded"), "true");
+    assert.equal(await isFocused(columnsToggle), true, "the columns toggle regains focus after the swap");
+    assert.match(page.url(), /hide=status/);
+    assert.equal(await section.locator("button.ui-block-dashboard-task").count(), 10, "task rows keep their drawer buttons");
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test("DropdownMenu demo on the blocks page shows checkbox, radio and submenu items", async () => {
+  const { context, page, errors } = await demoPage({ path: "/blocks", colorScheme: "light" });
+  try {
+    const section = page.locator("#blocks-dropdown");
+    const trigger = section.locator('button[commandfor="demo-view-menu"]');
+    const menu = page.locator("#demo-view-menu");
+    const item = (scope, label) => scope.locator('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]').filter({ hasText: label });
+
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(
+      () =>
+        document.getElementById("demo-view-menu")?.matches(":popover-open") &&
+        document.querySelector('#blocks-dropdown button[commandfor="demo-view-menu"]')?.getAttribute("aria-expanded") === "true",
+    );
+    assertInsideViewport(await menu.boundingBox(), page.viewportSize(), "demo dropdown menu");
+
+    await page.keyboard.press("ArrowDown");
+    const grid = item(menu, "Show grid");
+    assert.equal(await grid.getAttribute("role"), "menuitemcheckbox");
+    assert.equal(await grid.getAttribute("aria-checked"), "true");
+    assert.equal(await isFocused(grid), true, "ArrowDown focuses the first checkbox item");
+    const list = item(menu, "Show list");
+    assert.equal(await list.getAttribute("aria-checked"), "false");
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await isFocused(list), true, "ArrowDown moves to the next checkbox item");
+
+    await page.keyboard.press("ArrowDown");
+    const sortBy = item(menu, "Sort by");
+    assert.equal(await sortBy.getAttribute("role"), "menuitemradio");
+    assert.equal(await sortBy.getAttribute("aria-checked"), "true");
+    assert.equal(await isFocused(sortBy), true, "ArrowDown focuses the first radio group item");
+    assert.equal(await item(menu, "Name").getAttribute("aria-checked"), "false");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    const density = item(menu, "Density");
+    assert.equal(await density.getAttribute("aria-checked"), "true");
+    assert.equal(await isFocused(density), true, "ArrowDown moves into the second radio group");
+    assert.equal(await item(menu, "Compact").getAttribute("aria-checked"), "false");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+
+    const share = item(menu, "Share");
+    assert.equal(await isFocused(share), true, "ArrowDown focuses the submenu trigger");
+    const submenuID = await share.getAttribute("aria-controls");
+    assert.ok(submenuID, "the Share trigger controls a submenu");
+    const submenu = page.locator(`#${submenuID}`);
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(
+      (id) => {
+        const submenu = document.getElementById(id);
+        return (
+          submenu?.matches(":popover-open") &&
+          submenu.previousElementSibling?.getAttribute("aria-expanded") === "true" &&
+          document.activeElement?.textContent?.includes("Copy link")
+        );
+      },
+      submenuID,
+    );
+    assertInsideViewport(await submenu.boundingBox(), page.viewportSize(), "demo dropdown submenu");
+    assert.equal(await share.getAttribute("aria-expanded"), "true");
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    const more = item(submenu, "More");
+    assert.equal(await isFocused(more), true, "ArrowDown moves to the nested submenu trigger");
+    const nestedID = await more.getAttribute("aria-controls");
+    const nested = page.locator(`#${nestedID}`);
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(
+      (id) =>
+        document.getElementById(id)?.matches(":popover-open") &&
+        document.activeElement?.textContent?.includes("Export CSV"),
+      nestedID,
+    );
+    assertInsideViewport(await nested.boundingBox(), page.viewportSize(), "nested demo dropdown submenu");
+    assert.equal(await menu.evaluate((el) => el.matches(":popover-open")), true, "the main menu stays open");
+    assert.equal(await submenu.evaluate((el) => el.matches(":popover-open")), true, "the Share submenu stays open");
+
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForFunction(
+      (id) =>
+        !document.getElementById(id)?.matches(":popover-open") &&
+        document.activeElement?.getAttribute("aria-controls") === id,
+      nestedID,
+    );
+    assert.equal(await isFocused(more), true, "ArrowLeft closes the nested submenu");
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForFunction(
+      (id) =>
+        !document.getElementById(id)?.matches(":popover-open") &&
+        document.activeElement?.getAttribute("aria-controls") === id &&
+        document.activeElement?.getAttribute("aria-expanded") === "false",
+      submenuID,
+    );
+    assert.equal(await isFocused(share), true, "ArrowLeft closes the Share submenu");
+    assert.equal(await menu.evaluate((el) => el.matches(":popover-open")), true, "the main menu stays open");
+
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      () =>
+        !document.getElementById("demo-view-menu")?.matches(":popover-open") &&
+        document.activeElement?.getAttribute("commandfor") === "demo-view-menu" &&
+        document.activeElement?.getAttribute("aria-expanded") === "false",
+    );
+    assert.equal(await isFocused(trigger), true, "Escape returns focus to the View options trigger");
+
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.getElementById("demo-view-menu")?.matches(":popover-open"));
+    await item(menu, "Show grid").click();
+    await page.waitForFunction(
+      () =>
+        !document.getElementById("demo-view-menu")?.matches(":popover-open") &&
+        document.activeElement?.getAttribute("commandfor") === "demo-view-menu",
+    );
+    assert.equal(await isFocused(trigger), true, "choosing a checkbox item closes the menu and returns focus");
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
 test("Blocks pass WCAG accessibility checks in light and dark themes", async () => {
   for (const colorScheme of ["light", "dark"]) {
     for (const viewport of [
@@ -2658,6 +3012,7 @@ test("Block controls show a visible focus indicator on keyboard focus", async ()
       ["table sort link", "#blocks-table-demo .ui-block-table-sort"],
       ["table row checkbox", '#blocks-table-demo input[type="checkbox"]'],
       ["table search field", '#blocks-table-demo .ui-block-table-search input[type="search"]'],
+      ["dropdown menu trigger", '#blocks-dropdown button[commandfor="demo-view-menu"]'],
       ["login email field", '#blocks-login input[type="email"]'],
       ["login password field", '#blocks-login input[type="password"]'],
       ["login submit button", '#blocks-login button[type="submit"]'],

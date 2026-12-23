@@ -48,3 +48,42 @@ func TestLinksCanOmitOrOverrideBlocksCSS(t *testing.T) {
 		t.Errorf("BlocksCSSURL should override the default URL:\n%s", override)
 	}
 }
+
+func TestLinksCharts(t *testing.T) {
+	plain := renderLinks(t, AssetOptions{})
+	if strings.Contains(plain, "chart") {
+		t.Errorf("Links without Charts should skip the chart scripts:\n%s", plain)
+	}
+
+	withCharts := renderLinks(t, AssetOptions{Charts: true})
+	for _, want := range []string{
+		`<script src="/ui/chart.umd.min.js"></script>`,
+		`<script type="module" src="/ui/chartjs.js"></script>`,
+	} {
+		if !strings.Contains(withCharts, want) {
+			t.Errorf("Links with Charts missing %q:\n%s", want, withCharts)
+		}
+	}
+	if strings.Index(withCharts, "chart.umd.min.js") > strings.Index(withCharts, "chartjs.js") {
+		t.Errorf("chartjs.js should load after chart.umd.min.js:\n%s", withCharts)
+	}
+
+	override := renderLinks(t, AssetOptions{
+		Charts:     true,
+		ChartURL:   "https://cdn.example/chart.umd.min.js",
+		ChartJSURL: "https://cdn.example/chartjs.js",
+	})
+	for _, want := range []string{
+		`src="https://cdn.example/chart.umd.min.js"`,
+		`src="https://cdn.example/chartjs.js"`,
+	} {
+		if !strings.Contains(override, want) {
+			t.Errorf("chart URL override missing %q:\n%s", want, override)
+		}
+	}
+
+	noJS := renderLinks(t, AssetOptions{Charts: true, NoJS: true})
+	if strings.Contains(noJS, "chart") {
+		t.Errorf("NoJS should omit the chart scripts:\n%s", noJS)
+	}
+}

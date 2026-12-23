@@ -11,7 +11,7 @@ import (
 // template.
 func DatePicker(p DatePickerProps) templ.Component {
 	id := safeID(p.ID, "ui-datepicker")
-	return datePickerView(p, id, normalizeISODate(p.Value))
+	return datePickerView(p, id, normalizeISODate(p.Value), fieldErrorID(id, p.Error, "ui-datepicker-error"))
 }
 
 func datePickerPlaceholder(s string) string {

@@ -113,6 +113,20 @@ func (o AssetOptions) jsURL() string {
 	return o.AssetURL("ui.js")
 }
 
+func (o AssetOptions) chartURL() string {
+	if o.ChartURL != "" {
+		return o.ChartURL
+	}
+	return o.AssetURL("chart.umd.min.js")
+}
+
+func (o AssetOptions) chartJSURL() string {
+	if o.ChartJSURL != "" {
+		return o.ChartJSURL
+	}
+	return o.AssetURL("chartjs.js")
+}
+
 func hasSuffixSlash(s string) bool {
 	return len(s) > 0 && s[len(s)-1] == '/'
 }

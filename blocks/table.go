@@ -396,6 +396,33 @@ func tableRootAttrs(p DataTableProps) (templ.Attributes, string) {
 	return attrs, tableID
 }
 
+// tablePageRange clamps the page number and returns the page count and the
+// row indexes shown on that page.
+func tablePageRange(total, page, pageSize int) (pageNum, pageCount, start, end int) {
+	if pageSize <= 0 {
+		pageSize = 10
+	}
+	if page <= 0 {
+		page = 1
+	}
+	pageCount = 1
+	if total > 0 {
+		pageCount = (total-1)/pageSize + 1
+	}
+	if page > pageCount {
+		page = pageCount
+	}
+	start = (page - 1) * pageSize
+	if start > total {
+		start = total
+	}
+	end = start + pageSize
+	if end > total {
+		end = total
+	}
+	return page, pageCount, start, end
+}
+
 func buildDataTableView(p DataTableProps) dataTableViewData {
 	pageSize := p.PageSize
 	if pageSize <= 0 {
@@ -421,34 +448,16 @@ func buildDataTableView(p DataTableProps) dataTableViewData {
 	}
 	selectable := p.Selectable || p.SelectionForm != nil
 
-	page := p.Page
-	if page <= 0 {
-		page = 1
-	}
 	serverPaged := p.Total > 0
 	total := len(p.Rows)
 	if serverPaged {
 		total = p.Total
 	}
-	pageCount := 1
-	if total > 0 {
-		pageCount = (total-1)/pageSize + 1
-	}
-	if page > pageCount {
-		page = pageCount
-	}
+	page, pageCount, start, end := tablePageRange(total, p.Page, pageSize)
 	rowOffset := (page - 1) * pageSize
 	pageRows := p.Rows
 	pageStart := 0
 	if !serverPaged {
-		start := rowOffset
-		if start > len(p.Rows) {
-			start = len(p.Rows)
-		}
-		end := start + pageSize
-		if end > len(p.Rows) {
-			end = len(p.Rows)
-		}
 		pageRows = p.Rows[start:end]
 		pageStart = start
 	}

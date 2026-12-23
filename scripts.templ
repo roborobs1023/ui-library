@@ -19,6 +19,12 @@ templ Links(o AssetOptions) {
 		<script type="module" src={ o.AssetURL("opui-toast.js") }></script>
 		<script type="module" src={ o.jsURL() }></script>
 	}
+	if o.Charts && !o.NoJS {
+		// Chart.js is a plain script that defines window.Chart; chartjs.js is a
+		// module, so it runs after the plain script even though both are deferred.
+		<script src={ o.chartURL() }></script>
+		<script type="module" src={ o.chartJSURL() }></script>
+	}
 }
 
 templ Document(p DocumentProps) {

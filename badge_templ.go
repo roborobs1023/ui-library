@@ -35,7 +35,7 @@ func Badge(p BadgeProps, children ...templ.Component) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var2 = []any{Class("ui-badge", "ui-anchor", p.Color.Class(), on(p.Dot, "ui-dot"), on(p.Invisible, "ui-invisible"))}
+			var templ_7745c5c3_Var2 = []any{Class("ui-badge", "ui-anchor", p.Color.Class(), p.Position.Class(), on(p.Dot, "ui-dot"), on(p.Invisible, "ui-invisible"))}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var2...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

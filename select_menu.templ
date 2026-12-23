@@ -1,9 +1,13 @@
 package ui
 
-templ SelectMenu(p SelectMenuProps) {
+func SelectMenu(p SelectMenuProps) templ.Component {
+	return selectMenuView(p, fieldErrorID(p.ID, p.Error, "ui-select-menu-error"))
+}
+
+templ selectMenuView(p SelectMenuProps, errorID string) {
 	<label
 		class={ Class("ui-select", on(p.Small, "ui-small"), on(p.Filled, "ui-filled"), on(p.Spread, "ui-spread")) }
-		data-invalid?={ p.Invalid }
+		data-invalid?={ p.Invalid || errorID != "" }
 		{ p.Attrs... }
 	>
 		if p.Label != "" {
@@ -30,6 +34,10 @@ templ SelectMenu(p SelectMenuProps) {
 				name={ p.Name }
 				disabled?={ p.Disabled }
 				required?={ p.Required }
+				if errorID != "" {
+					aria-invalid="true"
+					aria-describedby={ errorID }
+				}
 			>
 				<button type="button">
 					<selectedcontent></selectedcontent>
@@ -52,6 +60,9 @@ templ SelectMenu(p SelectMenuProps) {
 		</span>
 		if p.EndText != "" {
 			<span class="ui-end-text">{ p.EndText }</span>
+		}
+		if errorID != "" {
+			<span class="ui-field-error" id={ errorID }>{ p.Error }</span>
 		}
 	</label>
 }

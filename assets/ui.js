@@ -28,7 +28,8 @@
  *    swaps the table.
  * 9. Positions Popover and DropdownMenu panels inside the viewport, keeps
  *    their trigger aria-expanded in step, gives DropdownMenu arrow-key
- *    navigation, and closes a menu after an item is chosen.
+ *    navigation, opens and closes submenus from the keyboard, and closes a
+ *    menu after an item is chosen.
  * 10. Keeps the block Resource List Page bulk action bar in step with the
  *     selected row checkboxes, including after htmx swaps.
  * 11. Filters and selects Combobox options with keyboard support, and resizes
@@ -502,6 +503,8 @@ const CONTEXT_MENU_PANEL_SELECTOR = ".ui-context-menu-panel"
 const FLOATING_POPOVER_SELECTOR =
   ".ui-popover, .ui-dropdown-menu:not(.ui-context-menu-panel), .ui-combobox-panel"
 const FLOATING_MENU_SELECTOR = ".ui-dropdown-menu:not(.ui-context-menu-panel)"
+const SUBMENU_PANEL_SELECTOR = ".ui-dropdown-submenu"
+const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]'
 const COMBOBOX_SELECTOR = ".ui-combobox"
 const COMBOBOX_PANEL_SELECTOR = ".ui-combobox-panel"
 const FLOATING_POPOVER_MARGIN = 8
@@ -511,10 +514,60 @@ function floatingPopoverAnchor(popover) {
 }
 
 function floatingPopoverTrigger(popover) {
+  if (popover.matches(SUBMENU_PANEL_SELECTOR)) {
+    const trigger = popover.previousElementSibling
+    return trigger instanceof HTMLElement && trigger.matches("[commandfor]") ? trigger : null
+  }
   const anchor = floatingPopoverAnchor(popover)
   if (!anchor) return null
   const trigger = anchor.querySelector("[commandfor]")
   return trigger instanceof HTMLElement ? trigger : null
+}
+
+// closeSubmenus hides every open submenu panel inside a menu, parents before
+// children so nested panels close with their parent.
+function closeSubmenus(menu) {
+  menu.querySelectorAll(SUBMENU_PANEL_SELECTOR + ":popover-open").forEach((submenu) => {
+    if (submenu instanceof HTMLElement && popoverOpen(submenu) && typeof submenu.hidePopover === "function") {
+      submenu.hidePopover()
+    }
+  })
+}
+
+// outermostMenu returns the first menu or context panel around a menu.
+function outermostMenu(menu) {
+  let current = menu
+  let parent = current.parentElement?.closest(".ui-dropdown-menu")
+  while (parent) {
+    current = parent
+    parent = current.parentElement?.closest(".ui-dropdown-menu")
+  }
+  return current
+}
+
+function positionSubmenuPopover(popover, trigger) {
+  const margin = FLOATING_POPOVER_MARGIN
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth
+  const viewportHeight = document.documentElement.clientHeight || window.innerHeight
+  const rect = trigger.getBoundingClientRect()
+  const maxWidth = Math.max(0, viewportWidth - margin * 2)
+  const maxHeight = Math.max(0, viewportHeight - margin * 2)
+  popover.style.maxInlineSize = "min(20rem, " + Math.round(maxWidth) + "px)"
+  const width = Math.min(popover.offsetWidth, maxWidth)
+  const height = Math.min(popover.scrollHeight, maxHeight)
+  const besideRight = rect.right + margin
+  const besideLeft = rect.left - margin - width
+  let left = besideRight
+  if (besideRight + width > viewportWidth - margin) {
+    left = besideLeft >= margin ? besideLeft : Math.max(margin, Math.min(besideRight, viewportWidth - margin - width))
+  }
+  const top = Math.max(margin, Math.min(rect.top - 4, viewportHeight - margin - height))
+  popover.style.margin = "0"
+  popover.style.position = "fixed"
+  popover.style.inset = "auto"
+  popover.style.top = Math.round(top) + "px"
+  popover.style.left = Math.round(left) + "px"
+  popover.style.maxBlockSize = Math.round(Math.max(0, viewportHeight - margin - top)) + "px"
 }
 
 function openFloatingPopovers() {
@@ -534,6 +587,10 @@ function positionFloatingPopover(popover) {
   if (!(popover instanceof HTMLElement) || !popover.matches(FLOATING_POPOVER_SELECTOR)) return
   const trigger = floatingPopoverTrigger(popover)
   if (!trigger) return
+  if (popover.matches(SUBMENU_PANEL_SELECTOR)) {
+    positionSubmenuPopover(popover, trigger)
+    return
+  }
   const margin = FLOATING_POPOVER_MARGIN
   const viewportWidth = document.documentElement.clientWidth || window.innerWidth
   const viewportHeight = document.documentElement.clientHeight || window.innerHeight
@@ -595,8 +652,15 @@ function floatingMenuForTrigger(trigger) {
 }
 
 function floatingMenuItems(menu) {
-  return [...menu.querySelectorAll('[role="menuitem"]:not([aria-disabled="true"])')].filter(
-    (item) => item instanceof HTMLElement,
+  return [
+    ...menu.querySelectorAll(
+      '[role="menuitem"]:not([aria-disabled="true"]), [role="menuitemcheckbox"]:not([aria-disabled="true"]), [role="menuitemradio"]:not([aria-disabled="true"])',
+    ),
+  ].filter(
+    (item) =>
+      item instanceof HTMLElement &&
+      item.closest('[role="menu"]') === menu &&
+      item.closest(SUBMENU_PANEL_SELECTOR) === menu.closest(SUBMENU_PANEL_SELECTOR),
   )
 }
 
@@ -609,6 +673,7 @@ function focusFloatingMenuItem(menu, index) {
 
 function closeFloatingPopover(popover) {
   const trigger = floatingPopoverTrigger(popover)
+  closeSubmenus(popover)
   if (typeof popover.hidePopover === "function" && popoverOpen(popover)) popover.hidePopover()
   trigger?.focus()
 }
@@ -622,6 +687,7 @@ function initFloatingPopovers() {
       const trigger = floatingPopoverTrigger(popover)
       if (trigger) trigger.setAttribute("aria-expanded", event.newState === "open" ? "true" : "false")
       if (event.newState === "open") positionFloatingPopover(popover)
+      else closeSubmenus(popover)
     },
     true,
   )
@@ -633,20 +699,30 @@ function initFloatingPopovers() {
     const trigger = target.closest("[commandfor]")
     if (trigger) {
       const menu = floatingMenuForTrigger(trigger)
-      if (!menu || !popoverOpen(menu)) return
-      if (event.key === "ArrowDown") {
+      if (menu && menu.matches(SUBMENU_PANEL_SELECTOR) && event.key === "ArrowRight") {
         event.preventDefault()
-        focusFloatingMenuItem(menu, 0)
-      } else if (event.key === "ArrowUp") {
-        event.preventDefault()
-        focusFloatingMenuItem(menu, -1)
+        if (!popoverOpen(menu)) trigger.click()
+        window.requestAnimationFrame(() => {
+          if (popoverOpen(menu)) focusFloatingMenuItem(menu, 0)
+        })
+        return
       }
-      return
+      if (menu && popoverOpen(menu)) {
+        if (event.key === "ArrowDown") {
+          event.preventDefault()
+          focusFloatingMenuItem(menu, 0)
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault()
+          focusFloatingMenuItem(menu, -1)
+        }
+        return
+      }
+      // A closed submenu trigger falls through so arrow keys move in the parent menu.
     }
     const menu = target.closest(FLOATING_MENU_SELECTOR)
     if (menu) {
       const items = floatingMenuItems(menu)
-      const current = items.indexOf(target.closest('[role="menuitem"]'))
+      const current = items.indexOf(target.closest(MENU_ITEM_SELECTOR))
       switch (event.key) {
         case "ArrowDown":
           event.preventDefault()
@@ -663,6 +739,12 @@ function initFloatingPopovers() {
         case "End":
           event.preventDefault()
           focusFloatingMenuItem(menu, items.length - 1)
+          break
+        case "ArrowLeft":
+          if (menu.matches(SUBMENU_PANEL_SELECTOR)) {
+            event.preventDefault()
+            closeFloatingPopover(menu)
+          }
           break
         case "Escape":
           event.preventDefault()
@@ -690,13 +772,25 @@ function initFloatingPopovers() {
       }
       return
     }
+    const submenuTrigger = target.closest(".ui-dropdown-submenu-trigger")
+    if (submenuTrigger && event.detail === 0) {
+      const submenu = document.getElementById(submenuTrigger.getAttribute("commandfor") || "")
+      window.requestAnimationFrame(() => {
+        if (submenu instanceof HTMLElement && popoverOpen(submenu)) focusFloatingMenuItem(submenu, 0)
+      })
+      return
+    }
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    const item = target.closest(FLOATING_MENU_SELECTOR + ' [role="menuitem"]')
+    const item = target.closest(MENU_ITEM_SELECTOR)
     if (!item || item.getAttribute("aria-disabled") === "true") return
+    if (item.hasAttribute("aria-haspopup")) return
     const menu = item.closest(FLOATING_MENU_SELECTOR)
     if (!menu || !popoverOpen(menu)) return
-    const trigger = floatingPopoverTrigger(menu)
-    if (typeof menu.hidePopover === "function") menu.hidePopover()
+    const top = outermostMenu(menu)
+    if (!top.matches(FLOATING_MENU_SELECTOR)) return
+    const trigger = floatingPopoverTrigger(top)
+    closeSubmenus(top)
+    if (typeof top.hidePopover === "function") top.hidePopover()
     window.setTimeout(() => trigger?.focus(), 0)
   })
 
@@ -1550,7 +1644,9 @@ function contextMenuOpenPanels() {
 }
 
 function hideContextMenuPanel(panel) {
-  if (panel instanceof HTMLElement && popoverOpen(panel) && typeof panel.hidePopover === "function") {
+  if (!(panel instanceof HTMLElement)) return
+  closeSubmenus(panel)
+  if (popoverOpen(panel) && typeof panel.hidePopover === "function") {
     panel.hidePopover()
   }
 }
@@ -1601,7 +1697,7 @@ function initContextMenus() {
     if (panel) {
       if (!popoverOpen(panel)) return
       const items = floatingMenuItems(panel)
-      const current = items.indexOf(target.closest('[role="menuitem"]'))
+      const current = items.indexOf(target.closest(MENU_ITEM_SELECTOR))
       switch (event.key) {
         case "ArrowDown":
           event.preventDefault()
@@ -1663,8 +1759,8 @@ function initContextMenus() {
   document.addEventListener("click", (event) => {
     const target = event.target
     if (!(target instanceof Element)) return
-    const item = target.closest(CONTEXT_MENU_PANEL_SELECTOR + ' [role="menuitem"]')
-    if (!item || item.getAttribute("aria-disabled") === "true") return
+    const item = target.closest(CONTEXT_MENU_PANEL_SELECTOR + " " + MENU_ITEM_SELECTOR)
+    if (!item || item.getAttribute("aria-disabled") === "true" || item.hasAttribute("aria-haspopup")) return
     const panel = item.closest(CONTEXT_MENU_PANEL_SELECTOR)
     if (!panel || !popoverOpen(panel)) return
     closeContextMenu(panel, true)

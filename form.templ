@@ -20,11 +20,15 @@ templ Form(p FormProps, children ...templ.Component) {
 	</form>
 }
 
-templ Fieldset(p FieldsetProps, children ...templ.Component) {
+func Fieldset(p FieldsetProps, children ...templ.Component) templ.Component {
+	return fieldsetView(p, fieldErrorID("", p.Error, "ui-fieldset-error"), children...)
+}
+
+templ fieldsetView(p FieldsetProps, errorID string, children ...templ.Component) {
 	<fieldset
 		class="ui-fieldset"
 		disabled?={ p.Disabled }
-		data-invalid?={ p.Invalid }
+		data-invalid?={ p.Invalid || errorID != "" }
 		{ p.Attrs... }
 	>
 		if p.Legend != "" {
@@ -32,6 +36,9 @@ templ Fieldset(p FieldsetProps, children ...templ.Component) {
 		}
 		if p.Description != "" {
 			<p class="ui-field-description">{ p.Description }</p>
+		}
+		if errorID != "" {
+			<p class="ui-field-error" id={ errorID }>{ p.Error }</p>
 		}
 		if len(children) > 0 {
 			for _, child := range children {

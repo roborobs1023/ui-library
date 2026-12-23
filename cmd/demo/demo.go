@@ -166,14 +166,16 @@ func demoDashboardProps(r *http.Request) blocks.DashboardProps {
 	if rng := q.Get("range"); rng != "" {
 		baseURL = "/blocks?range=" + url.QueryEscape(rng) + "#blocks-dashboard"
 	}
+	state := blocks.DataTableStateFromRequest(r, blocks.DataTableStateOptions{})
 	return blocks.DashboardProps{
-		Range:       q.Get("range"),
-		SearchValue: q.Get("q"),
-		Sort:        q.Get("sort"),
-		SortDir:     q.Get("dir"),
-		Page:        atoiDefault(q.Get("page")),
-		PageSize:    atoiDefault(q.Get("per_page")),
-		BaseURL:     baseURL,
+		Range:         q.Get("range"),
+		SearchValue:   q.Get("q"),
+		Sort:          q.Get("sort"),
+		SortDir:       q.Get("dir"),
+		Page:          atoiDefault(q.Get("page")),
+		PageSize:      atoiDefault(q.Get("per_page")),
+		HiddenColumns: state.HiddenColumns,
+		BaseURL:       baseURL,
 	}
 }
 

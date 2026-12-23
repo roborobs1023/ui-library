@@ -72,6 +72,20 @@ const (
 // Class returns the OPUI modifier class, or "" for the default border.
 func (b Border) Class() string { return modifier(string(b)) }
 
+// BadgePosition is the corner a Badge indicator sits on. The zero value is
+// OPUI's default, the block-start inline-end corner.
+type BadgePosition string
+
+const (
+	BadgeTopEnd      BadgePosition = ""
+	BadgeTopStart    BadgePosition = "start-start"
+	BadgeBottomEnd   BadgePosition = "end-end"
+	BadgeBottomStart BadgePosition = "end-start"
+)
+
+// Class returns the OPUI modifier class, or "" for the default corner.
+func (p BadgePosition) Class() string { return modifier(string(p)) }
+
 // DrawerSide is the edge a Drawer opens from. The zero value opens from the
 // inline start, which is OPUI's default.
 type DrawerSide string

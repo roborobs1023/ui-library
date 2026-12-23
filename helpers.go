@@ -117,6 +117,40 @@ func tableColSpan(p TableProps) int {
 	return 1
 }
 
+// fieldErrorID returns the id of a field error message, or "" when the field
+// has no error. With an ID the message id is ID + "-error".
+func fieldErrorID(id, errText, prefix string) string {
+	if errText == "" {
+		return ""
+	}
+	if id != "" {
+		return id + "-error"
+	}
+	return NextID(prefix)
+}
+
+// fieldInputAttrs returns InputAttrs with aria-invalid and aria-describedby
+// set for a field error. It keeps a caller aria-describedby by adding the
+// error id after it; other caller attributes win.
+func fieldInputAttrs(attrs templ.Attributes, errID string) templ.Attributes {
+	if errID == "" {
+		return attrs
+	}
+	out := make(templ.Attributes, len(attrs)+2)
+	for key, value := range attrs {
+		out[key] = value
+	}
+	if existing, _ := out["aria-describedby"].(string); strings.TrimSpace(existing) != "" {
+		out["aria-describedby"] = addDescribedByID(existing, errID)
+	} else {
+		out["aria-describedby"] = errID
+	}
+	if _, ok := out["aria-invalid"]; !ok {
+		out["aria-invalid"] = "true"
+	}
+	return out
+}
+
 // safeID returns id, or a generated one when id is empty.
 func safeID(id, prefix string) string {
 	if id != "" {

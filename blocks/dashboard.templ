@@ -120,7 +120,61 @@ templ dashboardContent(d dashboardData) {
 		}
 		<div class="ui-block-dashboard-views">
 			@ui.Tabs(ui.TabsProps{Items: d.views})
+			if d.addSection != nil {
+				<div class="ui-block-dashboard-add-section">
+					@d.addSection
+				</div>
+			}
 		</div>
+		for _, drawer := range d.drawers {
+			@dashboardTaskDrawer(drawer)
+		}
+	</div>
+}
+
+templ dashboardAddSectionButton() {
+	@ui.Button(ui.ButtonProps{
+		Label:   "Add Section",
+		Icon:    sidebarPlusIcon(),
+		Variant: ui.VariantOutlined,
+		Size:    ui.SizeSmall,
+	})
+}
+
+templ dashboardTaskDrawer(drawer dashboardDrawer) {
+	@ui.Drawer(ui.DrawerProps{
+		ID:    drawer.id,
+		Title: drawer.title,
+		Side:  ui.DrawerInlineEnd,
+		Footer: []templ.Component{
+			ui.Button(ui.ButtonProps{
+				Label:   "Close",
+				Variant: ui.VariantOutlined,
+				Size:    ui.SizeSmall,
+				Attrs:   ui.DialogClose(drawer.id),
+			}),
+		},
+	}) {
+		<div class="ui-block-dashboard-detail">
+			<dl class="ui-block-dashboard-detail-list">
+				for _, row := range drawer.rows {
+					@dashboardDetailRowView(row)
+				}
+			</dl>
+		</div>
+	}
+}
+
+templ dashboardDetailRowView(row dashboardDetailRow) {
+	<div class="ui-block-dashboard-detail-row">
+		<dt class="ui-block-dashboard-detail-term">{ row.label }</dt>
+		<dd class="ui-block-dashboard-detail-value">
+			if row.chip {
+				@ui.Chip(ui.ChipProps{Label: row.value, Variant: ui.VariantOutlined, Size: ui.SizeSmall})
+			} else {
+				{ row.value }
+			}
+		</dd>
 	</div>
 }
 
@@ -134,8 +188,8 @@ templ dashboardViewPlaceholder() {
 	<div class="ui-block-dashboard-placeholder"></div>
 }
 
-templ dashboardTaskTitle(title string) {
-	<span class="ui-block-dashboard-task">{ title }</span>
+templ dashboardTaskTitle(title, drawerID string) {
+	<button type="button" class="ui-block-dashboard-task" { shellTriggerAttrs(drawerID)... }>{ title }</button>
 }
 
 templ dashboardStatusIcon(done bool) {
