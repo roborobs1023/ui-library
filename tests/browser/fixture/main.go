@@ -41,6 +41,7 @@ func main() {
 	mux.HandleFunc("GET /theme", themeHandler)
 	mux.HandleFunc("GET /primitives", primitivesPageHandler)
 	mux.HandleFunc("GET /primitives-swap", primitivesSwapHandler)
+	mux.HandleFunc("GET /charts", chartsPageHandler)
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -48,6 +49,55 @@ func main() {
 	}
 	fmt.Println("LISTENING http://" + ln.Addr().String())
 	log.Fatal(http.Serve(ln, mux))
+}
+
+func chartsPageHandler(w http.ResponseWriter, r *http.Request) {
+	cases := []blocks.ChartProps{
+		fixtureNegativeChart("chart-neg-area", blocks.ChartArea, false, false),
+		fixtureNegativeChart("chart-neg-line", blocks.ChartLine, false, false),
+		fixtureNegativeChart("chart-neg-line-stacked", blocks.ChartLine, true, false),
+		fixtureNegativeChart("chart-neg-bar", blocks.ChartBar, false, false),
+		fixtureNegativeChart("chart-neg-bar-stacked", blocks.ChartBar, true, false),
+		fixtureNegativeChart("chart-neg-bar-horizontal", blocks.ChartBar, false, true),
+		fixtureNegativeChart("chart-neg-bar-horizontal-stacked", blocks.ChartBar, true, true),
+	}
+	var body strings.Builder
+	body.WriteString(`<main class="fixture fixture-charts">`)
+	for _, p := range cases {
+		body.WriteString(mustRender(blocks.Chart(p)))
+	}
+	body.WriteString(`</main>`)
+	head := `<style>
+		body { margin: 0; padding: 1rem; }
+		.fixture-charts { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+		.fixture-charts > * { min-inline-size: 0; }
+	</style><script src="/ui/chart.umd.min.js"></script><script type="module" src="/ui/chartjs.js"></script>`
+	doc := ui.Document(ui.DocumentProps{
+		Lang:   "en",
+		Title:  "Negative chart fixture",
+		Head:   templ.Raw(head),
+		Assets: ui.AssetOptions{Path: "/ui/"},
+	})
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := doc.Render(templ.WithChildren(r.Context(), templ.Raw(body.String())), w); err != nil {
+		log.Printf("render charts page: %v", err)
+	}
+}
+
+func fixtureNegativeChart(id string, variant blocks.ChartVariant, stacked, horizontal bool) blocks.ChartProps {
+	return blocks.ChartProps{
+		Variant:       variant,
+		Title:         "Negative " + id,
+		AllowNegative: true,
+		Stacked:       stacked,
+		Horizontal:    horizontal,
+		Labels:        []string{"Jan", "Feb", "Mar"},
+		Series: []blocks.ChartSeries{
+			{Name: "A", Color: "var(--primary)", Values: []float64{6, -4, 5}},
+			{Name: "B", Color: "var(--warning)", Values: []float64{2, 3, -1}},
+		},
+		Attrs: templ.Attributes{"id": id},
+	}
 }
 
 func primitivesPageHandler(w http.ResponseWriter, r *http.Request) {

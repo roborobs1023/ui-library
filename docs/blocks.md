@@ -548,15 +548,18 @@ reduced motion, the loading bars do not animate and charts do not animate.
 | `EmptyText` | Empty state text when there are no labels or series; defaults to `No chart data.` |
 | `Attrs` | Spread on the `<figure>` root |
 
-The server always renders a real data table in a visually hidden
-`ui-block-chart-table` wrapper. It has a caption, a header row and one row per
-label with each series value, so screen readers get the same data as the
-chart. When fill patterns are used, the caption lists them by series and
-label. The canvas has `role="img"` and an `aria-label` from `Title` and
-`Description`. Chart.js 4.6.3 is vendored at `assets/chart.umd.min.js` (MIT,
-about 222 KB). The plot is drawn in the browser and needs JavaScript; without
-it the canvas shows `Chart requires JavaScript.` and the data table remains
-available.
+The server always renders a real data table in a `ui-block-chart-table`
+wrapper. The wrapper is visually hidden while scripts run. It has a caption, a
+header row and one row per label with each series value, so screen readers get
+the same data as the chart. When fill patterns are used, the caption lists them by series and
+label. The canvas has `role="img"`, an `aria-label` from `Title` and
+`Description`, and an `aria-describedby` that points to the hidden table id,
+so assistive technology can reach the values and the pattern caption from the
+chart. Chart.js 4.6.3 is vendored at `assets/chart.umd.min.js` (MIT,
+about 222 KB). The plot is drawn in the browser and needs JavaScript. When
+scripts are off, the canvas is hidden and the data table is shown in its
+place, so users can read the values without scripts. The canvas also has
+`Chart requires JavaScript.` as its fallback text.
 
 ### DataTable
 
@@ -891,9 +894,10 @@ overrides, right-panel replacement, the active item, the mobile drawer trigger
 and target, `AppShell` slots and children, site header and right-aligned drawer
 support, form options and providers, provider submit attributes, brand-logo
 pairing, error and field linking, the chart variants, stacked and horizontal
-bars, negative values, tick formatting, percent ticks, legend positions,
+bars, negative values on area, line, stacked and horizontal charts with a zero
+baseline, tick formatting, percent ticks, legend positions,
 per-point and area patterns, pattern captions, loading, empty and htmx-swapped
-states, axes and visually hidden data table, the data table search, sorting links, page
+states, axes and visually hidden data table, the no-JavaScript data table fallback, the data table search, sorting links, page
 slicing, selection, the selection form and its defaults, column visibility
 links, hide state, pagination and fallbacks, row action links and forms, unique popover
 ids, menu styles, pagination, page reset, empty state, query prefix, request

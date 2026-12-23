@@ -1835,6 +1835,9 @@ test("Chart primitive draws interactive area, line and bar charts with Chart.js"
       const second = stacked.data.datasets[1];
       const loading = document.querySelector("#chart-loading-demo");
       const empty = document.querySelector("#chart-empty-demo");
+      const stackedTable = document.getElementById(
+        document.querySelector("#chart-stacked-demo canvas").getAttribute("aria-describedby"),
+      );
       const line = window.Chart.getChart(document.querySelector("#chart-line-demo canvas"));
       const areaChart = window.Chart.getChart(document.querySelector("#chart-area-demo canvas"));
       const percent = window.Chart.getChart(document.querySelector("#chart-percent-demo canvas"));
@@ -1855,7 +1858,9 @@ test("Chart primitive draws interactive area, line and bar charts with Chart.js"
         stackedHoverPattern:
           first.hoverBackgroundColor.every((style) => style instanceof CanvasPattern) &&
           first.hoverBackgroundColor[0] !== first.backgroundColor[0],
-        stackedCaption: document.querySelector("#chart-stacked-demo caption")?.textContent,
+        stackedCaption: stackedTable?.querySelector("caption")?.textContent,
+        stackedDescribedBy: stackedTable?.tagName,
+        stackedDescribedRows: stackedTable?.querySelectorAll("tbody tr").length,
         lineLegend: line.options.plugins.legend.position,
         linePatterns: line.data.datasets[1].pointBackgroundColor.every(
           (color) => color instanceof CanvasPattern,
@@ -1912,6 +1917,8 @@ test("Chart primitive draws interactive area, line and bar charts with Chart.js"
     assert.equal(chartStates.stackedCompact, chartStates.stackedCompactExpected);
     assert.equal(chartStates.stackedNumber, chartStates.stackedNumberExpected);
     assert.equal(chartStates.stackedHoverPattern, true, "Patterned bars get a patterned hover fill");
+    assert.equal(chartStates.stackedDescribedBy, "TABLE", "The canvas points to its hidden table");
+    assert.equal(chartStates.stackedDescribedRows, 3, "The described table holds every data row");
     assert.match(
       chartStates.stackedCaption,
       /Patterns: Online: January stripes, February dots, March stripes/,
@@ -2013,6 +2020,119 @@ test("Chart primitive draws interactive area, line and bar charts with Chart.js"
       const chart = window.Chart.getChart(document.querySelector("#chart-area-demo canvas"));
       return chart && chart.options.plugins.legend.labels.color !== color;
     }, lightColor);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test("Chart data table is visible when JavaScript is off", async () => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 1280, height: 1200 },
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(`${baseURL}/charts`, { waitUntil: "load" });
+    const chart = page.locator("#chart-neg-area");
+    await expect(chart.locator(".ui-block-chart-canvas")).toBeHidden();
+    const table = chart.locator(".ui-block-chart-table");
+    await expect(table).toBeVisible();
+    await expect(table.locator("caption")).toHaveText("Negative chart-neg-area");
+    await expect(table.locator("tbody tr").nth(1).locator("td")).toHaveText(["Feb", "-4", "3"]);
+    const box = await table.boundingBox();
+    assert.ok(box && box.width > 100 && box.height > 50, "The data table takes up space on the page");
+    await expect(chart.locator("canvas")).toHaveText("Chart requires JavaScript.");
+  } finally {
+    await context.close();
+  }
+});
+
+test("Chart negative values draw below the zero baseline in every variant", async () => {
+  const cases = [
+    { id: "chart-neg-area", type: "line", stacked: true, horizontal: false },
+    { id: "chart-neg-line", type: "line", stacked: false, horizontal: false },
+    { id: "chart-neg-line-stacked", type: "line", stacked: true, horizontal: false },
+    { id: "chart-neg-bar", type: "bar", stacked: false, horizontal: false },
+    { id: "chart-neg-bar-stacked", type: "bar", stacked: true, horizontal: false },
+    { id: "chart-neg-bar-horizontal", type: "bar", stacked: false, horizontal: true },
+    { id: "chart-neg-bar-horizontal-stacked", type: "bar", stacked: true, horizontal: true },
+  ];
+  const { context, page, errors } = await fixturePage({
+    path: "/charts",
+    viewport: { width: 1280, height: 1400 },
+  });
+  try {
+    await page.waitForFunction((ids) => {
+      return ids.every((id) => {
+        const canvas = document.querySelector(`#${id} canvas`);
+        return Boolean(canvas && window.Chart?.getChart(canvas));
+      });
+    }, cases.map((item) => item.id));
+
+    const charts = await page.evaluate(
+      (items) => {
+        const number = (value) =>
+          new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
+        return items.map((item) => {
+          const figure = document.querySelector(`#${item.id}`);
+          const chart = window.Chart.getChart(figure.querySelector("canvas"));
+          const horizontal = item.horizontal;
+          const valueScale = horizontal ? chart.scales.x : chart.scales.y;
+          const zero = valueScale.getPixelForValue(0);
+          const minPixel = valueScale.getPixelForValue(valueScale.min);
+          const maxPixel = valueScale.getPixelForValue(valueScale.max);
+          const point = chart
+            .getDatasetMeta(0)
+            .data[1]
+            .getProps(["x", "y", "base"], true);
+          const callbacks = chart.options.plugins.tooltip.callbacks;
+          const parsed = (value) => (horizontal ? { x: value } : { y: value });
+          const rows = [...figure.querySelectorAll("table tbody tr")].map((row) =>
+            [...row.querySelectorAll("td")].map((cell) => cell.textContent.trim()),
+          );
+          return {
+            id: item.id,
+            type: chart.config.type,
+            indexAxis: chart.config.type === "bar" ? chart.options.indexAxis : null,
+            stacked: chart.options.scales[horizontal ? "x" : "y"].stacked,
+            values: chart.data.datasets.map((dataset) => dataset.data),
+            min: valueScale.min,
+            max: valueScale.max,
+            zeroInside: zero > Math.min(minPixel, maxPixel) && zero < Math.max(minPixel, maxPixel),
+            negativeSide: horizontal ? point.x < zero : point.y > zero,
+            barBaseAtZero:
+              chart.config.type === "bar" ? Math.abs(point.base - zero) <= 0.5 : null,
+            label: callbacks.label({ dataset: { label: "A" }, parsed: parsed(-4) }),
+            labelExpected: ` A: ${number(-4)}`,
+            total: callbacks.footer([{ parsed: parsed(-4) }, { parsed: parsed(3) }]),
+            totalExpected: `Total: ${number(-1)}`,
+            rows,
+          };
+        });
+      },
+      cases,
+    );
+
+    for (let i = 0; i < cases.length; i++) {
+      const expected = cases[i];
+      const chart = charts[i];
+      assert.equal(chart.type, expected.type, `${expected.id} type`);
+      if (expected.type === "bar") {
+        assert.equal(chart.indexAxis, expected.horizontal ? "y" : "x", `${expected.id} axis`);
+      }
+      assert.equal(chart.stacked, expected.stacked, `${expected.id} stacked`);
+      assert.deepEqual(chart.values, [[6, -4, 5], [2, 3, -1]], `${expected.id} keeps negative data`);
+      assert.ok(chart.min < 0 && chart.max > 0, `${expected.id} includes zero in its value range`);
+      assert.equal(chart.zeroInside, true, `${expected.id} puts the zero baseline inside the plot`);
+      assert.equal(chart.negativeSide, true, `${expected.id} draws the negative value away from zero`);
+      if (expected.type === "bar") {
+        assert.equal(chart.barBaseAtZero, true, `${expected.id} starts bars at the zero baseline`);
+      }
+      assert.equal(chart.label, chart.labelExpected, `${expected.id} tooltip label is signed`);
+      assert.equal(chart.total, chart.totalExpected, `${expected.id} tooltip total is signed`);
+      assert.deepEqual(chart.rows[1], ["Feb", "-4", "3"], `${expected.id} hidden table keeps signs`);
+    }
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

@@ -2826,6 +2826,21 @@ func chartJSON(t *testing.T, html string) string {
 	return stdhtml.UnescapeString(match[1])
 }
 
+func assertChartTableLink(t *testing.T, html string) {
+	t.Helper()
+	match := regexp.MustCompile(`<canvas[^>]*aria-describedby="([^"]+)"`).FindStringSubmatch(html)
+	if len(match) != 2 {
+		t.Fatalf("Chart canvas has no aria-describedby:\n%s", html)
+	}
+	id := match[1]
+	if !strings.HasPrefix(id, "ui-block-chart-table-") {
+		t.Errorf("Chart canvas aria-describedby = %q, want ui-block-chart-table-*", id)
+	}
+	if !regexp.MustCompile(`<table[^>]* id="` + regexp.QuoteMeta(id) + `"`).MatchString(html) {
+		t.Errorf("Chart hidden table missing id %q:\n%s", id, html)
+	}
+}
+
 func TestChartVariants(t *testing.T) {
 	area := render(t, Chart(ChartProps{
 		Labels: []string{"Jan", "Feb", "Mar"},
@@ -2959,6 +2974,9 @@ func TestChartVariants(t *testing.T) {
 	if strings.Contains(data, `"name":"Returning","color"`) {
 		t.Errorf("Chart blank color should be omitted: %s", data)
 	}
+	for _, html := range []string{area, line, bar} {
+		assertChartTableLink(t, html)
+	}
 
 	empty := render(t, Chart(ChartProps{}))
 	for _, want := range []string{`class="ui-block-chart-empty"`, `No chart data.`} {
@@ -2998,6 +3016,7 @@ func TestChartAccessibleTable(t *testing.T) {
 			t.Errorf("Chart accessible table missing %q:\n%s", want, html)
 		}
 	}
+	assertChartTableLink(t, html)
 }
 
 func TestChartOptionsAndStates(t *testing.T) {
@@ -3120,28 +3139,49 @@ func TestChartOptionsAndStates(t *testing.T) {
 }
 
 func TestChartNegativeValues(t *testing.T) {
-	props := ChartProps{
-		Variant: ChartBar,
-		Labels:  []string{"Jan", "Feb"},
-		Series:  []ChartSeries{{Name: "Profit", Values: []float64{12, -4}}},
+	cases := []struct {
+		name       string
+		variant    ChartVariant
+		stacked    bool
+		horizontal bool
+	}{
+		{"area", ChartArea, false, false},
+		{"line", ChartLine, false, false},
+		{"stacked line", ChartLine, true, false},
+		{"bar", ChartBar, false, false},
+		{"stacked bar", ChartBar, true, false},
+		{"horizontal bar", ChartBar, false, true},
+		{"horizontal stacked bar", ChartBar, true, true},
 	}
-	clamped := render(t, Chart(props))
-	if data := chartJSON(t, clamped); !strings.Contains(data, `"name":"Profit","values":[12,0]`) {
-		t.Errorf("Chart should turn negatives into zero by default: %s", data)
-	}
-	if !strings.Contains(clamped, `<td>0</td>`) || strings.Contains(clamped, `<td>-4</td>`) {
-		t.Errorf("Chart table should clamp negatives by default:\n%s", clamped)
-	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			props := ChartProps{
+				Variant:    tc.variant,
+				Stacked:    tc.stacked,
+				Horizontal: tc.horizontal,
+				Labels:     []string{"Jan", "Feb"},
+				Series:     []ChartSeries{{Name: "Profit", Values: []float64{12, -4}}},
+			}
+			clamped := render(t, Chart(props))
+			if data := chartJSON(t, clamped); !strings.Contains(data, `"name":"Profit","values":[12,0]`) {
+				t.Errorf("Chart should turn negatives into zero by default: %s", data)
+			}
+			if !strings.Contains(clamped, `<td>0</td>`) || strings.Contains(clamped, `<td>-4</td>`) {
+				t.Errorf("Chart table should clamp negatives by default:\n%s", clamped)
+			}
 
-	props.AllowNegative = true
-	allowed := render(t, Chart(props))
-	if data := chartJSON(t, allowed); !strings.Contains(data, `"name":"Profit","values":[12,-4]`) {
-		t.Errorf("Chart should keep negative values with AllowNegative: %s", data)
-	}
-	for _, want := range []string{`<td>12</td>`, `<td>-4</td>`} {
-		if !strings.Contains(allowed, want) {
-			t.Errorf("Chart table missing %q with AllowNegative:\n%s", want, allowed)
-		}
+			props.AllowNegative = true
+			allowed := render(t, Chart(props))
+			data := chartJSON(t, allowed)
+			if !strings.Contains(data, `"name":"Profit","values":[12,-4]`) {
+				t.Errorf("Chart should keep negative values with AllowNegative: %s", data)
+			}
+			for _, want := range []string{`<td>12</td>`, `<td>-4</td>`} {
+				if !strings.Contains(allowed, want) {
+					t.Errorf("Chart table missing %q with AllowNegative:\n%s", want, allowed)
+				}
+			}
+		})
 	}
 }
 

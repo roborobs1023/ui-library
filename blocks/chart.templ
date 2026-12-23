@@ -28,10 +28,20 @@ templ chartView(d chartViewData) {
 			<p class="ui-block-chart-empty">{ d.emptyText }</p>
 		} else {
 			<div class="ui-block-chart-canvas">
-				<canvas data-ui-chartjs={ d.data } role="img" aria-label={ d.ariaLabel }>Chart requires JavaScript.</canvas>
+				<canvas
+					data-ui-chartjs={ d.data }
+					role="img"
+					aria-label={ d.ariaLabel }
+					aria-describedby={ d.tableID }
+				>Chart requires JavaScript.</canvas>
 			</div>
 			<div class="ui-block-chart-table">
-				@ui.Table(ui.TableProps{Caption: d.caption, Head: d.tableHead, Rows: d.tableRows})
+				@ui.Table(ui.TableProps{
+					Caption: d.caption,
+					Head:    d.tableHead,
+					Rows:    d.tableRows,
+					Attrs:   templ.Attributes{"id": d.tableID},
+				})
 			</div>
 		}
 	</figure>

@@ -42,6 +42,7 @@ type chartViewData struct {
 	title       string
 	description string
 	ariaLabel   string
+	tableID     string
 	tableHead   []string
 	tableRows   [][]templ.Component
 	caption     string
@@ -253,5 +254,6 @@ func buildChart(p ChartProps) chartViewData {
 		return d
 	}
 	d.data = string(encoded)
+	d.tableID = ui.NextID("ui-block-chart-table")
 	return d
 }

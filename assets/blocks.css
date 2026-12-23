@@ -1700,6 +1700,22 @@
     white-space: nowrap;
   }
 
+  @media (scripting: none) {
+    :where(.ui-block-chart-canvas) {
+      display: none;
+    }
+
+    :where(.ui-block-chart-table) {
+      block-size: auto;
+      clip: auto;
+      clip-path: none;
+      inline-size: auto;
+      overflow: visible;
+      position: static;
+      white-space: normal;
+    }
+  }
+
   :where(.ui-block-chart-empty),
   :where(.ui-block-chart-loading) {
     align-items: center;
