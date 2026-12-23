@@ -770,6 +770,17 @@ go run .                  # http://127.0.0.1:8100
 `examples/standalone` is the proof that the library imports from another
 module: it uses only the public API and the committed generated code.
 
+## Releases
+
+A push to `main` runs the tag action, which reads commit messages since the last
+tag to choose the bump:
+
+- a plain commit gives a patch bump;
+- a commit with a `feat:` prefix gives a minor bump;
+- a commit with a `BREAKING CHANGE:` footer gives a major bump.
+
+The action then creates the tag and GitHub release.
+
 ## Licences
 
 The library is MIT. Vendored and CDN assets and their licences are recorded in
