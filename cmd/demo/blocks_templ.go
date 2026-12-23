@@ -123,7 +123,7 @@ func blocksPage(theme string, dash blocks.DashboardProps, resource blocks.Resour
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = demoSection("blocks-chart", "Chart primitive", "Chart draws an area, line or bar chart with Chart.js 4.6.3. Hover or tap a point to show the label, each series value and total. Click a legend item to hide or show a series. The page loads /ui/chart.umd.min.js and /ui/chartjs.js. The hidden data table stays for screen readers, but the plot needs JavaScript.",
+			templ_7745c5c3_Err = demoSection("blocks-chart", "Chart primitive", "Chart draws area, line, bar, stacked and horizontal bar charts with Chart.js 4.6.3. Hover or tap a point to show the label, each series value and total. Click a legend item to hide or show a series. Bars and points can use stripes or dots so color is not the only signal. Charts format axis ticks, place the legend and show loading or empty states. The page loads /ui/chart.umd.min.js and /ui/chartjs.js. The hidden data table stays for screen readers, but the plot needs JavaScript.",
 				sectionBlocksChart()).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -344,12 +344,50 @@ func sectionBlocksChart() templ.Component {
 			Variant:     blocks.ChartBar,
 			Title:       "Bar chart",
 			Description: "Quarterly new and returning customers; each New bar has its own color.",
+			TickSuffix:  " users",
 			Labels:      []string{"Q1", "Q2", "Q3", "Q4"},
 			Series: []blocks.ChartSeries{
 				{Name: "New", Colors: []string{"var(--primary)", "var(--warning)", "var(--success)", "var(--info)"}, Values: []float64{320, 410, 380, 520}},
 				{Name: "Returning", Color: "var(--text-muted)", Values: []float64{210, 260, 300, 340}},
 			},
 			Attrs: templ.Attributes{"id": "chart-bar-demo"},
+		}).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = blocks.Chart(blocks.ChartProps{
+			Variant:        blocks.ChartBar,
+			Title:          "Stacked horizontal bar chart",
+			Description:    "Monthly revenue by channel, stacked and horizontal. Stripes and dots show the series without color.",
+			Stacked:        true,
+			Horizontal:     true,
+			TickFormat:     blocks.ChartTickCompact,
+			TickPrefix:     "$",
+			LegendPosition: blocks.ChartLegendTop,
+			Labels:         []string{"January", "February", "March"},
+			Series: []blocks.ChartSeries{
+				{Name: "Online", Color: "var(--primary)", Patterns: []blocks.ChartPattern{blocks.ChartPatternStripes, blocks.ChartPatternDots, blocks.ChartPatternStripes}, Values: []float64{1200, 1800, 1500}},
+				{Name: "Stores", Color: "var(--primary)", Patterns: []blocks.ChartPattern{blocks.ChartPatternDots, blocks.ChartPatternStripes, blocks.ChartPatternDots}, Values: []float64{800, 900, 1100}},
+			},
+			Attrs: templ.Attributes{"id": "chart-stacked-demo"},
+		}).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = blocks.Chart(blocks.ChartProps{
+			Title:       "Loading chart",
+			Description: "A loading state shown while data is on the way.",
+			Loading:     true,
+			Attrs:       templ.Attributes{"id": "chart-loading-demo"},
+		}).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = blocks.Chart(blocks.ChartProps{
+			Title:       "Empty chart",
+			Description: "An empty state shown when there is no data.",
+			EmptyText:   "No sales for this period.",
+			Attrs:       templ.Attributes{"id": "chart-empty-demo"},
 		}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

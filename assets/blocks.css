@@ -1700,11 +1700,71 @@
     white-space: nowrap;
   }
 
-  :where(.ui-block-chart-empty) {
-    color: var(--ui-block-text-muted);
+  :where(.ui-block-chart-empty),
+  :where(.ui-block-chart-loading) {
+    align-items: center;
+    background: var(--ui-block-surface-muted);
+    border: 1px dashed var(--ui-block-border);
+    border-radius: var(--ui-block-radius);
+    color: var(--ui-block-text);
+    display: grid;
+    gap: var(--size-2);
+    justify-items: center;
     margin: 0;
+    min-block-size: 15rem;
     padding: var(--size-8);
     text-align: center;
+  }
+
+  :where(.ui-block-chart-loading-bars) {
+    align-items: flex-end;
+    block-size: 4rem;
+    display: flex;
+    gap: var(--size-2);
+  }
+
+  :where(.ui-block-chart-loading-bar) {
+    animation: ui-block-chart-pulse 1.2s ease-in-out infinite;
+    background: var(--ui-block-border);
+    block-size: 45%;
+    border-radius: var(--radius-2);
+    inline-size: var(--size-3);
+  }
+
+  :where(.ui-block-chart-loading-bar:nth-child(2)) {
+    animation-delay: 0.15s;
+    block-size: 75%;
+  }
+
+  :where(.ui-block-chart-loading-bar:nth-child(3)) {
+    animation-delay: 0.3s;
+    block-size: 55%;
+  }
+
+  :where(.ui-block-chart-loading-bar:nth-child(4)) {
+    animation-delay: 0.45s;
+    block-size: 90%;
+  }
+
+  :where(.ui-block-chart-loading-text) {
+    margin: 0;
+  }
+
+  @keyframes ui-block-chart-pulse {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+
+    50% {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(.ui-block-chart-loading-bar) {
+      animation: none;
+    }
   }
 
   /* DataTable primitive */

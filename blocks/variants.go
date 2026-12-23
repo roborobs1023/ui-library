@@ -67,6 +67,35 @@ const (
 	ChartBar  ChartVariant = "bar"
 )
 
+// ChartPattern selects a fill pattern for Chart.js bars and points so color is
+// not the only signal. The zero value draws no pattern.
+type ChartPattern string
+
+const (
+	ChartPatternStripes ChartPattern = "stripes"
+	ChartPatternDots    ChartPattern = "dots"
+)
+
+// ChartTickFormat selects how Chart.js formats value axis ticks. The zero value
+// uses plain numbers.
+type ChartTickFormat string
+
+const (
+	ChartTickCompact ChartTickFormat = "compact"
+	ChartTickPercent ChartTickFormat = "percent"
+)
+
+// ChartLegendPosition sets where the Chart.js legend sits. The zero value puts
+// the legend at the bottom.
+type ChartLegendPosition string
+
+const (
+	ChartLegendBottom ChartLegendPosition = "bottom"
+	ChartLegendTop    ChartLegendPosition = "top"
+	ChartLegendLeft   ChartLegendPosition = "left"
+	ChartLegendRight  ChartLegendPosition = "right"
+)
+
 // DashboardVariant selects one official shadcn/ui dashboard block. The value
 // is the official block name.
 type DashboardVariant string

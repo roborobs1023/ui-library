@@ -4,19 +4,29 @@ import ui "github.com/roborobs1023/ui-library"
 
 templ chartView(d chartViewData) {
 	<figure class="ui-block-chart" { d.attrs... }>
-		if d.empty {
-			<p class="ui-block-chart-empty">No chart data.</p>
+		if d.title != "" || d.description != "" {
+			<figcaption class="ui-block-chart-caption">
+				if d.title != "" {
+					<p class="ui-block-chart-title">{ d.title }</p>
+				}
+				if d.description != "" {
+					<p class="ui-block-chart-description">{ d.description }</p>
+				}
+			</figcaption>
+		}
+		if d.loading {
+			<div class="ui-block-chart-loading" role="status" aria-live="polite">
+				<div class="ui-block-chart-loading-bars" aria-hidden="true">
+					<span class="ui-block-chart-loading-bar"></span>
+					<span class="ui-block-chart-loading-bar"></span>
+					<span class="ui-block-chart-loading-bar"></span>
+					<span class="ui-block-chart-loading-bar"></span>
+				</div>
+				<p class="ui-block-chart-loading-text">{ d.loadingText }</p>
+			</div>
+		} else if d.empty {
+			<p class="ui-block-chart-empty">{ d.emptyText }</p>
 		} else {
-			if d.title != "" || d.description != "" {
-				<figcaption class="ui-block-chart-caption">
-					if d.title != "" {
-						<p class="ui-block-chart-title">{ d.title }</p>
-					}
-					if d.description != "" {
-						<p class="ui-block-chart-description">{ d.description }</p>
-					}
-				</figcaption>
-			}
 			<div class="ui-block-chart-canvas">
 				<canvas data-ui-chartjs={ d.data } role="img" aria-label={ d.ariaLabel }>Chart requires JavaScript.</canvas>
 			</div>

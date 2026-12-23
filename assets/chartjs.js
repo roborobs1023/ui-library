@@ -8,6 +8,11 @@
 const CHART_CANVAS_SELECTOR = "canvas[data-ui-chartjs]"
 const TONE_VARS = ["--primary", "--warning", "--success", "--info"]
 const chartInstances = new Map()
+const numberFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 })
+const compactFormatter = new Intl.NumberFormat(undefined, {
+  notation: "compact",
+  maximumFractionDigits: 1,
+})
 
 const colorCanvas = document.createElement("canvas")
 colorCanvas.width = 1
@@ -23,11 +28,22 @@ function rgba(color) {
   return `rgba(${r}, ${g}, ${b}, ${a / 255})`
 }
 
-function withAlpha(color, alpha) {
+function parseColorChannels(color) {
   const match = color.match(/^rgba?\(([^)]+)\)$/)
-  if (!match) return color
-  const [r, g, b] = match[1].split(",")
-  return `rgba(${r.trim()}, ${g.trim()}, ${b.trim()}, ${alpha})`
+  if (!match) return null
+  const channels = match[1]
+    .split(",")
+    .slice(0, 3)
+    .map((part) => Number.parseFloat(part.trim()))
+  if (channels.length < 3 || channels.some((value) => Number.isNaN(value))) return null
+  return channels
+}
+
+function withAlpha(color, alpha) {
+  const channels = parseColorChannels(color)
+  if (!channels) return color
+  const [r, g, b] = channels
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
 function createColorReader(figure) {
@@ -54,12 +70,72 @@ function readTheme(figure, read) {
   }
 }
 
-function formatNumber(value) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(value) || 0)
+function patternInk(color) {
+  const channels = parseColorChannels(color)
+  if (!channels) return "rgba(255, 255, 255, 0.5)"
+  const [r, g, b] = channels
+  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+  return luminance > 0.6 ? "rgba(0, 0, 0, 0.35)" : "rgba(255, 255, 255, 0.5)"
 }
 
-function chartDataset(series, color, kind, theme, read) {
-  const isBar = kind === "bar"
+function createPattern(color, pattern) {
+  if (pattern !== "stripes" && pattern !== "dots") return null
+  const size = 10
+  const tile = document.createElement("canvas")
+  tile.width = size
+  tile.height = size
+  const context = tile.getContext("2d")
+  if (!context) return null
+  context.fillStyle = color
+  context.fillRect(0, 0, size, size)
+  const ink = patternInk(color)
+  context.fillStyle = ink
+  context.strokeStyle = ink
+  if (pattern === "stripes") {
+    context.lineWidth = 2
+    for (let offset = -size; offset <= size * 2; offset += 5) {
+      context.beginPath()
+      context.moveTo(offset, 0)
+      context.lineTo(offset + size, size)
+      context.stroke()
+    }
+  } else {
+    for (let y = 0; y < 2; y++) {
+      for (let x = 0; x < 2; x++) {
+        context.beginPath()
+        context.arc(2.5 + x * 5, 2.5 + y * 5, 1.4, 0, Math.PI * 2)
+        context.fill()
+      }
+    }
+  }
+  return context.createPattern(tile, "repeat")
+}
+
+function createPatternCache() {
+  const cache = new Map()
+  return (color, pattern) => {
+    if (!pattern) return null
+    const key = `${pattern}|${color}`
+    if (!cache.has(key)) cache.set(key, createPattern(color, pattern))
+    return cache.get(key)
+  }
+}
+
+function formatTick(value, data) {
+  const number = Number(value) || 0
+  let text = numberFormatter.format(number)
+  if (data.tickFormat === "compact") text = compactFormatter.format(number)
+  else if (data.tickFormat === "percent") text = `${numberFormatter.format(number)}%`
+  return `${data.tickPrefix || ""}${text}${data.tickSuffix || ""}`
+}
+
+function seriesPattern(series, index) {
+  const patterns = Array.isArray(series.patterns) ? series.patterns : []
+  return patterns[index] || series.pattern || ""
+}
+
+function chartDataset(series, color, data, theme, read, patternFor) {
+  const isBar = data.kind === "bar"
   const resolve = (value) => (value ? read(value) : "")
   const base = resolve(series.color) || rgba(color)
   const values = series.values || []
@@ -67,12 +143,19 @@ function chartDataset(series, color, kind, theme, read) {
     Array.isArray(series.colors) && series.colors.length > 0
       ? values.map((_, index) => resolve(series.colors[index]) || base)
       : null
+  const pointPatterns = values.map((_, index) => seriesPattern(series, index))
+  const hasPatterns = pointPatterns.some(Boolean)
+  const styledPoints = Boolean(pointColors) || hasPatterns
+  const pointColor = (index) => (pointColors ? pointColors[index] : base)
+  const pointFill = (index) => patternFor(pointColor(index), pointPatterns[index]) || pointColor(index)
   if (isBar) {
+    const hoverFill = (index) =>
+      patternFor(pointColor(index), pointPatterns[index]) || withAlpha(pointColor(index), 0.78)
     return {
       label: series.name,
       data: values,
-      backgroundColor: pointColors || base,
-      hoverBackgroundColor: pointColors ? pointColors.map((c) => withAlpha(c, 0.78)) : withAlpha(base, 0.78),
+      backgroundColor: styledPoints ? values.map((_, index) => pointFill(index)) : base,
+      hoverBackgroundColor: styledPoints ? values.map((_, index) => hoverFill(index)) : withAlpha(base, 0.78),
       borderColor: base,
       borderWidth: 0,
       borderRadius: 4,
@@ -82,7 +165,7 @@ function chartDataset(series, color, kind, theme, read) {
       barPercentage: 0.86,
     }
   }
-  const isArea = kind === "area"
+  const isArea = data.kind === "area"
   return {
     label: series.name,
     data: values,
@@ -100,9 +183,9 @@ function chartDataset(series, color, kind, theme, read) {
       : {}),
     tension: 0.35,
     borderWidth: 2,
-    pointRadius: 3,
-    pointHoverRadius: 6,
-    pointBackgroundColor: pointColors || base,
+    pointRadius: hasPatterns ? 5 : 3,
+    pointHoverRadius: hasPatterns ? 7 : 6,
+    pointBackgroundColor: styledPoints ? values.map((_, index) => pointFill(index)) : base,
     pointBorderColor: theme.surface,
     pointBorderWidth: 1,
   }
@@ -112,17 +195,41 @@ function chartConfig(canvas, data) {
   const figure = canvas.closest(".ui-block-chart") || canvas.parentElement
   const isArea = data.kind === "area"
   const isBar = data.kind === "bar"
+  const isHorizontal = isBar && Boolean(data.horizontal)
+  const stacked = isArea || Boolean(data.stacked)
+  const legendPosition = data.legendPosition || "bottom"
   const reader = createColorReader(figure)
   const theme = readTheme(figure, reader.read)
+  const patternFor = createPatternCache()
   let datasets
   try {
     datasets = data.series.map((series, index) =>
-      chartDataset(series, theme.tones[index % theme.tones.length], data.kind, theme, reader.read),
+      chartDataset(series, theme.tones[index % theme.tones.length], data, theme, reader.read, patternFor),
     )
   } finally {
     reader.remove()
   }
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  const valueOf = (parsed) => (isHorizontal ? parsed.x : parsed.y)
+  const categoryScale = {
+    stacked,
+    grid: { display: false },
+    border: { color: theme.grid },
+    ticks: { color: theme.muted, font: { family: theme.font } },
+  }
+  const valueScale = {
+    stacked,
+    beginAtZero: true,
+    grid: { color: theme.grid },
+    border: { display: false },
+    ticks: {
+      color: theme.muted,
+      font: { family: theme.font },
+      callback(value) {
+        return formatTick(value, data)
+      },
+    },
+  }
   return {
     type: isBar ? "bar" : "line",
     data: {
@@ -130,6 +237,7 @@ function chartConfig(canvas, data) {
       datasets,
     },
     options: {
+      ...(isBar ? { indexAxis: isHorizontal ? "y" : "x" } : {}),
       responsive: true,
       maintainAspectRatio: false,
       animation: reducedMotion ? false : { duration: 350 },
@@ -137,7 +245,7 @@ function chartConfig(canvas, data) {
       plugins: {
         legend: {
           display: data.series.length > 1,
-          position: "bottom",
+          position: legendPosition,
           labels: {
             color: theme.muted,
             usePointStyle: true,
@@ -166,31 +274,17 @@ function chartConfig(canvas, data) {
           footerFont: { family: theme.font },
           callbacks: {
             label(context) {
-              return ` ${context.dataset.label}: ${formatNumber(context.parsed.y)}`
+              return ` ${context.dataset.label}: ${formatTick(valueOf(context.parsed), data)}`
             },
             footer(items) {
               if (items.length < 2) return ""
-              const total = items.reduce((sum, item) => sum + (Number(item.parsed.y) || 0), 0)
-              return `Total: ${formatNumber(total)}`
+              const total = items.reduce((sum, item) => sum + (Number(valueOf(item.parsed)) || 0), 0)
+              return `Total: ${formatTick(total, data)}`
             },
           },
         },
       },
-      scales: {
-        x: {
-          stacked: isArea,
-          grid: { display: false },
-          border: { color: theme.grid },
-          ticks: { color: theme.muted, font: { family: theme.font } },
-        },
-        y: {
-          stacked: isArea,
-          beginAtZero: true,
-          grid: { color: theme.grid },
-          border: { display: false },
-          ticks: { color: theme.muted, font: { family: theme.font } },
-        },
-      },
+      scales: isHorizontal ? { x: valueScale, y: categoryScale } : { x: categoryScale, y: valueScale },
     },
   }
 }

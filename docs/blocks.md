@@ -41,7 +41,7 @@ import blocks "github.com/roborobs1023/ui-library/blocks"
 | `PageHeader` | `<header class="ui-block-page-header">` | Page title, description and wrapping actions |
 | `StatCard` | `<article class="ui-block-stat">` | Label, value, trend, optional description and decorative icon |
 | `EmptyState` | `<section class="ui-block-empty">` | Decorative icon, title, description and action buttons |
-| `Chart` | `<figure class="ui-block-chart">` | Chart.js area, line or bar chart on a canvas with a legend, hover tooltip and visually hidden data table |
+| `Chart` | `<figure class="ui-block-chart">` | Chart.js area, line or bar chart on a canvas with stacked or horizontal bars, tick formatting, legend position, fill patterns, loading and empty states, a hover tooltip and a visually hidden data table |
 | `DataTable` | `<div class="ui-block-table">` | `ui.Table` wrapper with toolbar, search, sortable headings, selection, paging and empty state |
 | `ResourceListPage` | `<div class="ui-block-resource">` | Page header, filter bar, `DataTable`, bulk action bar and right-aligned detail drawers |
 | `Dashboard` | `<div class="ui-block-shell">` | The official `dashboard-01` block: inset sidebar, sticky header, stat cards, chart and data table |
@@ -479,10 +479,12 @@ controls as normal links and forms.
 ### Chart
 
 `Chart` draws a Chart.js chart on a canvas. `ChartArea` renders stacked areas,
-`ChartLine` renders lines and `ChartBar` renders grouped bars. The zero
-`Variant` renders an area chart. The page must load the vendored
-`chart.umd.min.js` and `chartjs.js` assets from the library, or serve them
-yourself; the demo page loads `/ui/chart.umd.min.js` and `/ui/chartjs.js`.
+`ChartLine` renders lines and `ChartBar` renders grouped bars. Set `Stacked` to
+stack bars or lines; area charts are always stacked. Set `Horizontal` to draw
+`ChartBar` bars horizontally. The zero `Variant` renders an area chart. The
+page must load the vendored `chart.umd.min.js` and `chartjs.js` assets from the
+library, or serve them yourself; the demo page loads `/ui/chart.umd.min.js`
+and `/ui/chartjs.js`.
 
 `chartjs.js` reads the server-rendered JSON from the canvas `data-ui-chartjs`
 attribute and creates the Chart.js chart. Chart.js draws the axes, a clickable
@@ -497,8 +499,30 @@ also colors the line segment that starts at that point. Both fields accept any
 CSS color, including OPUI tokens such as `var(--primary)`. The script resolves
 the block and OPUI color tokens for the current light or dark theme. It rebuilds the chart colors
 when the theme class on `<html>` changes and initializes new canvases after an
-htmx swap. When the user prefers reduced motion, charts do not animate. Empty
-labels or series render `No chart data.`
+htmx swap.
+
+Set `Pattern` on a `ChartSeries` to give the whole series a fill pattern, or
+`Patterns` to give each data point its own pattern, aligned with `Labels`; an
+empty per-point entry falls back to `Pattern`, then to no pattern. The values
+are `ChartPatternStripes` and `ChartPatternDots`. The pattern keeps the series
+color as its base and adds contrast stripes or dots, so color is not the only
+signal. Bar fills use the pattern directly. Line and area points use the
+pattern and grow slightly. Invalid pattern values are ignored.
+
+`TickFormat` formats value axis ticks and tooltip values. Leave it empty for
+plain numbers; `ChartTickCompact` uses short units such as `1.2K`, and
+`ChartTickPercent` adds a percent sign. `TickPrefix` and `TickSuffix` add text
+around each tick, such as `$` or ` users`.
+`LegendPosition` sets `bottom` (the default), `top`, `left` or `right`, and
+the legend shows for two or more series. Invalid format or position values
+fall back to the defaults.
+
+Set `Loading` to render a loading state instead of the plot. `LoadingText`
+changes its text and defaults to `Loading chart…`. When `Labels` or `Series`
+is empty, the chart renders an empty state with `EmptyText`, which defaults to
+`No chart data.` Both states keep the optional title and description and
+render no canvas or data table. When the user prefers reduced motion, the
+loading bars do not animate and charts do not animate.
 
 | Field | Effect |
 | --- | --- |
@@ -507,7 +531,13 @@ labels or series render `No chart data.`
 | `Caption` | Table caption for the hidden data table; defaults to `Title`, then `Chart data` |
 | `LabelHeader` | First header cell of the hidden data table; defaults to `Label` |
 | `Labels` | X-axis labels for each data point |
-| `Series` | Typed `ChartSeries` values with `Name` and `Values`; missing or negative values count as zero. Optional `Color` sets the series color and `Colors` sets a color for each data point |
+| `Series` | Typed `ChartSeries` values with `Name` and `Values`; missing or negative values count as zero. Optional `Color` sets the series color and `Colors` sets a color for each data point. Optional `Pattern` sets one fill pattern for the series and `Patterns` sets a pattern for each data point |
+| `Stacked` | Stacks bar or line series; area charts are always stacked |
+| `Horizontal` | Draws `ChartBar` bars horizontally |
+| `TickFormat`, `TickPrefix`, `TickSuffix` | Value axis and tooltip number format: empty for plain numbers, `ChartTickCompact` or `ChartTickPercent`, with optional text before and after each tick |
+| `LegendPosition` | `ChartLegendBottom` (default), `ChartLegendTop`, `ChartLegendLeft` or `ChartLegendRight` |
+| `Loading`, `LoadingText` | Renders a loading state instead of the plot; text defaults to `Loading chart…` |
+| `EmptyText` | Empty state text when there are no labels or series; defaults to `No chart data.` |
 | `Attrs` | Spread on the `<figure>` root |
 
 The server always renders a real data table in a visually hidden
@@ -692,8 +722,8 @@ menu or row actions, has no Add Section button and no row detail drawer. The
 target, limit and reviewer fields are ordinary form controls without a save
 endpoint. The block does not set `SelectionForm`, so its row selection boxes
 stay presentational: the selected count comes from `DataRow.Selected` and no
-form submits them. The chart has no hover tooltip;
-its hidden data table carries the values. The official sidebar
+form submits them. The chart shows a hover tooltip, and its hidden data
+table carries the values. The official sidebar
 uses a team switcher and user menu; this block uses the shared brand mark and
 user footer without a menu.
 
@@ -851,8 +881,9 @@ popover trigger and action targets, dialog trigger, close and content
 overrides, right-panel replacement, the active item, the mobile drawer trigger
 and target, `AppShell` slots and children, site header and right-aligned drawer
 support, form options and providers, provider submit attributes, brand-logo
-pairing, error and field linking, the chart variants, legend, axes, empty state
-and visually hidden data table, the data table search, sorting links, page
+pairing, error and field linking, the chart variants, stacked and horizontal
+bars, tick formatting, legend position, per-point patterns, loading and empty
+states, axes and visually hidden data table, the data table search, sorting links, page
 slicing, selection, the selection form and its defaults, column visibility
 links, hide state, pagination and fallbacks, row action links and forms, unique popover
 ids, menu styles, pagination, page reset, empty state, query prefix, request
@@ -940,8 +971,9 @@ bar, clear the selection and open a resource name to check the detail drawer.
 In `dashboard-01`, use the range
 links to change the chart, a column heading to sort, the search form to filter,
 the rows-per-page form to resize pages and the page links to move through the
-table. Below the blocks, the Chart section shows area, line and bar charts, and
-the DataTable section shows a working table with the `t_` query prefix, a
+table. Below the blocks, the Chart section shows area, line, bar, stacked
+horizontal and patterned charts plus loading and empty states, and the
+DataTable section shows a working table with the `t_` query prefix, a
 selection form that submits checked rows, a Columns menu and row action menus.
 The demo handler reads the table state with `DataTableStateFromRequest` and
 builds its BaseURL with `DataTableBaseURL` before adding `#blocks-table`.

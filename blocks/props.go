@@ -293,12 +293,17 @@ type EmptyStateProps struct {
 // Labels; missing values count as zero. Color sets one CSS color for the whole
 // series. Colors sets one CSS color per data point, aligned with Labels; an
 // empty entry or missing value falls back to Color, then to the default series
-// tone. CSS colors can use OPUI tokens such as var(--primary).
+// tone. Pattern sets one fill pattern for the whole series and Patterns sets
+// one fill pattern per data point, aligned with Labels; an empty entry falls
+// back to Pattern, then to no pattern. Patterns are stripes or dots so color is
+// not the only signal. CSS colors can use OPUI tokens such as var(--primary).
 type ChartSeries struct {
-	Name   string
-	Color  string
-	Colors []string
-	Values []float64
+	Name     string
+	Color    string
+	Colors   []string
+	Pattern  ChartPattern
+	Patterns []ChartPattern
+	Values   []float64
 }
 
 // ChartProps configures the Chart.js chart primitive. Variant selects an area,
@@ -309,17 +314,32 @@ type ChartSeries struct {
 // table column and defaults to "Label". The server always renders the data
 // table for screen readers. The page must load chart.umd.min.js and chartjs.js
 // so Chart.js can draw the plot; without JavaScript the canvas shows a short
-// fallback message. Each series can set its own Color or per-point Colors. Attrs
-// is spread on the figure root.
+// fallback message. Each series can set its own Color or per-point Colors, and
+// its own Pattern or per-point Patterns. Stacked stacks bar and line series;
+// area charts are always stacked. Horizontal turns bars into horizontal bars.
+// TickFormat formats value axis ticks and tooltip values, with TickPrefix and
+// TickSuffix around each tick. LegendPosition moves the legend. Loading renders
+// a loading state with LoadingText instead of the plot, and an empty chart
+// renders EmptyText when there are no labels or series. Attrs is spread on the
+// figure root.
 type ChartProps struct {
-	Variant     ChartVariant
-	Title       string
-	Description string
-	Caption     string
-	LabelHeader string
-	Labels      []string
-	Series      []ChartSeries
-	Attrs       templ.Attributes
+	Variant        ChartVariant
+	Title          string
+	Description    string
+	Caption        string
+	LabelHeader    string
+	Labels         []string
+	Series         []ChartSeries
+	Stacked        bool
+	Horizontal     bool
+	TickFormat     ChartTickFormat
+	TickPrefix     string
+	TickSuffix     string
+	LegendPosition ChartLegendPosition
+	Loading        bool
+	LoadingText    string
+	EmptyText      string
+	Attrs          templ.Attributes
 }
 
 // DataColumn configures one DataTable column. Key matches a row Cells key and

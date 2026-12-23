@@ -1796,6 +1796,80 @@ test("Chart primitive draws interactive area, line and bar charts with Chart.js"
     });
     assert.deepEqual(dashboardChart, { count: 1, ready: true }, "Dashboard draws its chart with Chart.js");
 
+    await page.waitForFunction(() =>
+      Boolean(window.Chart?.getChart(document.querySelector("#chart-stacked-demo canvas"))),
+    );
+    const chartStates = await page.evaluate(() => {
+      const draw = (pattern) => {
+        const target = document.createElement("canvas");
+        target.width = 20;
+        target.height = 20;
+        const ctx = target.getContext("2d");
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, 20, 20);
+        return Array.from(ctx.getImageData(0, 0, 20, 20).data).join(",");
+      };
+      const compact = (value) =>
+        new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value);
+      const number = (value) =>
+        new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
+      const bar = window.Chart.getChart(document.querySelector("#chart-bar-demo canvas"));
+      const stacked = window.Chart.getChart(document.querySelector("#chart-stacked-demo canvas"));
+      const first = stacked.data.datasets[0];
+      const second = stacked.data.datasets[1];
+      const loading = document.querySelector("#chart-loading-demo");
+      const empty = document.querySelector("#chart-empty-demo");
+      return {
+        barTick: bar.options.scales.y.ticks.callback(320),
+        barTickSuffix: bar.options.scales.y.ticks.callback(1234.5) === `${number(1234.5)} users`,
+        stackedType: stacked.config.type,
+        stackedIndexAxis: stacked.options.indexAxis,
+        stackedX: stacked.options.scales.x.stacked,
+        stackedY: stacked.options.scales.y.stacked,
+        stackedLegend: stacked.options.plugins.legend.position,
+        stackedLegendShown: stacked.options.plugins.legend.display,
+        stackedCompact: stacked.options.scales.x.ticks.callback(1200),
+        stackedCompactExpected: `$${compact(1200)}`,
+        stackedNumber: stacked.options.scales.x.ticks.callback(1234.5),
+        stackedNumberExpected: `$${compact(1234.5)}`,
+        patternStyles: [first.backgroundColor, second.backgroundColor].every(
+          (styles) =>
+            Array.isArray(styles) &&
+            styles.length === 3 &&
+            styles.every((style) => style instanceof CanvasPattern),
+        ),
+        perPointPatterns: first.backgroundColor[0] !== first.backgroundColor[1],
+        stripesMatch: first.backgroundColor[0] === second.backgroundColor[1],
+        dotsMatch: first.backgroundColor[1] === second.backgroundColor[0],
+        stripesDifferFromDots: draw(first.backgroundColor[0]) !== draw(first.backgroundColor[1]),
+        loadingRole: loading.querySelector(".ui-block-chart-loading")?.getAttribute("role"),
+        loadingText: loading.querySelector(".ui-block-chart-loading-text")?.textContent,
+        loadingCanvas: loading.querySelector("canvas") !== null,
+        emptyText: empty.querySelector(".ui-block-chart-empty")?.textContent,
+        emptyCanvas: empty.querySelector("canvas") !== null,
+      };
+    });
+    assert.equal(chartStates.barTick, "320 users");
+    assert.equal(chartStates.barTickSuffix, true);
+    assert.equal(chartStates.stackedType, "bar");
+    assert.equal(chartStates.stackedIndexAxis, "y");
+    assert.equal(chartStates.stackedX, true);
+    assert.equal(chartStates.stackedY, true);
+    assert.equal(chartStates.stackedLegend, "top");
+    assert.equal(chartStates.stackedLegendShown, true);
+    assert.equal(chartStates.stackedCompact, chartStates.stackedCompactExpected);
+    assert.equal(chartStates.stackedNumber, chartStates.stackedNumberExpected);
+    assert.equal(chartStates.patternStyles, true, "Bar fills use canvas patterns");
+    assert.equal(chartStates.perPointPatterns, true, "Per-point patterns differ on one series");
+    assert.equal(chartStates.stripesMatch, true, "Matching stripe points share one pattern");
+    assert.equal(chartStates.dotsMatch, true, "Matching dot points share one pattern");
+    assert.equal(chartStates.stripesDifferFromDots, true, "Stripes and dots paint differently");
+    assert.equal(chartStates.loadingRole, "status");
+    assert.equal(chartStates.loadingText, "Loading chart…");
+    assert.equal(chartStates.loadingCanvas, false);
+    assert.equal(chartStates.emptyText, "No sales for this period.");
+    assert.equal(chartStates.emptyCanvas, false);
+
     const area = page.locator("#chart-area-demo");
     await area.scrollIntoViewIfNeeded();
     const canvas = area.locator("canvas");

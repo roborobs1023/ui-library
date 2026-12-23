@@ -17,16 +17,24 @@ func Chart(p ChartProps) templ.Component {
 }
 
 type chartSeriesData struct {
-	Name   string    `json:"name"`
-	Color  string    `json:"color,omitempty"`
-	Colors []string  `json:"colors,omitempty"`
-	Values []float64 `json:"values"`
+	Name     string    `json:"name"`
+	Color    string    `json:"color,omitempty"`
+	Colors   []string  `json:"colors,omitempty"`
+	Pattern  string    `json:"pattern,omitempty"`
+	Patterns []string  `json:"patterns,omitempty"`
+	Values   []float64 `json:"values"`
 }
 
 type chartData struct {
-	Kind   string            `json:"kind"`
-	Labels []string          `json:"labels"`
-	Series []chartSeriesData `json:"series"`
+	Kind           string            `json:"kind"`
+	Labels         []string          `json:"labels"`
+	Series         []chartSeriesData `json:"series"`
+	Stacked        bool              `json:"stacked,omitempty"`
+	Horizontal     bool              `json:"horizontal,omitempty"`
+	TickFormat     string            `json:"tickFormat,omitempty"`
+	TickPrefix     string            `json:"tickPrefix,omitempty"`
+	TickSuffix     string            `json:"tickSuffix,omitempty"`
+	LegendPosition string            `json:"legendPosition,omitempty"`
 }
 
 type chartViewData struct {
@@ -38,6 +46,9 @@ type chartViewData struct {
 	tableRows   [][]templ.Component
 	caption     string
 	empty       bool
+	emptyText   string
+	loading     bool
+	loadingText string
 	attrs       templ.Attributes
 }
 
@@ -47,6 +58,33 @@ func normalizeChartVariant(v ChartVariant) ChartVariant {
 		return v
 	default:
 		return ChartArea
+	}
+}
+
+func normalizeChartPattern(v ChartPattern) string {
+	switch v {
+	case ChartPatternStripes, ChartPatternDots:
+		return string(v)
+	default:
+		return ""
+	}
+}
+
+func normalizeChartTickFormat(v ChartTickFormat) string {
+	switch v {
+	case ChartTickCompact, ChartTickPercent:
+		return string(v)
+	default:
+		return ""
+	}
+}
+
+func normalizeChartLegendPosition(v ChartLegendPosition) string {
+	switch v {
+	case ChartLegendBottom, ChartLegendTop, ChartLegendLeft, ChartLegendRight:
+		return string(v)
+	default:
+		return ""
 	}
 }
 
@@ -69,22 +107,22 @@ func formatChartValue(v float64) string {
 	return strconv.FormatFloat(v, 'f', -1, 64)
 }
 
-func trimChartColors(colors []string, n int) []string {
-	if len(colors) == 0 || n == 0 {
+func cleanChartList[S ~string](items []S, n int, clean func(S) string) []string {
+	if len(items) == 0 || n == 0 {
 		return nil
 	}
-	trimmed := make([]string, min(len(colors), n))
-	hasColor := false
-	for i := range trimmed {
-		trimmed[i] = strings.TrimSpace(colors[i])
-		if trimmed[i] != "" {
-			hasColor = true
+	cleaned := make([]string, min(len(items), n))
+	hasValue := false
+	for i := range cleaned {
+		cleaned[i] = clean(items[i])
+		if cleaned[i] != "" {
+			hasValue = true
 		}
 	}
-	if !hasColor {
+	if !hasValue {
 		return nil
 	}
-	return trimmed
+	return cleaned
 }
 
 func buildChart(p ChartProps) chartViewData {
@@ -93,7 +131,19 @@ func buildChart(p ChartProps) chartViewData {
 		title:       p.Title,
 		description: p.Description,
 		ariaLabel:   chartAriaLabel(p),
+		loading:     p.Loading,
+		loadingText: p.LoadingText,
+		emptyText:   p.EmptyText,
 		attrs:       p.Attrs,
+	}
+	if strings.TrimSpace(d.loadingText) == "" {
+		d.loadingText = "Loading chart…"
+	}
+	if strings.TrimSpace(d.emptyText) == "" {
+		d.emptyText = "No chart data."
+	}
+	if p.Loading {
+		return d
 	}
 	n := len(p.Labels)
 	if n == 0 || len(p.Series) == 0 {
@@ -116,10 +166,12 @@ func buildChart(p ChartProps) chartViewData {
 			name = "Series " + strconv.Itoa(si+1)
 		}
 		series[si] = chartSeriesData{
-			Name:   name,
-			Color:  strings.TrimSpace(s.Color),
-			Colors: trimChartColors(s.Colors, n),
-			Values: vals,
+			Name:     name,
+			Color:    strings.TrimSpace(s.Color),
+			Colors:   cleanChartList(s.Colors, n, strings.TrimSpace),
+			Pattern:  normalizeChartPattern(s.Pattern),
+			Patterns: cleanChartList(s.Patterns, n, normalizeChartPattern),
+			Values:   vals,
 		}
 	}
 
@@ -147,9 +199,15 @@ func buildChart(p ChartProps) chartViewData {
 	}
 
 	raw := chartData{
-		Kind:   string(variant),
-		Labels: p.Labels,
-		Series: series,
+		Kind:           string(variant),
+		Labels:         p.Labels,
+		Series:         series,
+		Stacked:        p.Stacked,
+		Horizontal:     p.Horizontal && variant == ChartBar,
+		TickFormat:     normalizeChartTickFormat(p.TickFormat),
+		TickPrefix:     p.TickPrefix,
+		TickSuffix:     p.TickSuffix,
+		LegendPosition: normalizeChartLegendPosition(p.LegendPosition),
 	}
 	encoded, err := json.Marshal(raw)
 	if err != nil {

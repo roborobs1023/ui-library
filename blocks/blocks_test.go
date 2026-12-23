@@ -3000,6 +3000,122 @@ func TestChartAccessibleTable(t *testing.T) {
 	}
 }
 
+func TestChartOptionsAndStates(t *testing.T) {
+	html := render(t, Chart(ChartProps{
+		Variant:        ChartBar,
+		Title:          "Revenue",
+		Stacked:        true,
+		Horizontal:     true,
+		TickFormat:     ChartTickCompact,
+		TickPrefix:     "$",
+		TickSuffix:     " USD",
+		LegendPosition: ChartLegendTop,
+		Labels:         []string{"Jan", "Feb", "Mar", "Apr"},
+		Series: []ChartSeries{
+			{
+				Name:     "Online",
+				Pattern:  ChartPatternStripes,
+				Patterns: []ChartPattern{ChartPatternDots, "", ChartPatternStripes, "grid"},
+				Values:   []float64{1, 2, 3, 4},
+			},
+			{
+				Name:     "Stores",
+				Pattern:  "grid",
+				Patterns: []ChartPattern{"", "  "},
+				Values:   []float64{5, 6, 7, 8},
+			},
+		},
+	}))
+	data := chartJSON(t, html)
+	for _, want := range []string{
+		`"kind":"bar"`,
+		`"stacked":true`,
+		`"horizontal":true`,
+		`"tickFormat":"compact"`,
+		`"tickPrefix":"$"`,
+		`"tickSuffix":" USD"`,
+		`"legendPosition":"top"`,
+		`"name":"Online","pattern":"stripes","patterns":["dots","","stripes",""],"values":[1,2,3,4]`,
+		`"name":"Stores","values":[5,6,7,8]`,
+	} {
+		if !strings.Contains(data, want) {
+			t.Errorf("Chart option data missing %q: %s", want, data)
+		}
+	}
+	if strings.Contains(data, "grid") {
+		t.Errorf("Chart invalid pattern should be omitted: %s", data)
+	}
+
+	line := render(t, Chart(ChartProps{
+		Variant:        ChartLine,
+		Horizontal:     true,
+		TickFormat:     "unknown",
+		LegendPosition: "diagonal",
+		Labels:         []string{"Jan"},
+		Series:         []ChartSeries{{Name: "One", Values: []float64{1}}},
+	}))
+	lineData := chartJSON(t, line)
+	for _, no := range []string{`"stacked"`, `"horizontal"`, `"tickFormat"`, `"legendPosition"`, `"pattern"`, `"patterns"`} {
+		if strings.Contains(lineData, no) {
+			t.Errorf("Chart line data should omit ignored or invalid option %q: %s", no, lineData)
+		}
+	}
+
+	loading := render(t, Chart(ChartProps{
+		Title:       "Revenue",
+		Description: "This month.",
+		Loading:     true,
+		LoadingText: "Fetching revenue…",
+		Labels:      []string{"Jan"},
+		Series:      []ChartSeries{{Name: "One", Values: []float64{1}}},
+	}))
+	for _, want := range []string{
+		`class="ui-block-chart-loading"`,
+		`role="status"`,
+		`Fetching revenue…`,
+		`ui-block-chart-title`,
+		`Revenue`,
+		`This month.`,
+	} {
+		if !strings.Contains(loading, want) {
+			t.Errorf("Loading Chart output missing %q:\n%s", want, loading)
+		}
+	}
+	for _, no := range []string{`data-ui-chartjs`, `ui-block-chart-table`, `ui-block-chart-empty`} {
+		if strings.Contains(loading, no) {
+			t.Errorf("Loading Chart output should not contain %q:\n%s", no, loading)
+		}
+	}
+	defaultLoading := render(t, Chart(ChartProps{Loading: true}))
+	for _, want := range []string{`class="ui-block-chart-loading"`, `Loading chart…`} {
+		if !strings.Contains(defaultLoading, want) {
+			t.Errorf("Default loading Chart output missing %q:\n%s", want, defaultLoading)
+		}
+	}
+
+	empty := render(t, Chart(ChartProps{
+		Title:       "Sales",
+		Description: "Quarterly.",
+		EmptyText:   "No sales yet.",
+	}))
+	for _, want := range []string{
+		`class="ui-block-chart-empty"`,
+		`No sales yet.`,
+		`ui-block-chart-title`,
+		`Sales`,
+		`Quarterly.`,
+	} {
+		if !strings.Contains(empty, want) {
+			t.Errorf("Empty Chart output missing %q:\n%s", want, empty)
+		}
+	}
+	for _, no := range []string{`data-ui-chartjs`, `ui-block-chart-table`, `ui-block-chart-loading`} {
+		if strings.Contains(empty, no) {
+			t.Errorf("Empty Chart output should not contain %q:\n%s", no, empty)
+		}
+	}
+}
+
 func findHrefs(html string) []string {
 	re := regexp.MustCompile(`href="([^"]+)"`)
 	var out []string
