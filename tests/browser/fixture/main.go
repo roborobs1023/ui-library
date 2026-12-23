@@ -53,7 +53,7 @@ func main() {
 func primitivesPageHandler(w http.ResponseWriter, r *http.Request) {
 	body := `<main class="fixture">
 		<div class="fixture-controls">
-			<button id="swap-primitives-btn" type="button" hx-get="/primitives-swap?v=2" hx-target="#primitives-region" hx-swap="innerHTML">Swap primitives</button>
+			<button id="swap-primitives-btn" type="button" class="ui-button ui-outlined ui-small" hx-get="/primitives-swap?v=2" hx-target="#primitives-region" hx-swap="innerHTML">Swap primitives</button>
 		</div>
 		<section id="primitives-region" class="fixture-region">` + mustRender(fixturePrimitives(1)) + `</section>
 	</main>`
@@ -197,16 +197,16 @@ func pageHandler(w http.ResponseWriter, r *http.Request) {
 	body := strings.Join([]string{
 		`<main class="fixture">`,
 		`<div class="fixture-controls">`,
-		`<button id="swap-table-btn" type="button" hx-get="/table?v=2" hx-target="#table-region" hx-swap="innerHTML">Swap table</button>`,
-		`<button id="swap-rail-btn" type="button" hx-get="/rail?v=2" hx-target="#rail-region" hx-swap="innerHTML">Swap rail sidebar</button>`,
-		`<button id="swap-popover-btn" type="button" hx-get="/popover?v=2" hx-target="#popover-region" hx-swap="innerHTML">Swap popover sidebar</button>`,
-		`<button id="swap-dropdown-btn" type="button" hx-get="/dropdown?v=2" hx-target="#dropdown-region" hx-swap="innerHTML">Swap dropdown sidebar</button>`,
-		`<button id="swap-shell-btn" type="button" hx-get="/shell?v=2" hx-target="#shell-region" hx-swap="innerHTML">Swap shell</button>`,
-		`<button id="swap-dialog-btn" type="button" hx-get="/dialog?v=2" hx-target="#dialog-region" hx-swap="innerHTML">Swap dialog sidebar</button>`,
-		`<button id="swap-filetree-btn" type="button" hx-get="/filetree?v=2" hx-target="#filetree-region" hx-swap="innerHTML">Swap file tree sidebar</button>`,
-		`<button id="swap-calendar-btn" type="button" hx-get="/calendar?v=2" hx-target="#calendar-region" hx-swap="innerHTML">Swap calendar sidebar</button>`,
-		`<button id="swap-tabs-btn" type="button" hx-get="/tabs?v=2" hx-target="#tabs-region" hx-swap="innerHTML">Swap tabs</button>`,
-		`<button id="swap-theme-btn" type="button" hx-get="/theme?v=2" hx-target="#theme-region" hx-swap="innerHTML">Swap theme toggle</button>`,
+		`<button id="swap-table-btn" type="button" class="ui-button ui-outlined ui-small" hx-get="/table?v=2" hx-target="#table-region" hx-swap="innerHTML">Swap table</button>`,
+		`<button id="swap-rail-btn" type="button" class="ui-button ui-outlined ui-small" hx-get="/rail?v=2" hx-target="#rail-region" hx-swap="innerHTML">Swap rail sidebar</button>`,
+		`<button id="swap-popover-btn" type="button" class="ui-button ui-outlined ui-small" hx-get="/popover?v=2" hx-target="#popover-region" hx-swap="innerHTML">Swap popover sidebar</button>`,
+		`<button id="swap-dropdown-btn" type="button" class="ui-button ui-outlined ui-small" hx-get="/dropdown?v=2" hx-target="#dropdown-region" hx-swap="innerHTML">Swap dropdown sidebar</button>`,
+		`<button id="swap-shell-btn" type="button" class="ui-button ui-outlined ui-small" hx-get="/shell?v=2" hx-target="#shell-region" hx-swap="innerHTML">Swap shell</button>`,
+		`<button id="swap-dialog-btn" type="button" class="ui-button ui-outlined ui-small" hx-get="/dialog?v=2" hx-target="#dialog-region" hx-swap="innerHTML">Swap dialog sidebar</button>`,
+		`<button id="swap-filetree-btn" type="button" class="ui-button ui-outlined ui-small" hx-get="/filetree?v=2" hx-target="#filetree-region" hx-swap="innerHTML">Swap file tree sidebar</button>`,
+		`<button id="swap-calendar-btn" type="button" class="ui-button ui-outlined ui-small" hx-get="/calendar?v=2" hx-target="#calendar-region" hx-swap="innerHTML">Swap calendar sidebar</button>`,
+		`<button id="swap-tabs-btn" type="button" class="ui-button ui-outlined ui-small" hx-get="/tabs?v=2" hx-target="#tabs-region" hx-swap="innerHTML">Swap tabs</button>`,
+		`<button id="swap-theme-btn" type="button" class="ui-button ui-outlined ui-small" hx-get="/theme?v=2" hx-target="#theme-region" hx-swap="innerHTML">Swap theme toggle</button>`,
 		`</div>`,
 		`<section id="table-region" class="fixture-region" aria-label="Data table region">` + mustRender(fixtureTable(queryVersion(r), r, 2)) + `</section>`,
 		`<section id="rail-region" class="fixture-region" aria-label="Rail sidebar region">` + mustRender(fixtureRail(1)) + `</section>`,

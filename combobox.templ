@@ -24,12 +24,12 @@ templ comboboxView(p ComboboxProps, id string, selectedValue string, selectedLab
 			aria-haspopup="listbox"
 			aria-controls={ id + "-listbox" }
 			aria-expanded="false"
-			aria-label={ comboboxLabel(p.Label) }
 			if p.Required {
 				aria-required="true"
 			}
 			disabled?={ p.Disabled }
 		>
+			<span class="ui-sr-only">{ comboboxLabel(p.Label) }</span>
 			<span class={ Class("ui-combobox-trigger-label", on(selectedIndex < 0, "ui-combobox-placeholder")) }>{ selectedLabel }</span>
 			<svg
 				class="ui-combobox-chevron"

@@ -15,6 +15,37 @@
  */
 
 @layer ui {
+  /*
+   * OPUI's default --primary fails WCAG AA contrast in both themes: light text
+   * on --primary is 3.97:1, and --primary as link text on light or dark
+   * surfaces is too faint. Darken --primary in light mode and lighten it in
+   * dark mode. Dark mode then needs dark text on primary fills, so flip
+   * --primary-contrast there. Application CSS outside the ui layer still
+   * overrides these tokens.
+   */
+  :where(html) {
+    --primary: light-dark(oklch(from var(--color-8) 48% c h), oklch(from var(--color-8) 72% c h));
+    --primary-light: oklch(from var(--primary) calc(l + 0.06) c h);
+    --primary-contrast: light-dark(var(--gray-1), var(--gray-15));
+  }
+
+  /*
+   * OPUI hardcodes light text on primary fills in Button, IconButton and
+   * Avatar instead of using --primary-contrast, so patch those components.
+   */
+  :where(.ui-button.ui-primary, .ui-icon-button.ui-primary, .ui-button-group.ui-primary button) {
+    --_color-contrast: var(--primary-contrast);
+  }
+
+  :where(.ui-avatar) {
+    --_color: var(--primary-contrast);
+  }
+
+  /* OPUI dims dark overlines to 0.75 of --text-muted, which fails WCAG AA. */
+  :where(.ui-overline, .ui-hgroup > p:first-of-type:first-child) {
+    color: light-dark(oklch(from var(--text-muted) calc(l * 1.25) c h), var(--text-muted));
+  }
+
   /* Alpine hides uninitialised markup; ui.Alpine emits this rule too. */
   [x-cloak] {
     display: none !important;
@@ -924,7 +955,6 @@
   :where(.ui-resizable-vertical.ui-resizable-resizing) {
     cursor: row-resize;
   }
-}
 
   /* Calendar */
   :where(.ui-calendar) {
@@ -1122,3 +1152,4 @@
     margin: 0;
     position: fixed;
   }
+}

@@ -54,31 +54,36 @@ jobs:
       - name: Test
         run: go test ./...
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - name: Build the import example
+        working-directory: examples/standalone
+        run: go build -o /dev/null .
+
+  browser:
+    runs-on: ubuntu-latest
+    # Run in the Playwright image so Chromium, fonts and the Linux screenshot
+    # baselines match the image used to record them.
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: tests/browser/package-lock.json
+          go-version-file: go.mod
+          cache: true
 
       - name: Install browser test dependencies
         working-directory: tests/browser
         run: npm ci
 
-      - name: Install Chromium
-        working-directory: tests/browser
-        run: npx playwright install --with-deps chromium
-
       - name: Run browser tests
         working-directory: tests/browser
         run: npm test
 
-      - name: Build the import example
-        working-directory: examples/standalone
-        run: go build -o /dev/null .
-
   release:
-    needs: build # Waits for the build job to pass
+    needs: [build, browser] # Waits for the build and browser jobs to pass
     runs-on: ubuntu-latest
     # Only run on direct pushes to main (skips PRs and the dev branch)
     if: >

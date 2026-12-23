@@ -584,7 +584,7 @@ func TestCombobox(t *testing.T) {
 		`aria-haspopup="listbox"`,
 		`aria-controls="framework-listbox"`,
 		`aria-expanded="false"`,
-		`aria-label="Framework"`,
+		`<span class="ui-sr-only">Framework</span>`,
 		`aria-required="true"`,
 		`class="ui-combobox-trigger-label"`,
 		`>Go<`,
@@ -626,6 +626,7 @@ func TestCombobox(t *testing.T) {
 	for _, want := range []string{
 		`class="ui-combobox-trigger-label ui-combobox-placeholder"`,
 		`>Choose a colour<`,
+		`<span class="ui-sr-only">Pick a colour</span>`,
 		`aria-label="Pick a colour"`,
 	} {
 		if !strings.Contains(plain, want) {
@@ -637,7 +638,7 @@ func TestCombobox(t *testing.T) {
 	}
 
 	empty := renderComponent(t, Combobox(ComboboxProps{}))
-	for _, want := range []string{`aria-label="Options"`, `Search Options`, `No results.`} {
+	for _, want := range []string{`<span class="ui-sr-only">Options</span>`, `aria-label="Options"`, `Search Options`, `No results.`} {
 		if !strings.Contains(empty, want) {
 			t.Errorf("Combobox defaults missing %q:\n%s", want, empty)
 		}

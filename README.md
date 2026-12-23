@@ -680,7 +680,10 @@ Override Open Props tokens; do not fight the classes:
 `ui.css` adds an `ui` layer after those, and `blocks.css` adds block rules to
 the same `ui` layer after `ui.css`. Your application's unlayered CSS beats
 every layer. Motion follows OPUI: `--motion`, `.ui-motion-off`,
-`.ui-motion-on`.
+`.ui-motion-on`. `ui.css` also tunes `--primary`, `--primary-light` and
+`--primary-contrast` in the `ui` layer so primary text and filled controls
+meet WCAG AA contrast in both themes. It patches primary buttons, icon buttons,
+button groups, avatars and dark overlines where OPUI hardcodes a text color.
 
 `ThemeToggle` switches OPUI between light and dark. OPUI does this with the
 `.ui-light` and `.ui-dark` classes on `<html>`, so the component sets one of

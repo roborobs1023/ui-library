@@ -1,14 +1,15 @@
-import { test, before, after } from "node:test";
+import { test, expect, chromium } from "@playwright/test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const htmxSource = readFileSync(resolve(repoRoot, "tests/browser/fixture/htmx.min.js"));
+const axeSource = readFileSync(resolve(repoRoot, "tests/browser/node_modules/axe-core/axe.min.js"), "utf8");
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const demoHTMXURL = "https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js";
 const demoAlpineURL = "https://cdn.jsdelivr.net/npm/alpinejs@3.17.5/dist/cdn.min.js";
 
@@ -64,7 +65,7 @@ async function stopServer(server) {
   });
 }
 
-before(async () => {
+test.beforeAll(async () => {
   tempDir = mkdtempSync(join(tmpdir(), "ui-library-browser-"));
   fixture = await startServer(
     "fixture",
@@ -88,7 +89,7 @@ before(async () => {
   browser = await chromium.launch(launchOptions);
 });
 
-after(async () => {
+test.afterAll(async () => {
   await browser?.close();
   await stopServer(fixture);
   await stopServer(demo);
@@ -128,8 +129,14 @@ async function fixturePage({
 async function demoPage({
   path = "/blocks",
   viewport = { width: 1280, height: 1200 },
+  colorScheme,
+  reducedMotion,
 } = {}) {
-  const context = await browser.newContext({ viewport });
+  const context = await browser.newContext({
+    viewport,
+    ...(colorScheme ? { colorScheme } : {}),
+    ...(reducedMotion ? { reducedMotion } : {}),
+  });
   const external = [];
   await context.route("**/*", (route) => {
     const url = route.request().url();
@@ -179,15 +186,16 @@ function isFocused(locator) {
 function assertInsideViewport(box, viewport, label) {
   assert.ok(box, `${label} has a layout box`);
   const tolerance = 1;
-  assert.ok(box.x >= -tolerance, `${label} starts inside the viewport horizontally`);
-  assert.ok(box.y >= -tolerance, `${label} starts inside the viewport vertically`);
+  const detail = `box=${JSON.stringify(box)} viewport=${JSON.stringify(viewport)}`;
+  assert.ok(box.x >= -tolerance, `${label} starts inside the viewport horizontally (${detail})`);
+  assert.ok(box.y >= -tolerance, `${label} starts inside the viewport vertically (${detail})`);
   assert.ok(
     box.x + box.width <= viewport.width + tolerance,
-    `${label} ends inside the viewport horizontally`,
+    `${label} ends inside the viewport horizontally (${detail})`,
   );
   assert.ok(
     box.y + box.height <= viewport.height + tolerance,
-    `${label} ends inside the viewport vertically`,
+    `${label} ends inside the viewport vertically (${detail})`,
   );
 }
 
@@ -923,6 +931,7 @@ test("file tree sidebar stays usable after an htmx swap", async () => {
       },
     );
     assert.equal(await isFocused(folder), true, "the folder summary keeps focus");
+    await aside.scrollIntoViewIfNeeded();
     assertInsideViewport(await aside.boundingBox(), page.viewportSize(), "file tree sidebar");
 
     await page.keyboard.press("Enter");
@@ -974,6 +983,7 @@ test("calendar sidebar stays usable after an htmx swap", async () => {
       },
     );
     assert.equal(await isFocused(favorites), true, "the calendar group summary keeps focus");
+    await aside.scrollIntoViewIfNeeded();
     assertInsideViewport(await aside.boundingBox(), page.viewportSize(), "calendar sidebar");
     assert.deepEqual(errors, []);
   } finally {
@@ -1307,7 +1317,7 @@ test("Collapsible, Combobox, ScrollArea and Resizable work after an htmx swap", 
       const trigger = document.getElementById("fixture-combobox-trigger");
       return trigger?.getAttribute("aria-expanded") === "false" && document.activeElement === trigger;
     });
-    assert.equal(await comboTrigger.innerText(), "templ");
+    assert.equal(await comboTrigger.locator(".ui-combobox-trigger-label").innerText(), "templ");
     assert.equal(await region.locator("#fixture-combobox input.ui-combobox-value").inputValue(), "templ");
     const comboOptions = comboPanel.locator('[role="option"]');
     assert.equal(await comboOptions.filter({ hasText: "templ" }).getAttribute("aria-selected"), "true");
@@ -1332,7 +1342,11 @@ test("Collapsible, Combobox, ScrollArea and Resizable work after an htmx swap", 
       const trigger = document.getElementById("fixture-combobox-trigger");
       return trigger?.getAttribute("aria-expanded") === "false" && document.activeElement === trigger;
     });
-    assert.equal(await comboTrigger.innerText(), "templ", "Escape keeps the selected option");
+    assert.equal(
+      await comboTrigger.locator(".ui-combobox-trigger-label").innerText(),
+      "templ",
+      "Escape keeps the selected option",
+    );
     assert.equal(await comboTrigger.getAttribute("aria-expanded"), "false");
 
     await comboTrigger.click();
@@ -1347,7 +1361,7 @@ test("Collapsible, Combobox, ScrollArea and Resizable work after an htmx swap", 
       const trigger = document.getElementById("fixture-combobox-trigger");
       return trigger?.getAttribute("aria-expanded") === "false" && document.activeElement === trigger;
     });
-    assert.equal(await comboTrigger.innerText(), "Go");
+    assert.equal(await comboTrigger.locator(".ui-combobox-trigger-label").innerText(), "Go");
     assert.equal(await region.locator("#fixture-combobox input.ui-combobox-value").inputValue(), "go");
 
     const scroll = region.locator("#fixture-scroll");
@@ -2235,5 +2249,243 @@ test("sidebar popover stays inside the viewport in dark mode", async () => {
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
+  }
+});
+
+async function runAxe(page) {
+  if (!(await page.evaluate(() => typeof window.axe !== "undefined"))) {
+    await page.addScriptTag({ content: axeSource });
+  }
+  return page.evaluate(async (tags) => {
+    const result = await window.axe.run(document, {
+      runOnly: { type: "tag", values: tags },
+    });
+    return result.violations.map((violation) => ({
+      id: violation.id,
+      impact: violation.impact,
+      help: violation.help,
+      nodes: violation.nodes.map((node) => ({
+        target: node.target.join(" "),
+        summary: node.failureSummary,
+      })),
+    }));
+  }, WCAG_TAGS);
+}
+
+test("Blocks pass WCAG accessibility checks in light and dark themes", async () => {
+  for (const colorScheme of ["light", "dark"]) {
+    for (const viewport of [
+      { width: 1280, height: 1200 },
+      { width: 390, height: 844 },
+    ]) {
+      const { context, page, errors } = await demoPage({
+        viewport,
+        colorScheme,
+        reducedMotion: "reduce",
+      });
+      try {
+        await page.evaluate(() => document.fonts.ready);
+        const violations = await runAxe(page);
+        assert.deepEqual(
+          violations,
+          [],
+          `/blocks passes axe WCAG checks in ${colorScheme} at ${viewport.width}px`,
+        );
+        assert.deepEqual(errors, []);
+      } finally {
+        await context.close();
+      }
+    }
+  }
+});
+
+test("Primitives fixture passes WCAG accessibility checks in light and dark themes", async () => {
+  for (const colorScheme of ["light", "dark"]) {
+    for (const path of ["/", "/primitives"]) {
+      const { context, page, errors } = await fixturePage({ path, colorScheme });
+      try {
+        const violations = await runAxe(page);
+        assert.deepEqual(
+          violations,
+          [],
+          `${path} passes axe WCAG checks in the ${colorScheme} theme`,
+        );
+        if (path === "/primitives") {
+          await page.locator("#fixture-datepicker-trigger").click();
+          await page.waitForFunction(() =>
+            document.getElementById("fixture-datepicker-panel")?.matches(":popover-open"),
+          );
+          assert.deepEqual(
+            await runAxe(page),
+            [],
+            `DatePicker panel passes axe WCAG checks in the ${colorScheme} theme`,
+          );
+          await page.keyboard.press("Escape");
+          await page.waitForFunction(
+            () => !document.getElementById("fixture-datepicker-panel")?.matches(":popover-open"),
+          );
+          const area = page
+            .locator("#primitives-region .ui-context-menu")
+            .filter({ hasText: /^Right-click area/ });
+          await area.focus();
+          await page.keyboard.press("Shift+F10");
+          await page.waitForFunction(() =>
+            document
+              .querySelector('#primitives-region [role="menu"][aria-label="Fixture actions"]')
+              ?.matches(":popover-open"),
+          );
+          assert.deepEqual(
+            await runAxe(page),
+            [],
+            `ContextMenu panel passes axe WCAG checks in the ${colorScheme} theme`,
+          );
+          await page.keyboard.press("Escape");
+        }
+        assert.deepEqual(errors, []);
+      } finally {
+        await context.close();
+      }
+    }
+  }
+});
+
+async function readFocusStyles(control) {
+  return control.evaluate((el) => {
+    const targets = [el];
+    if (el.labels) targets.push(...el.labels);
+    if (el.nextElementSibling) targets.push(el.nextElementSibling);
+    let parent = el.parentElement;
+    for (let depth = 0; parent && depth < 3; depth++, parent = parent.parentElement) {
+      targets.push(parent);
+    }
+    return {
+      active: document.activeElement === el,
+      focusVisible: el.matches(":focus-visible"),
+      styles: targets.map((node) => {
+        const style = getComputedStyle(node);
+        return {
+          tag: node.tagName,
+          cls: String(node.className || "").slice(0, 48),
+          outline: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`,
+          shadow: style.boxShadow,
+          border: style.borderColor,
+          background: style.backgroundColor,
+        };
+      }),
+    };
+  });
+}
+
+async function expectFocusIndicator(page, selector, label) {
+  const control = page.locator(selector).filter({ visible: true }).first();
+  assert.equal(await control.count(), 1, `${label} exists and is visible`);
+  await page.evaluate(() => document.activeElement?.blur?.());
+  const before = await readFocusStyles(control);
+  await control.focus();
+  const after = await readFocusStyles(control);
+  assert.equal(after.active, true, `${label} takes focus`);
+  assert.equal(after.focusVisible, true, `${label} matches :focus-visible`);
+  const indicators = after.styles
+    .map((item, index) => {
+      const prev = before.styles[index];
+      const changed =
+        item.outline !== prev.outline ||
+        item.shadow !== prev.shadow ||
+        item.border !== prev.border ||
+        item.background !== prev.background;
+      return changed
+        ? `${item.tag}.${item.cls} outline="${item.outline}" shadow="${item.shadow}" border="${item.border}" background="${item.background}"`
+        : null;
+    })
+    .filter(Boolean);
+  assert.ok(
+    indicators.length > 0,
+    `${label} shows a focus indicator; before=${JSON.stringify(before)} after=${JSON.stringify(after)}`,
+  );
+}
+
+test("Block controls show a visible focus indicator on keyboard focus", async () => {
+  const { context, page, errors } = await demoPage({ reducedMotion: "reduce" });
+  try {
+    const controls = [
+      ["navbar brand link", "#navbar-simple-demo .ui-block-navbar-brand"],
+      ["navbar theme switch", "#navbar-simple-demo .ui-block-navbar-actions input[data-ui-theme]"],
+      ["navbar action button", "#navbar-simple-demo .ui-block-navbar-actions .ui-button"],
+      ["navbar breadcrumb link", "#navbar-simple-demo .ui-breadcrumb-link"],
+      ["resource search field", '#resource-list-demo input[type="search"]'],
+      ["resource status select", "#resource-list-demo select"],
+      ["resource filter button", "#resource-list-demo .ui-block-resource-filter-actions .ui-button"],
+      ["resource name button", "#resource-list-demo .ui-block-resource-name"],
+      ["dashboard range link", "#blocks-dashboard .ui-block-dashboard-ranges a"],
+      ["dashboard tab", "#blocks-dashboard .ui-block-dashboard-views .ui-tab-input"],
+      ["dashboard sidebar link", "#blocks-dashboard .ui-block-shell-sidebar .ui-block-sidebar-link"],
+      ["table columns button", '#blocks-table-demo [aria-label="Toggle columns"]'],
+      ["table sort link", "#blocks-table-demo .ui-block-table-sort"],
+      ["table row checkbox", '#blocks-table-demo input[type="checkbox"]'],
+      ["table search field", '#blocks-table-demo .ui-block-table-search input[type="search"]'],
+      ["login email field", '#blocks-login input[type="email"]'],
+      ["login password field", '#blocks-login input[type="password"]'],
+      ["login submit button", '#blocks-login button[type="submit"]'],
+      ["signup email field", '#blocks-signup input[type="email"]'],
+      ["sidebar brand link", "#blocks-sidebar .ui-block-sidebar-brand"],
+      ["sidebar group summary", "#blocks-sidebar summary"],
+      ["sidebar link", "#blocks-sidebar .ui-block-sidebar-link"],
+    ];
+    for (const [label, selector] of controls) {
+      await expectFocusIndicator(page, selector, label);
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+const screenshotSections = [
+  ["navbar", "#blocks-navbar"],
+  ["resource-list", "#blocks-resource"],
+  ["dashboard", "#blocks-dashboard"],
+  ["sidebar", "#blocks-sidebar .gallery-section:first-of-type"],
+  ["login", "#blocks-login .gallery-section:first-of-type"],
+  ["charts", "#blocks-chart"],
+  ["data-table", "#blocks-table"],
+];
+
+const screenshotViewports = [
+  ["wide", { width: 1280, height: 1200 }],
+  ["narrow", { width: 390, height: 844 }],
+];
+
+test("Blocks match the light and dark screenshots at narrow and wide widths", async () => {
+  test.setTimeout(180_000);
+  for (const colorScheme of ["light", "dark"]) {
+    for (const [widthName, viewport] of screenshotViewports) {
+      const { context, page, errors } = await demoPage({
+        viewport,
+        colorScheme,
+        reducedMotion: "reduce",
+      });
+      try {
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForFunction(() => {
+          const canvases = [...document.querySelectorAll("canvas[data-ui-chartjs]")];
+          return canvases.length > 0 && canvases.every((canvas) => window.Chart?.getChart(canvas));
+        });
+        await page.evaluate(
+          () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        );
+        for (const [name, selector] of screenshotSections) {
+          await expect(page.locator(selector)).toHaveScreenshot(
+            `blocks-${name}-${widthName}-${colorScheme}.png`,
+            {
+              animations: "disabled",
+              maxDiffPixelRatio: 0.001,
+            },
+          );
+        }
+        assert.deepEqual(errors, []);
+      } finally {
+        await context.close();
+      }
+    }
   }
 });

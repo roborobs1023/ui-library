@@ -930,18 +930,28 @@ with htmx 4. The tests check that:
   Clear selection, opens a detail drawer from a resource name and returns
   focus on Escape;
 - the narrow layout stacks table rows into labeled cards and opens the mobile
-  drawer, and a popover stays inside the viewport in dark mode.;
+  drawer, and a popover stays inside the viewport in dark mode;
+- the `/blocks` demo passes axe-core WCAG 2.2 A and AA checks in light and dark
+  themes at wide and narrow widths, and so do the fixture pages;
+- block controls from the navbar, resource list, dashboard, data table, auth
+  blocks and sidebar show a visible focus indicator on keyboard focus;
 - Calendar month buttons, day selection and arrow, Home, End and Page keys
   work, DatePicker opens its Calendar in a popover, selects a day, updates its
   hidden input and returns focus, and ContextMenu opens at the pointer or from
   Shift+F10, moves with the arrow keys, closes on Tab or a modified item click,
-  closes other open menus, returns focus, and supports a `tabindex` override.
+  closes other open menus, returns focus, and supports a `tabindex` override;
+  the open DatePicker and ContextMenu panels also pass axe checks in both
+  themes;
+- light and dark screenshots of the navbar, resource list, dashboard, sidebar,
+  login, chart and data table sections match the committed baselines at wide
+  and narrow widths.
 
 The fixture embeds a local copy of htmx 4.0.0 and serves it itself. For the
 demo, the tests serve that copy in place of the CDN htmx script and stub the
 CDN Alpine script. All other requests outside the test servers are blocked, so
-the tests need no network access. CI runs the browser tests on Linux with Node
-22.
+the tests need no network access. axe-core is a test-only dependency. CI runs
+the browser tests in the `mcr.microsoft.com/playwright:v1.62.1-noble` container
+on Linux, so the browser, fonts and Linux screenshots match the CI run.
 
 ```sh
 cd tests/browser
@@ -949,6 +959,11 @@ npm ci
 npx playwright install chromium
 npm test
 ```
+
+Screen baselines live in `tests/browser/htmx-swap.test.mjs-snapshots/`, with a
+`-win32` and a `-linux` file for each shot. After an intended visual change, run
+`npx playwright test --update-snapshots` on Windows. For the Linux files, run
+the same command in the Playwright container with Go on the path.
 
 The browser tests need Node 20 or later.
 
