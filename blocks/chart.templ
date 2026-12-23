@@ -24,6 +24,13 @@ templ chartView(d chartViewData) {
 				</div>
 				<p class="ui-block-chart-loading-text">{ d.loadingText }</p>
 			</div>
+		} else if d.error {
+			<div class="ui-block-chart-error" role="alert">
+				<p class="ui-block-chart-error-text">{ d.errorText }</p>
+				if d.retry != nil {
+					@d.retry
+				}
+			</div>
 		} else if d.empty {
 			<p class="ui-block-chart-empty">{ d.emptyText }</p>
 		} else {

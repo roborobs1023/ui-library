@@ -322,8 +322,12 @@ type ChartSeries struct {
 // negative values count as zero. TickFormat formats value axis ticks and
 // tooltip values, with TickPrefix and TickSuffix around each tick.
 // LegendPosition moves the legend. Loading renders a loading state with
-// LoadingText instead of the plot, and an empty chart renders EmptyText when
-// there are no labels or series. Attrs is spread on the figure root.
+// LoadingText instead of the plot. Error renders an error state with ErrorText
+// instead of the plot, and Retry adds an optional component such as an htmx
+// retry button below the message; Loading takes priority over Error. An empty
+// chart renders EmptyText when there are no labels or series. Loading, error
+// and empty states render no canvas or data table. Attrs is spread on the
+// figure root.
 type ChartProps struct {
 	Variant        ChartVariant
 	Title          string
@@ -341,6 +345,9 @@ type ChartProps struct {
 	LegendPosition ChartLegendPosition
 	Loading        bool
 	LoadingText    string
+	Error          bool
+	ErrorText      string
+	Retry          templ.Component
 	EmptyText      string
 	Attrs          templ.Attributes
 }

@@ -2048,6 +2048,40 @@ test("Chart data table is visible when JavaScript is off", async () => {
   }
 });
 
+test("Chart error state shows a message and retries through htmx", async () => {
+  const { context, page, errors } = await fixturePage({ path: "/charts" });
+  try {
+    const chart = page.locator("#chart-error-swap-demo");
+    await expect(chart.locator(".ui-block-chart-loading")).toBeVisible();
+    await page.locator("#chart-error-load-btn").click();
+    const alert = chart.locator(".ui-block-chart-error");
+    await expect(alert).toBeVisible();
+    await expect(alert).toContainText("Could not load chart data.");
+    await expect(chart.locator("canvas")).toHaveCount(0);
+    await expect(chart.locator(".ui-block-chart-table")).toHaveCount(0);
+    await expect(alert.locator("#chart-retry-btn")).toHaveText("Try again");
+    await alert.locator("#chart-retry-btn").click();
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector("#chart-error-swap-demo canvas");
+      return Boolean(canvas && window.Chart?.getChart(canvas));
+    });
+    const recovered = await page.evaluate(() => {
+      const figure = document.querySelector("#chart-error-swap-demo");
+      const chart = window.Chart.getChart(figure.querySelector("canvas"));
+      return {
+        title: figure.querySelector(".ui-block-chart-title")?.textContent,
+        values: chart.data.datasets.map((dataset) => dataset.data),
+      };
+    });
+    assert.equal(recovered.title, "Recovered chart");
+    assert.equal(await chart.locator(".ui-block-chart-error").count(), 0);
+    assert.deepEqual(recovered.values, [[3, 5]]);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
 test("Chart negative values draw below the zero baseline in every variant", async () => {
   const cases = [
     { id: "chart-neg-area", type: "line", stacked: true, horizontal: false },

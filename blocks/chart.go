@@ -50,6 +50,9 @@ type chartViewData struct {
 	emptyText   string
 	loading     bool
 	loadingText string
+	error       bool
+	errorText   string
+	retry       templ.Component
 	attrs       templ.Attributes
 }
 
@@ -169,16 +172,25 @@ func buildChart(p ChartProps) chartViewData {
 		ariaLabel:   chartAriaLabel(p),
 		loading:     p.Loading,
 		loadingText: p.LoadingText,
+		error:       p.Error,
+		errorText:   p.ErrorText,
+		retry:       p.Retry,
 		emptyText:   p.EmptyText,
 		attrs:       p.Attrs,
 	}
 	if strings.TrimSpace(d.loadingText) == "" {
 		d.loadingText = "Loading chart…"
 	}
+	if strings.TrimSpace(d.errorText) == "" {
+		d.errorText = "Could not load chart data."
+	}
 	if strings.TrimSpace(d.emptyText) == "" {
 		d.emptyText = "No chart data."
 	}
 	if p.Loading {
+		return d
+	}
+	if p.Error {
 		return d
 	}
 	n := len(p.Labels)

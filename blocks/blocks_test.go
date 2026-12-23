@@ -3136,6 +3136,59 @@ func TestChartOptionsAndStates(t *testing.T) {
 			t.Errorf("Empty Chart output should not contain %q:\n%s", no, empty)
 		}
 	}
+
+	errored := render(t, Chart(ChartProps{
+		Title:       "Revenue",
+		Description: "This month.",
+		Error:       true,
+		ErrorText:   "Revenue failed to load.",
+		Retry: ui.Button(ui.ButtonProps{
+			Label: "Try again",
+			Attrs: templ.Attributes{"hx-get": "/charts-retry"},
+		}),
+		Labels: []string{"Jan"},
+		Series: []ChartSeries{{Name: "One", Values: []float64{1}}},
+	}))
+	for _, want := range []string{
+		`class="ui-block-chart-error"`,
+		`role="alert"`,
+		`Revenue failed to load.`,
+		`ui-block-chart-title`,
+		`Revenue`,
+		`This month.`,
+		`Try again`,
+		`hx-get="/charts-retry"`,
+	} {
+		if !strings.Contains(errored, want) {
+			t.Errorf("Error Chart output missing %q:\n%s", want, errored)
+		}
+	}
+	for _, no := range []string{`data-ui-chartjs`, `ui-block-chart-table`, `ui-block-chart-empty`, `ui-block-chart-loading`} {
+		if strings.Contains(errored, no) {
+			t.Errorf("Error Chart output should not contain %q:\n%s", no, errored)
+		}
+	}
+	defaultError := render(t, Chart(ChartProps{Error: true}))
+	for _, want := range []string{`class="ui-block-chart-error"`, `Could not load chart data.`} {
+		if !strings.Contains(defaultError, want) {
+			t.Errorf("Default error Chart output missing %q:\n%s", want, defaultError)
+		}
+	}
+	if strings.Contains(defaultError, `<button`) {
+		t.Errorf("Error Chart without Retry should not render an action:\n%s", defaultError)
+	}
+	loadingWins := render(t, Chart(ChartProps{Loading: true, Error: true}))
+	if !strings.Contains(loadingWins, `ui-block-chart-loading`) || strings.Contains(loadingWins, `ui-block-chart-error`) {
+		t.Errorf("Loading should take priority over Error:\n%s", loadingWins)
+	}
+	ignoredError := render(t, Chart(ChartProps{
+		ErrorText: "Ignored",
+		Labels:    []string{"Jan"},
+		Series:    []ChartSeries{{Name: "One", Values: []float64{1}}},
+	}))
+	if strings.Contains(ignoredError, `ui-block-chart-error`) || !strings.Contains(ignoredError, `data-ui-chartjs`) {
+		t.Errorf("ErrorText without Error should not hide the chart:\n%s", ignoredError)
+	}
 }
 
 func TestChartNegativeValues(t *testing.T) {

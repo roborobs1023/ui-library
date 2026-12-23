@@ -42,6 +42,8 @@ func main() {
 	mux.HandleFunc("GET /primitives", primitivesPageHandler)
 	mux.HandleFunc("GET /primitives-swap", primitivesSwapHandler)
 	mux.HandleFunc("GET /charts", chartsPageHandler)
+	mux.HandleFunc("GET /charts-error", chartsErrorHandler)
+	mux.HandleFunc("GET /charts-retry", chartsRetryHandler)
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -66,12 +68,18 @@ func chartsPageHandler(w http.ResponseWriter, r *http.Request) {
 	for _, p := range cases {
 		body.WriteString(mustRender(blocks.Chart(p)))
 	}
+	body.WriteString(mustRender(blocks.Chart(blocks.ChartProps{
+		Title:   "Loading chart",
+		Loading: true,
+		Attrs:   templ.Attributes{"id": "chart-error-swap-demo"},
+	})))
+	body.WriteString(`<button id="chart-error-load-btn" type="button" class="ui-button ui-outlined ui-small" hx-get="/charts-error" hx-target="#chart-error-swap-demo" hx-swap="outerHTML">Load chart with error</button>`)
 	body.WriteString(`</main>`)
 	head := `<style>
 		body { margin: 0; padding: 1rem; }
 		.fixture-charts { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
 		.fixture-charts > * { min-inline-size: 0; }
-	</style><script src="/ui/chart.umd.min.js"></script><script type="module" src="/ui/chartjs.js"></script>`
+	</style><script src="/ui/chart.umd.min.js"></script><script type="module" src="/ui/chartjs.js"></script>` + mustRender(ui.HTMX("/htmx.min.js"))
 	doc := ui.Document(ui.DocumentProps{
 		Lang:   "en",
 		Title:  "Negative chart fixture",
@@ -82,6 +90,37 @@ func chartsPageHandler(w http.ResponseWriter, r *http.Request) {
 	if err := doc.Render(templ.WithChildren(r.Context(), templ.Raw(body.String())), w); err != nil {
 		log.Printf("render charts page: %v", err)
 	}
+}
+
+func chartsErrorHandler(w http.ResponseWriter, r *http.Request) {
+	renderPartial(w, r, blocks.Chart(blocks.ChartProps{
+		Variant:     blocks.ChartBar,
+		Title:       "Chart failed to load",
+		Description: "The chart request failed.",
+		Error:       true,
+		Retry: ui.Button(ui.ButtonProps{
+			Label:   "Try again",
+			Variant: ui.VariantOutlined,
+			Size:    ui.SizeSmall,
+			Attrs: templ.Attributes{
+				"id":        "chart-retry-btn",
+				"hx-get":    "/charts-retry",
+				"hx-target": "#chart-error-swap-demo",
+				"hx-swap":   "outerHTML",
+			},
+		}),
+		Attrs: templ.Attributes{"id": "chart-error-swap-demo"},
+	}))
+}
+
+func chartsRetryHandler(w http.ResponseWriter, r *http.Request) {
+	renderPartial(w, r, blocks.Chart(blocks.ChartProps{
+		Variant: blocks.ChartBar,
+		Title:   "Recovered chart",
+		Labels:  []string{"Q1", "Q2"},
+		Series:  []blocks.ChartSeries{{Name: "Load", Values: []float64{3, 5}}},
+		Attrs:   templ.Attributes{"id": "chart-error-swap-demo"},
+	}))
 }
 
 func fixtureNegativeChart(id string, variant blocks.ChartVariant, stacked, horizontal bool) blocks.ChartProps {

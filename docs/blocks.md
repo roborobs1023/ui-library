@@ -41,7 +41,7 @@ import blocks "github.com/roborobs1023/ui-library/blocks"
 | `PageHeader` | `<header class="ui-block-page-header">` | Page title, description and wrapping actions |
 | `StatCard` | `<article class="ui-block-stat">` | Label, value, trend, optional description and decorative icon |
 | `EmptyState` | `<section class="ui-block-empty">` | Decorative icon, title, description and action buttons |
-| `Chart` | `<figure class="ui-block-chart">` | Chart.js area, line or bar chart on a canvas with stacked or horizontal bars, tick formatting, legend position, fill patterns, loading and empty states, a hover tooltip and a visually hidden data table |
+| `Chart` | `<figure class="ui-block-chart">` | Chart.js area, line or bar chart on a canvas with stacked or horizontal bars, tick formatting, legend position, fill patterns, loading, error and empty states, a hover tooltip and a visually hidden data table |
 | `DataTable` | `<div class="ui-block-table">` | `ui.Table` wrapper with toolbar, search, sortable headings, selection, paging and empty state |
 | `ResourceListPage` | `<div class="ui-block-resource">` | Page header, filter bar, `DataTable`, bulk action bar and right-aligned detail drawers |
 | `Dashboard` | `<div class="ui-block-shell">` | The official `dashboard-01` block: inset sidebar, sticky header, stat cards, chart and data table |
@@ -524,12 +524,18 @@ the legend shows for two or more series. Invalid format or position values
 fall back to the defaults.
 
 Set `Loading` to render a loading state instead of the plot. `LoadingText`
-changes its text and defaults to `Loading chart…`. When `Labels` or `Series`
+changes its text and defaults to `Loading chart…`. Set `Error` to render an
+error state instead of the plot. `ErrorText` changes its text and defaults to
+`Could not load chart data.`, and `Retry` adds an optional component such as a
+retry button below the message. The error state has `role="alert"`. Use it
+when an htmx load fails; pass a button with `hx-get` as `Retry` to request the
+chart again. `Loading` takes priority over `Error`. When `Labels` or `Series`
 is empty, the chart renders an empty state with `EmptyText`, which defaults to
-`No chart data.` Both states keep the optional title and description and
-render no canvas or data table. When a loading chart is replaced by a chart
-through an htmx swap, `chartjs.js` draws the new canvas. When the user prefers
-reduced motion, the loading bars do not animate and charts do not animate.
+`No chart data.` The loading, error and empty states keep the optional title
+and description and render no canvas or data table. When a loading chart is
+replaced by a chart through an htmx swap, `chartjs.js` draws the new canvas.
+When the user prefers reduced motion, the loading bars do not animate and
+charts do not animate.
 
 | Field | Effect |
 | --- | --- |
@@ -545,6 +551,7 @@ reduced motion, the loading bars do not animate and charts do not animate.
 | `TickFormat`, `TickPrefix`, `TickSuffix` | Value axis and tooltip number format: empty for plain numbers, `ChartTickCompact` or `ChartTickPercent`, with optional text before and after each tick |
 | `LegendPosition` | `ChartLegendBottom` (default), `ChartLegendTop`, `ChartLegendLeft` or `ChartLegendRight` |
 | `Loading`, `LoadingText` | Renders a loading state instead of the plot; text defaults to `Loading chart…` |
+| `Error`, `ErrorText`, `Retry` | Renders an error state with `role="alert"` instead of the plot; text defaults to `Could not load chart data.`; `Retry` is an optional component, such as an htmx button, shown below the message |
 | `EmptyText` | Empty state text when there are no labels or series; defaults to `No chart data.` |
 | `Attrs` | Spread on the `<figure>` root |
 
@@ -896,8 +903,8 @@ support, form options and providers, provider submit attributes, brand-logo
 pairing, error and field linking, the chart variants, stacked and horizontal
 bars, negative values on area, line, stacked and horizontal charts with a zero
 baseline, tick formatting, percent ticks, legend positions,
-per-point and area patterns, pattern captions, loading, empty and htmx-swapped
-states, axes and visually hidden data table, the no-JavaScript data table fallback, the data table search, sorting links, page
+per-point and area patterns, pattern captions, loading, empty, error and
+htmx-swapped states with retry, axes and visually hidden data table, the no-JavaScript data table fallback, the data table search, sorting links, page
 slicing, selection, the selection form and its defaults, column visibility
 links, hide state, pagination and fallbacks, row action links and forms, unique popover
 ids, menu styles, pagination, page reset, empty state, query prefix, request
@@ -907,7 +914,8 @@ layout, data labels, range links, chart ranges, table state, filters,
 sorting, paging and overrides, the CSS class contract (parity, one `@layer
 ui` block, no raw CSS colors) and the no-Tailwind guard. The root package tests check that
 `blocks.css` is embedded and that `Links` emits it after `ui.css`, omits it or
-overrides it.
+overrides it. A test in the `blocks` package compiles every Go and templ
+example in `docs/blocks.md` against the current API.
 
 ```sh
 go tool templ generate

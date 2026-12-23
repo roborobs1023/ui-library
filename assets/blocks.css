@@ -1717,6 +1717,7 @@
   }
 
   :where(.ui-block-chart-empty),
+  :where(.ui-block-chart-error),
   :where(.ui-block-chart-loading) {
     align-items: center;
     background: var(--ui-block-surface-muted);
@@ -1762,7 +1763,8 @@
     block-size: 90%;
   }
 
-  :where(.ui-block-chart-loading-text) {
+  :where(.ui-block-chart-loading-text),
+  :where(.ui-block-chart-error-text) {
     margin: 0;
   }
 
