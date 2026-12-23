@@ -401,20 +401,25 @@ func buildDataTableView(p DataTableProps) dataTableViewData {
 	if pageSize <= 0 {
 		pageSize = 10
 	}
-	pageSizes := p.PageSizes
+	pageSizes := make([]int, 0, len(p.PageSizes)+1)
+	seenSizes := map[int]bool{}
+	for _, size := range p.PageSizes {
+		if size <= 0 || seenSizes[size] {
+			continue
+		}
+		seenSizes[size] = true
+		pageSizes = append(pageSizes, size)
+	}
 	if len(pageSizes) == 0 {
 		pageSizes = tableDefaultPageSizes()
-	}
-	hasPageSize := false
-	for _, size := range pageSizes {
-		if size == pageSize {
-			hasPageSize = true
-			break
+		for _, size := range pageSizes {
+			seenSizes[size] = true
 		}
 	}
-	if !hasPageSize {
-		pageSizes = append(append([]int(nil), pageSizes...), pageSize)
+	if !seenSizes[pageSize] {
+		pageSizes = append(pageSizes, pageSize)
 	}
+	selectable := p.Selectable || p.SelectionForm != nil
 
 	page := p.Page
 	if page <= 0 {
@@ -564,7 +569,7 @@ func buildDataTableView(p DataTableProps) dataTableViewData {
 
 	selectionName := "selected"
 	selectionFormID := ""
-	if p.Selectable && p.SelectionForm != nil {
+	if p.SelectionForm != nil {
 		selectionFormID = p.SelectionForm.ID
 		if selectionFormID == "" {
 			selectionFormID = ui.NextID("ui-block-table-selection")
@@ -640,7 +645,7 @@ func buildDataTableView(p DataTableProps) dataTableViewData {
 		}
 	}
 
-	if p.Selectable {
+	if selectable {
 		d.headCells = append(d.headCells, dataTableSelectCell(tableSelectData{
 			label: "Select all",
 			name:  p.ParamPrefix + "select-all",
@@ -689,7 +694,7 @@ func buildDataTableView(p DataTableProps) dataTableViewData {
 	}
 
 	rowLabels := make([]string, 0, len(visibleColumns)+2)
-	if p.Selectable {
+	if selectable {
 		rowLabels = append(rowLabels, "")
 	}
 	for _, col := range visibleColumns {
@@ -704,7 +709,7 @@ func buildDataTableView(p DataTableProps) dataTableViewData {
 			id = strconv.Itoa(rowOffset + i + 1)
 		}
 		cells := make([]templ.Component, 0, len(visibleColumns)+2)
-		if p.Selectable {
+		if selectable {
 			name := p.ParamPrefix + "select-row-" + id
 			if selectionFormID != "" {
 				name = selectionName

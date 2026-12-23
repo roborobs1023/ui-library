@@ -107,6 +107,41 @@ func formatChartValue(v float64) string {
 	return strconv.FormatFloat(v, 'f', -1, 64)
 }
 
+// chartPatternSummary describes the fill patterns in the hidden data table
+// caption so screen reader users can tell how the series are marked.
+func chartPatternSummary(series []chartSeriesData, labels []string) string {
+	parts := make([]string, 0, len(series))
+	for _, s := range series {
+		if len(s.Patterns) == 0 {
+			if s.Pattern != "" {
+				parts = append(parts, s.Name+": "+s.Pattern)
+			}
+			continue
+		}
+		points := make([]string, 0, len(s.Patterns))
+		for i, pattern := range s.Patterns {
+			if pattern == "" {
+				pattern = s.Pattern
+			}
+			if pattern == "" {
+				continue
+			}
+			if i < len(labels) {
+				points = append(points, labels[i]+" "+pattern)
+			} else {
+				points = append(points, pattern)
+			}
+		}
+		if len(points) > 0 {
+			parts = append(parts, s.Name+": "+strings.Join(points, ", "))
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "Patterns: " + strings.Join(parts, "; ")
+}
+
 func cleanChartList[S ~string](items []S, n int, clean func(S) string) []string {
 	if len(items) == 0 || n == 0 {
 		return nil
@@ -156,7 +191,7 @@ func buildChart(p ChartProps) chartViewData {
 		vals := make([]float64, n)
 		for i := 0; i < n && i < len(s.Values); i++ {
 			v := s.Values[i]
-			if v < 0 {
+			if v < 0 && !p.AllowNegative {
 				v = 0
 			}
 			vals[i] = v
@@ -185,6 +220,9 @@ func buildChart(p ChartProps) chartViewData {
 	}
 	if d.caption == "" {
 		d.caption = "Chart data"
+	}
+	if summary := chartPatternSummary(series, p.Labels); summary != "" {
+		d.caption = strings.TrimSuffix(d.caption, ".") + ". " + summary + "."
 	}
 	d.tableHead = []string{labelHeader}
 	for _, s := range series {

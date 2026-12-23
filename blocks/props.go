@@ -290,7 +290,8 @@ type EmptyStateProps struct {
 }
 
 // ChartSeries is one data series for a Chart. Values align with ChartProps
-// Labels; missing values count as zero. Color sets one CSS color for the whole
+// Labels; missing values count as zero. Negative values count as zero unless
+// ChartProps.AllowNegative is set. Color sets one CSS color for the whole
 // series. Colors sets one CSS color per data point, aligned with Labels; an
 // empty entry or missing value falls back to Color, then to the default series
 // tone. Pattern sets one fill pattern for the whole series and Patterns sets
@@ -317,11 +318,12 @@ type ChartSeries struct {
 // fallback message. Each series can set its own Color or per-point Colors, and
 // its own Pattern or per-point Patterns. Stacked stacks bar and line series;
 // area charts are always stacked. Horizontal turns bars into horizontal bars.
-// TickFormat formats value axis ticks and tooltip values, with TickPrefix and
-// TickSuffix around each tick. LegendPosition moves the legend. Loading renders
-// a loading state with LoadingText instead of the plot, and an empty chart
-// renders EmptyText when there are no labels or series. Attrs is spread on the
-// figure root.
+// AllowNegative keeps negative values and draws them below zero; otherwise
+// negative values count as zero. TickFormat formats value axis ticks and
+// tooltip values, with TickPrefix and TickSuffix around each tick.
+// LegendPosition moves the legend. Loading renders a loading state with
+// LoadingText instead of the plot, and an empty chart renders EmptyText when
+// there are no labels or series. Attrs is spread on the figure root.
 type ChartProps struct {
 	Variant        ChartVariant
 	Title          string
@@ -332,6 +334,7 @@ type ChartProps struct {
 	Series         []ChartSeries
 	Stacked        bool
 	Horizontal     bool
+	AllowNegative  bool
 	TickFormat     ChartTickFormat
 	TickPrefix     string
 	TickSuffix     string
@@ -437,11 +440,11 @@ type DataTableState struct {
 // search and hide query names so two tables can share one page. SearchName
 // defaults to "q", Page is 1-based and defaults to 1, PageSize defaults to 10,
 // EmptyText defaults to "No results." and PageSizes defaults to 10, 20, 30, 40
-// and 50. Column labels become cell data-label attributes for the stacked
-// narrow layout. Toolbar and Actions fill the left and right sides of the
-// toolbar row. Selectable adds the row checkboxes; when it is true,
-// SelectionForm adds a real form that submits the checked row IDs. Without
-// SelectionForm the boxes stay presentational and the summary counts the
+// and 50; non-positive and duplicate sizes are ignored. Column labels become
+// cell data-label attributes for the stacked narrow layout. Toolbar and Actions fill the left and right sides of the
+// toolbar row. Selectable adds presentational row checkboxes. SelectionForm
+// also adds the selection column and a real form that submits the checked row
+// IDs; without it the boxes stay presentational and the summary counts the
 // Selected rows. ColumnVisibility adds a Columns menu to the toolbar when at
 // least one column has a Key; each item toggles one column through a link and
 // the hide query parameter, which is prefixed by ParamPrefix.

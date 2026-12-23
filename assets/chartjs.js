@@ -149,8 +149,10 @@ function chartDataset(series, color, data, theme, read, patternFor) {
   const pointColor = (index) => (pointColors ? pointColors[index] : base)
   const pointFill = (index) => patternFor(pointColor(index), pointPatterns[index]) || pointColor(index)
   if (isBar) {
-    const hoverFill = (index) =>
-      patternFor(pointColor(index), pointPatterns[index]) || withAlpha(pointColor(index), 0.78)
+    const hoverFill = (index) => {
+      const hover = withAlpha(pointColor(index), 0.78)
+      return patternFor(hover, pointPatterns[index]) || hover
+    }
     return {
       label: series.name,
       data: values,
@@ -166,11 +168,14 @@ function chartDataset(series, color, data, theme, read, patternFor) {
     }
   }
   const isArea = data.kind === "area"
+  const areaFill = withAlpha(base, 0.25)
   return {
     label: series.name,
     data: values,
     borderColor: base,
-    backgroundColor: isArea ? withAlpha(base, 0.25) : base,
+    backgroundColor: isArea
+      ? patternFor(areaFill, pointPatterns.find(Boolean)) || areaFill
+      : base,
     fill: isArea,
     ...(pointColors
       ? {

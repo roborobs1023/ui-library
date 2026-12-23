@@ -118,6 +118,22 @@ func demoNavbarProps(variant blocks.NavbarVariant) blocks.NavbarProps {
 	}
 }
 
+// chartHandler returns the loaded chart that replaces the loading demo through
+// htmx, so the loading state runs through a real swap.
+func chartHandler(w http.ResponseWriter, r *http.Request) {
+	render(w, r, http.StatusOK, blocks.Chart(blocks.ChartProps{
+		Variant:     blocks.ChartBar,
+		Title:       "Loaded chart",
+		Description: "Loaded by htmx after the loading state.",
+		Labels:      []string{"Q1", "Q2", "Q3"},
+		Series: []blocks.ChartSeries{
+			{Name: "New", Color: "var(--primary)", Values: []float64{320, 410, 380}},
+			{Name: "Returning", Color: "var(--text-muted)", Values: []float64{210, 260, 300}},
+		},
+		Attrs: templ.Attributes{"id": "chart-loading-demo"},
+	}))
+}
+
 // demoResourceListProps maps the query string of /blocks to ResourceListPage
 // filter and table state. It uses the rl_ table prefix so its sorting, paging
 // and column visibility do not collide with the other demo tables.
@@ -245,9 +261,8 @@ func demoDataTableProps(r *http.Request) blocks.DataTableProps {
 			{Key: "role", Label: "Role", Sortable: true},
 			{Key: "status", Label: "Status", Sortable: true},
 		},
-		Rows:       rows,
-		Toolbar:    ui.Chip(ui.ChipProps{Label: "All members", Variant: ui.VariantTonal, Size: ui.SizeSmall}),
-		Selectable: true,
+		Rows:    rows,
+		Toolbar: ui.Chip(ui.ChipProps{Label: "All members", Variant: ui.VariantTonal, Size: ui.SizeSmall}),
 		SelectionForm: &blocks.DataTableSelectionForm{
 			Action:      "/blocks#blocks-table",
 			Method:      "get",

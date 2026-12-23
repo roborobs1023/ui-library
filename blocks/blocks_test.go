@@ -3045,6 +3045,9 @@ func TestChartOptionsAndStates(t *testing.T) {
 	if strings.Contains(data, "grid") {
 		t.Errorf("Chart invalid pattern should be omitted: %s", data)
 	}
+	if want := `<caption>Revenue. Patterns: Online: Jan dots, Feb stripes, Mar stripes, Apr stripes.</caption>`; !strings.Contains(html, want) {
+		t.Errorf("Chart pattern caption missing %q:\n%s", want, html)
+	}
 
 	line := render(t, Chart(ChartProps{
 		Variant:        ChartLine,
@@ -3113,6 +3116,66 @@ func TestChartOptionsAndStates(t *testing.T) {
 		if strings.Contains(empty, no) {
 			t.Errorf("Empty Chart output should not contain %q:\n%s", no, empty)
 		}
+	}
+}
+
+func TestChartNegativeValues(t *testing.T) {
+	props := ChartProps{
+		Variant: ChartBar,
+		Labels:  []string{"Jan", "Feb"},
+		Series:  []ChartSeries{{Name: "Profit", Values: []float64{12, -4}}},
+	}
+	clamped := render(t, Chart(props))
+	if data := chartJSON(t, clamped); !strings.Contains(data, `"name":"Profit","values":[12,0]`) {
+		t.Errorf("Chart should turn negatives into zero by default: %s", data)
+	}
+	if !strings.Contains(clamped, `<td>0</td>`) || strings.Contains(clamped, `<td>-4</td>`) {
+		t.Errorf("Chart table should clamp negatives by default:\n%s", clamped)
+	}
+
+	props.AllowNegative = true
+	allowed := render(t, Chart(props))
+	if data := chartJSON(t, allowed); !strings.Contains(data, `"name":"Profit","values":[12,-4]`) {
+		t.Errorf("Chart should keep negative values with AllowNegative: %s", data)
+	}
+	for _, want := range []string{`<td>12</td>`, `<td>-4</td>`} {
+		if !strings.Contains(allowed, want) {
+			t.Errorf("Chart table missing %q with AllowNegative:\n%s", want, allowed)
+		}
+	}
+}
+
+func TestDataTablePageSizes(t *testing.T) {
+	html := render(t, DataTable(DataTableProps{
+		Columns:   []DataColumn{{Key: "name", Label: "Name"}},
+		Rows:      []DataRow{{ID: "1", Cells: map[string]templ.Component{"name": ui.Text("Ada")}}},
+		PageSize:  7,
+		PageSizes: []int{0, -1, 5, 5, 10},
+	}))
+	for _, want := range []string{
+		`<option value="5">5</option>`,
+		`<option value="10">10</option>`,
+		`<option value="7" selected>7</option>`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("DataTable page sizes missing %q:\n%s", want, html)
+		}
+	}
+	for _, bad := range []string{`value="0"`, `value="-1"`} {
+		if strings.Contains(html, bad) {
+			t.Errorf("DataTable page sizes should ignore %s:\n%s", bad, html)
+		}
+	}
+	if got := strings.Count(html, `<option value="5"`); got != 1 {
+		t.Errorf("DataTable page sizes should drop duplicates: %d copies of 5\n%s", got, html)
+	}
+
+	defaults := render(t, DataTable(DataTableProps{
+		Columns: []DataColumn{{Key: "name", Label: "Name"}},
+		Rows:    []DataRow{{ID: "1", Cells: map[string]templ.Component{"name": ui.Text("Ada")}}},
+	}))
+	if got := strings.Count(defaults, `<option value="10"`); got != 1 {
+		t.Errorf("Default page sizes should list 10 once: %d copies\n%s", got, defaults)
 	}
 }
 
@@ -3733,22 +3796,25 @@ func TestDataTableSelectionFormDefaults(t *testing.T) {
 		t.Errorf("GET selection form should link the row box: %s", get)
 	}
 
-	for _, tc := range []struct {
-		name string
-		p    DataTableProps
-	}{
-		{"Selectable false", DataTableProps{
-			Columns: []DataColumn{{Key: "name", Label: "Name"}}, Rows: rows,
-			SelectionForm: &DataTableSelectionForm{Action: "/ignored"},
-		}},
-		{"nil SelectionForm", DataTableProps{
-			Columns: []DataColumn{{Key: "name", Label: "Name"}}, Rows: rows, Selectable: true,
-		}},
-	} {
-		out := render(t, DataTable(tc.p))
-		if strings.Contains(out, "ui-block-table-selection") || strings.Contains(out, `form="`) {
-			t.Errorf("%s should keep the boxes out of any form:\n%s", tc.name, out)
-		}
+	implied := render(t, DataTable(DataTableProps{
+		Columns:       []DataColumn{{Key: "name", Label: "Name"}},
+		Rows:          rows,
+		SelectionForm: &DataTableSelectionForm{Action: "/export"},
+	}))
+	if selectionFormHTML(implied) == "" ||
+		!strings.Contains(implied, `>Select row<`) ||
+		!strings.Contains(implied, `form="`) {
+		t.Errorf("SelectionForm alone should add the selection column and form:\n%s", implied)
+	}
+
+	plain := render(t, DataTable(DataTableProps{
+		Columns: []DataColumn{{Key: "name", Label: "Name"}}, Rows: rows, Selectable: true,
+	}))
+	if strings.Contains(plain, "ui-block-table-selection") || strings.Contains(plain, `form="`) {
+		t.Errorf("Selectable without SelectionForm should keep the boxes out of any form:\n%s", plain)
+	}
+	if !strings.Contains(plain, `>Select row<`) {
+		t.Errorf("Selectable should show presentational row checkboxes:\n%s", plain)
 	}
 }
 

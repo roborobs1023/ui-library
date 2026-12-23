@@ -1811,7 +1811,9 @@ test("Chart primitive draws interactive area, line and bar charts with Chart.js"
     assert.deepEqual(dashboardChart, { count: 1, ready: true }, "Dashboard draws its chart with Chart.js");
 
     await page.waitForFunction(() =>
-      Boolean(window.Chart?.getChart(document.querySelector("#chart-stacked-demo canvas"))),
+      ["chart-stacked-demo", "chart-negative-demo", "chart-percent-demo"].every((id) =>
+        Boolean(window.Chart?.getChart(document.querySelector(`#${id} canvas`))),
+      ),
     );
     const chartStates = await page.evaluate(() => {
       const draw = (pattern) => {
@@ -1833,6 +1835,10 @@ test("Chart primitive draws interactive area, line and bar charts with Chart.js"
       const second = stacked.data.datasets[1];
       const loading = document.querySelector("#chart-loading-demo");
       const empty = document.querySelector("#chart-empty-demo");
+      const line = window.Chart.getChart(document.querySelector("#chart-line-demo canvas"));
+      const areaChart = window.Chart.getChart(document.querySelector("#chart-area-demo canvas"));
+      const percent = window.Chart.getChart(document.querySelector("#chart-percent-demo canvas"));
+      const negative = window.Chart.getChart(document.querySelector("#chart-negative-demo canvas"));
       return {
         barTick: bar.options.scales.y.ticks.callback(320),
         barTickSuffix: bar.options.scales.y.ticks.callback(1234.5) === `${number(1234.5)} users`,
@@ -1846,6 +1852,38 @@ test("Chart primitive draws interactive area, line and bar charts with Chart.js"
         stackedCompactExpected: `$${compact(1200)}`,
         stackedNumber: stacked.options.scales.x.ticks.callback(1234.5),
         stackedNumberExpected: `$${compact(1234.5)}`,
+        stackedHoverPattern:
+          first.hoverBackgroundColor.every((style) => style instanceof CanvasPattern) &&
+          first.hoverBackgroundColor[0] !== first.backgroundColor[0],
+        stackedCaption: document.querySelector("#chart-stacked-demo caption")?.textContent,
+        lineLegend: line.options.plugins.legend.position,
+        linePatterns: line.data.datasets[1].pointBackgroundColor.every(
+          (color) => color instanceof CanvasPattern,
+        ),
+        linePatternRadius: line.data.datasets[1].pointRadius,
+        linePlainPoints: typeof line.data.datasets[0].pointBackgroundColor === "string",
+        areaFillPattern: areaChart.data.datasets[1].backgroundColor instanceof CanvasPattern,
+        areaPlainFill: typeof areaChart.data.datasets[0].backgroundColor === "string",
+        areaPatternRadius: areaChart.data.datasets[1].pointRadius,
+        percentTick: percent.options.scales.y.ticks.callback(50),
+        percentTickExpected: `${number(50)}%`,
+        percentLegend: percent.options.plugins.legend.position,
+        negativeValues: negative.data.datasets[0].data,
+        negativeMin: negative.scales.y.min,
+        negativeMax: negative.scales.y.max,
+        negativeLabel: negative.options.plugins.tooltip.callbacks.label({
+          dataset: { label: "Profit" },
+          parsed: { y: -800 },
+        }),
+        negativeLabelExpected: ` Profit: $${compact(-800)}`,
+        negativeTotal: negative.options.plugins.tooltip.callbacks.footer([
+          { parsed: { y: -800 } },
+          { parsed: { y: 300 } },
+        ]),
+        negativeTotalExpected: `Total: $${compact(-500)}`,
+        negativeTable: [...document.querySelectorAll("#chart-negative-demo tbody tr")].map((row) =>
+          [...row.querySelectorAll("td")].map((cell) => cell.textContent.trim()),
+        ),
         patternStyles: [first.backgroundColor, second.backgroundColor].every(
           (styles) =>
             Array.isArray(styles) &&
@@ -1873,6 +1911,29 @@ test("Chart primitive draws interactive area, line and bar charts with Chart.js"
     assert.equal(chartStates.stackedLegendShown, true);
     assert.equal(chartStates.stackedCompact, chartStates.stackedCompactExpected);
     assert.equal(chartStates.stackedNumber, chartStates.stackedNumberExpected);
+    assert.equal(chartStates.stackedHoverPattern, true, "Patterned bars get a patterned hover fill");
+    assert.match(
+      chartStates.stackedCaption,
+      /Patterns: Online: January stripes, February dots, March stripes/,
+      "The hidden table caption names the patterns",
+    );
+    assert.equal(chartStates.lineLegend, "right");
+    assert.equal(chartStates.linePatterns, true, "Line points use patterns");
+    assert.equal(chartStates.linePatternRadius, 5);
+    assert.equal(chartStates.linePlainPoints, true);
+    assert.equal(chartStates.areaFillPattern, true, "Area fills use patterns");
+    assert.equal(chartStates.areaPlainFill, true);
+    assert.equal(chartStates.areaPatternRadius, 5);
+    assert.equal(chartStates.percentTick, chartStates.percentTickExpected);
+    assert.equal(chartStates.percentLegend, "left");
+    assert.deepEqual(chartStates.negativeValues, [1200, -800, 1500]);
+    assert.ok(
+      chartStates.negativeMin < 0 && chartStates.negativeMax > 0,
+      "Negative values draw below zero",
+    );
+    assert.equal(chartStates.negativeLabel, chartStates.negativeLabelExpected);
+    assert.equal(chartStates.negativeTotal, chartStates.negativeTotalExpected);
+    assert.deepEqual(chartStates.negativeTable[1], ["February", "-800", "300"]);
     assert.equal(chartStates.patternStyles, true, "Bar fills use canvas patterns");
     assert.equal(chartStates.perPointPatterns, true, "Per-point patterns differ on one series");
     assert.equal(chartStates.stripesMatch, true, "Matching stripe points share one pattern");
@@ -1919,6 +1980,26 @@ test("Chart primitive draws interactive area, line and bar charts with Chart.js"
     assert.deepEqual(tooltip.labels, ["Desktop", "Mobile"]);
     assert.deepEqual(tooltip.values, [237, 120]);
     assert.match(tooltip.total, /357/);
+
+    const loadButton = page.locator("#chart-load-demo-btn");
+    await loadButton.scrollIntoViewIfNeeded();
+    await loadButton.click();
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector("#chart-loading-demo canvas");
+      return Boolean(canvas && window.Chart?.getChart(canvas));
+    });
+    const loadedChart = await page.evaluate(() => {
+      const figure = document.querySelector("#chart-loading-demo");
+      const chart = window.Chart.getChart(figure.querySelector("canvas"));
+      return {
+        title: figure.querySelector(".ui-block-chart-title")?.textContent,
+        loading: figure.querySelector(".ui-block-chart-loading") !== null,
+        datasets: chart.data.datasets.map((dataset) => dataset.label),
+      };
+    });
+    assert.equal(loadedChart.title, "Loaded chart");
+    assert.equal(loadedChart.loading, false);
+    assert.deepEqual(loadedChart.datasets, ["New", "Returning"]);
 
     const lightColor = await page.evaluate(() => {
       const chart = window.Chart.getChart(document.querySelector("#chart-area-demo canvas"));

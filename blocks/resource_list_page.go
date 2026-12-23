@@ -168,7 +168,6 @@ func ResourceListPage(p ResourceListPageProps) templ.Component {
 			{Key: "updated", Label: "Updated", Sortable: true},
 		},
 		Rows:             rows,
-		Selectable:       true,
 		SelectionForm:    &DataTableSelectionForm{ID: selectionFormID, Action: bulkAction, Method: bulkMethod, Name: selectionName},
 		ColumnVisibility: true,
 		HiddenColumns:    p.HiddenColumns,

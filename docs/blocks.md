@@ -481,7 +481,10 @@ controls as normal links and forms.
 `Chart` draws a Chart.js chart on a canvas. `ChartArea` renders stacked areas,
 `ChartLine` renders lines and `ChartBar` renders grouped bars. Set `Stacked` to
 stack bars or lines; area charts are always stacked. Set `Horizontal` to draw
-`ChartBar` bars horizontally. The zero `Variant` renders an area chart. The
+`ChartBar` bars horizontally. Set `AllowNegative` to keep negative values and
+draw them below a zero baseline; without it, negative values count as zero.
+Missing values count as zero. Tooltip totals and the hidden table use the same
+signed values. The zero `Variant` renders an area chart. The
 page must load the vendored `chart.umd.min.js` and `chartjs.js` assets from the
 library, or serve them yourself; the demo page loads `/ui/chart.umd.min.js`
 and `/ui/chartjs.js`.
@@ -506,8 +509,11 @@ Set `Pattern` on a `ChartSeries` to give the whole series a fill pattern, or
 empty per-point entry falls back to `Pattern`, then to no pattern. The values
 are `ChartPatternStripes` and `ChartPatternDots`. The pattern keeps the series
 color as its base and adds contrast stripes or dots, so color is not the only
-signal. Bar fills use the pattern directly. Line and area points use the
-pattern and grow slightly. Invalid pattern values are ignored.
+signal. Bar fills use the pattern directly, and patterned bars get a patterned
+hover fill. Line and area points use the pattern and grow slightly. An area
+fill uses the series pattern, or the first non-empty point pattern when only
+`Patterns` is set. Invalid pattern values are ignored. The hidden table caption names the
+patterns, for example `Patterns: Online: January stripes, February dots`.
 
 `TickFormat` formats value axis ticks and tooltip values. Leave it empty for
 plain numbers; `ChartTickCompact` uses short units such as `1.2K`, and
@@ -521,8 +527,9 @@ Set `Loading` to render a loading state instead of the plot. `LoadingText`
 changes its text and defaults to `Loading chart…`. When `Labels` or `Series`
 is empty, the chart renders an empty state with `EmptyText`, which defaults to
 `No chart data.` Both states keep the optional title and description and
-render no canvas or data table. When the user prefers reduced motion, the
-loading bars do not animate and charts do not animate.
+render no canvas or data table. When a loading chart is replaced by a chart
+through an htmx swap, `chartjs.js` draws the new canvas. When the user prefers
+reduced motion, the loading bars do not animate and charts do not animate.
 
 | Field | Effect |
 | --- | --- |
@@ -531,9 +538,10 @@ loading bars do not animate and charts do not animate.
 | `Caption` | Table caption for the hidden data table; defaults to `Title`, then `Chart data` |
 | `LabelHeader` | First header cell of the hidden data table; defaults to `Label` |
 | `Labels` | X-axis labels for each data point |
-| `Series` | Typed `ChartSeries` values with `Name` and `Values`; missing or negative values count as zero. Optional `Color` sets the series color and `Colors` sets a color for each data point. Optional `Pattern` sets one fill pattern for the series and `Patterns` sets a pattern for each data point |
+| `Series` | Typed `ChartSeries` values with `Name` and `Values`; missing values count as zero and negative values count as zero unless `AllowNegative` is set. Optional `Color` sets the series color and `Colors` sets a color for each data point. Optional `Pattern` sets one fill pattern for the series and `Patterns` sets a pattern for each data point |
 | `Stacked` | Stacks bar or line series; area charts are always stacked |
 | `Horizontal` | Draws `ChartBar` bars horizontally |
+| `AllowNegative` | Keeps negative values and draws them below zero; without it they count as zero |
 | `TickFormat`, `TickPrefix`, `TickSuffix` | Value axis and tooltip number format: empty for plain numbers, `ChartTickCompact` or `ChartTickPercent`, with optional text before and after each tick |
 | `LegendPosition` | `ChartLegendBottom` (default), `ChartLegendTop`, `ChartLegendLeft` or `ChartLegendRight` |
 | `Loading`, `LoadingText` | Renders a loading state instead of the plot; text defaults to `Loading chart…` |
@@ -543,7 +551,8 @@ loading bars do not animate and charts do not animate.
 The server always renders a real data table in a visually hidden
 `ui-block-chart-table` wrapper. It has a caption, a header row and one row per
 label with each series value, so screen readers get the same data as the
-chart. The canvas has `role="img"` and an `aria-label` from `Title` and
+chart. When fill patterns are used, the caption lists them by series and
+label. The canvas has `role="img"` and an `aria-label` from `Title` and
 `Description`. Chart.js 4.6.3 is vendored at `assets/chart.umd.min.js` (MIT,
 about 222 KB). The plot is drawn in the browser and needs JavaScript; without
 it the canvas shows `Chart requires JavaScript.` and the data table remains
@@ -593,7 +602,7 @@ and in narrow cards.
 | `Total` | Full row count for server-side paging; when zero, `Rows` is sliced to the page |
 | `Toolbar`, `Actions` | Components on the start and end of the toolbar row; for example view tabs or action buttons |
 | `Selectable` | Adds a selection checkbox column with `Select all` and `Select row` labels; `Selected` sets the checked state and the summary counts selected rows across all rows |
-| `SelectionForm` | When `Selectable` is true, adds a real footer form that submits checked row IDs; row boxes join it through the HTML `form` attribute. `ID` defaults to a unique generated id, `Action` and `Method` set the target (method defaults to `post`), `Name` is the shared field name (default `selected`), `SubmitLabel` adds a small submit button, and `Attrs` is spread on the form. Without it the boxes stay presentational |
+| `SelectionForm` | Adds the selection column and a real footer form that submits checked row IDs, with or without `Selectable`; row boxes join it through the HTML `form` attribute. `ID` defaults to a unique generated id, `Action` and `Method` set the target (method defaults to `post`), `Name` is the shared field name (default `selected`), `SubmitLabel` adds a small submit button, and `Attrs` is spread on the form. Without it the boxes stay presentational |
 | `ColumnVisibility`, `HiddenColumns` | `ColumnVisibility` adds a Columns menu when a column has a `Key`; each item toggles one column through the prefixed `hide` parameter. `HiddenColumns` lists keys to hide, unknown keys are ignored, columns without a `Key` cannot be hidden and at least one column stays visible |
 | `Search` | Adds a GET search form with a labeled `search` input and an icon submit button |
 | `SearchName`, `SearchValue`, `SearchPlaceholder` | Search field name (default `q`, then prefixed), current value and placeholder |
@@ -601,7 +610,7 @@ and in narrow cards.
 | `ParamPrefix` | Prefix for the `sort`, `dir`, `page`, `per_page`, `hide` and search query names |
 | `Sort`, `SortDir` | Current sort column key and direction (`asc` by default, or `desc`) |
 | `Page`, `PageSize` | 1-based page number (default 1) and rows per page (default 10) |
-| `PageSizes` | Rows-per-page select options; defaults to 10, 20, 30, 40 and 50. The current size is always added |
+| `PageSizes` | Rows-per-page select options; defaults to 10, 20, 30, 40 and 50. Non-positive and duplicate sizes are ignored, and the current size is always added |
 | `EmptyText` | Message shown when there are no rows; defaults to `No results.` |
 | `Attrs` | Spread on the root `<div>`; `Attrs["id"]` sets the stable table id used by htmx swaps |
 
@@ -882,7 +891,8 @@ overrides, right-panel replacement, the active item, the mobile drawer trigger
 and target, `AppShell` slots and children, site header and right-aligned drawer
 support, form options and providers, provider submit attributes, brand-logo
 pairing, error and field linking, the chart variants, stacked and horizontal
-bars, tick formatting, legend position, per-point patterns, loading and empty
+bars, negative values, tick formatting, percent ticks, legend positions,
+per-point and area patterns, pattern captions, loading, empty and htmx-swapped
 states, axes and visually hidden data table, the data table search, sorting links, page
 slicing, selection, the selection form and its defaults, column visibility
 links, hide state, pagination and fallbacks, row action links and forms, unique popover
@@ -987,7 +997,8 @@ In `dashboard-01`, use the range
 links to change the chart, a column heading to sort, the search form to filter,
 the rows-per-page form to resize pages and the page links to move through the
 table. Below the blocks, the Chart section shows area, line, bar, stacked
-horizontal and patterned charts plus loading and empty states, and the
+horizontal, negative, percent and patterned charts plus loading, htmx-swapped
+and empty states, and the
 DataTable section shows a working table with the `t_` query prefix, a
 selection form that submits checked rows, a Columns menu and row action menus.
 The demo handler reads the table state with `DataTableStateFromRequest` and

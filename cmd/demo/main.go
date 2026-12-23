@@ -29,6 +29,7 @@ func main() {
 	mux.Handle("GET /ui/", http.StripPrefix("/ui/", ui.Handler()))
 	mux.HandleFunc("GET /{$}", galleryHandler)
 	mux.HandleFunc("GET /blocks", blocksHandler)
+	mux.HandleFunc("GET /blocks/chart", chartHandler)
 	mux.HandleFunc("POST /blocks", blocksSubmitHandler)
 	mux.HandleFunc("POST /demo/counter", counterHandler)
 	mux.HandleFunc("POST /demo/validate", validateHandler)
